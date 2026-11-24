@@ -336,6 +336,19 @@
       "limit": "Needs Bolt 0.1.185 (min_bolt_version 0.1.185). A stack or tabs with mode: selected_row is the right pane of the row you selected: gauge, detail and markdown parts draw that row, and a table, chart, cards or heatmap part must name a row set (bind.from) that you filter with where: {field: \"{{row.field}}\"}. The reference is exactly one {{row.field}}, only in a row pane, at most 6 distinct fields per pane; a missing field matches nothing. With nothing selected the pane says \"Select an item to see its details.\" and draws no part. A stack inside row tabs is selected_row too. Lint and fixture tested only: the pane is drawn by no real Bolt in this repo yet."
     },
     {
+      "id": "widget.graph",
+      "group": "layout",
+      "name": "Pane: graph (service map)",
+      "status": "supported",
+      "example": "kit/examples/widget-gallery-2",
+      "snippet": "{\"kind\": \"graph\", \"mode\": \"list_data\", \"bind\": {\"id\": \"id\", \"label\": \"name\", \"status\": \"state\", \"to\": \"calls\", \"group\": \"team\"}}",
+      "test": "toolkit/test/graph-184.test.mjs",
+      "limit": "Needs Bolt 0.1.184: set min_bolt_version 0.1.184 in bolt-app.json (any older Bolt refuses the whole pack that uses graph, in every schema_version; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). Each row is a node; bind.to names the ids it points to (commas or a list). Bolt lays it out: at most 60 nodes and 200 edges are drawn; past that it groups nodes by bind.group and says so, or shows a table with the reason when there is no group. status critical, warning or healthy is drawn filled, dashed or plain, never by color. Drawn by no real Bolt in this repo yet: the app is lint and fixture tested only.",
+      "kind": "graph",
+      "since": "0.1.184",
+      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses graph."
+    },
+    {
       "id": "layout.list_widget",
       "group": "layout",
       "name": "presentation.widget (list, table, cards, detail)",
@@ -1543,19 +1556,6 @@
         ]
       },
       "example_note": "none: reserved, not available"
-    },
-    {
-      "id": "pane.graph_184",
-      "group": "panes",
-      "name": "Pane: graph (service map)",
-      "status": "partial",
-      "snippet": "none: no authoring rules in this kit yet",
-      "test": "toolkit/test/contract-evolution.test.mjs",
-      "limit": "Bolt 0.1.184 accepts a graph pane, a service map of up to 60 nodes and 200 links; above that it groups nodes by bind.group, or shows the table with a visible reason when there is no group field, too many groups or the layout overruns. This kit has no authoring rules for it yet: its rules, schema and lint do not know the kind (lint refuses it), and there is no example. The rules and a sample that passes check come with 184.1. Until then do not build on it in a pack you ship from this kit.",
-      "since": "0.1.184",
-      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (the generic message: this pack could not be verified, so it was not installed).",
-      "example_note": "no example yet: authoring rules and a sample come with 184.1",
-      "sample_due": "184.1"
     }
   ]
 }

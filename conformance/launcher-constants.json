@@ -107,7 +107,8 @@
   "actions.forbidden_ids_count": 13,
   "env.benign_passthrough_count": 25,
   "widget_kinds_added_184": [
-   "stack"
+   "stack",
+   "graph"
   ],
   "widget_kinds_added_182": [
    "heatmap",

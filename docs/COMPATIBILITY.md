@@ -47,3 +47,9 @@ A stack or tabs pane with `mode: selected_row` shows several panes for the row y
 - `{{row.field}}` in a `where`: it only works inside a per-row pane, so it always travels with `mode: selected_row`, which a Bolt 0.1.184 or older refuses wholesale. In any other pane Bolt 0.1.185 and lint refuse it. The remaining gap is that no Bolt reads `min_bolt_version` yet, so nothing stops an older Bolt from being handed the pack: lint holds you to the promise, and the install-time check (not built) will enforce it.
 
 Take both keys out and the app needs no newer Bolt: a single `detail` pane per row (the older row pane) still works on every Bolt that has it. The rule names are `stack.mode.selected_row`, `tabs.mode.selected_row` and `where.row_ref` in `feature_since` of `schema/bolt-rules.json`.
+
+## In short: what to set
+
+- An older app in a newer Bolt works unchanged.
+- A newer app in an older Bolt either fails cleanly or draws less. A pack that uses a kind or key the older Bolt does not know is refused whole and nothing is installed. A personal `schema_version: 1` app file only warns and leaves out what the older Bolt cannot draw.
+- Set `min_bolt_version` to the oldest Bolt that has everything your app uses, and no higher: the checker asks for it when you use a newer widget. Today it is your promise and a lint check, because Bolt does not read it at install. An install-time check is planned; until it ships, give a pack that needs a newer Bolt only to people who have it.

@@ -145,3 +145,35 @@ test('ship and pack --personal print lint warnings; a TODO description is a warn
 	const cf = path.join(root, 'ship-app', 'scripts', 'ship-app__config.json'), c = readJson(cf); c.app.description = 'Shows x.'; fs.writeFileSync(cf, JSON.stringify(c, null, 2));
 	assert.ok(!/description_todo/.test(sh(home, root, 'lint', 'ship-app', '--personal').stdout));
 });
+
+test('new: the "Make it yours" list warns that check.json keeps the template view names', () => {
+	const root = tmp(), home = path.join(root, 'home'); fs.mkdirSync(home);
+	const n = sh(home, root, 'new', 'expense-tracker', 'my-spend');
+	assert.equal(n.status, 0, n.stdout + n.stderr);
+	assert.match(n.stdout, /check\.json has one case per view, named after the template's views\. If you rename or remove a view in config\.json, change the matching case in check\.json too, or check fails with case_unknown_view/);
+});
+
+test('lint: an engine config.json key the engine does not read is named (viewz), and a plain http base_url is warned', () => {
+	const root = tmp(), home = path.join(root, 'home'); fs.mkdirSync(home);
+	assert.equal(sh(home, root, 'new', 'portal-template', 'typo-app', '--author', 'Tester').status, 0);
+	const dir = path.join(root, 'typo-app'), cfgFile = path.join(dir, 'scripts', 'typo-app__config.json'), cfg = readJson(cfgFile);
+	const clean = sh(home, root, 'lint', dir, '--personal');
+	assert.doesNotMatch(clean.stdout, /config_key_unknown|api_base_url_http/, clean.stdout);
+	cfg.viewz = cfg.views; delete cfg.views; cfg.api.base_url = 'http://api.example.com';
+	fs.writeFileSync(cfgFile, JSON.stringify(cfg, null, 2));
+	const l = sh(home, root, 'lint', dir, '--personal');
+	assert.match(l.stdout, /warning config_key_unknown: .*has the key "viewz".*Did you mean "views"\?/);
+	assert.match(l.stdout, /warning api_base_url_http: api\.base_url in scripts\/typo-app__config\.json starts with http:\/\//);
+	cfg.api.base_url = 'http://localhost:8080'; fs.writeFileSync(cfgFile, JSON.stringify(cfg, null, 2));
+	assert.doesNotMatch(sh(home, root, 'lint', dir, '--personal').stdout, /api_base_url_http/, 'a local address is exempt');
+});
+
+test('lint without --personal on a script app says to use --personal; with it, no hint', () => {
+	const root = tmp(), home = path.join(root, 'home'); fs.mkdirSync(home);
+	assert.equal(sh(home, root, 'new', 'portal-template', 'gallery-no', '--author', 'Tester').status, 0);
+	const dir = path.join(root, 'gallery-no');
+	const plain = sh(home, root, 'lint', dir);
+	assert.equal(plain.status, 1, plain.stdout);
+	assert.match(plain.stdout, /hint: this app runs programs or reaches the network \(tier 3\).*\.\/bolt-apps lint .*gallery-no --personal/);
+	assert.doesNotMatch(sh(home, root, 'lint', dir, '--personal').stdout, /hint:/);
+});

@@ -17,8 +17,13 @@ Examples of what to report privately:
 
 ## How apps here are checked
 
-- The checker loads every app with Bolt's own code in a clean setup, recomputes its tier
-  and permissions, and looks for secrets and personal data. A failing check blocks the merge.
+- The toolkit in this repository (`./bolt-apps lint` and `verify`) recomputes an app's tier
+  and permissions from its files and fails an app whose listing understates them. `ship` and
+  `run` refuse an app folder that holds a real-looking key or token. Nothing yet scans an app's
+  files for personal data, such as an email address or a home-folder path in a fixture, and
+  `lint` and `verify` do not scan for secrets. A scan is planned; until it exists, the review
+  below is what catches them. The codes `sensitive_secret`, `sensitive_email` and
+  `sensitive_internal_url` in CHECKER.md belong to Bolt's own checker; this toolkit does not emit them.
 - Only tier 1 and tier 2 apps are accepted from the community. Anything that runs
   commands, reads files, calls the network or gives an AI agent tools is accepted only
   after a review by Sparcle.

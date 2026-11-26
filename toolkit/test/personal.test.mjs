@@ -141,7 +141,7 @@ test('the permissions a personal pack writes into its listing pass lint and veri
 });
 
 test('the gallery lint warns about a bare opens_links that no gallery content uses', () => {
-	const d = tmp(); run(d, 'new', 'acmesearch', '--type', 'search');
+	const d = tmp(); run(d, 'new', 'acmesearch', '--type', 'search', '--author', 'Tester');
 	const f = path.join(d, 'apps', 'acmesearch', 'bolt-app.json'), j = JSON.parse(fs.readFileSync(f, 'utf8'));
 	j.permissions.push('opens_links'); write(f, JSON.stringify(j));
 	const r = run(d, 'lint', 'apps/acmesearch', '--json'), found = JSON.parse(r.stdout).reports[0].findings;
@@ -264,4 +264,15 @@ test('a script app without the engine may keep its own app.id in its config: the
 	const r = run(d, 'lint', 'apps/eagle-info', '--personal', '--json');
 	assert.equal(r.status, 0, r.stdout);
 	assert.ok(!JSON.parse(r.stdout).reports[0].findings.some((x) => /_id_mismatch$/.test(x.code)), r.stdout);
+});
+
+test('pack --personal calls a script code that runs and config.json and fixtures.json data files that do not', () => {
+	const REPO = path.resolve(HERE, '../..');
+	const r = run(REPO, 'pack', 'kit/examples/portal-template', '--personal', '--key', keyed(tmp()), '--out', path.join(tmp(), 'p.boltpack'));
+	assert.equal(r.status, 0, r.stderr + r.stdout);
+	assert.match(r.stdout, /it includes a script \(portal-template__engine\.py\) that runs on your computer/);
+	for (const f of ['portal-template__config.json', 'portal-template__fixtures.json']) {
+		assert.match(r.stdout, new RegExp(`it includes a data file \\(${f}\\) that the app reads; it does not run`));
+		assert.doesNotMatch(r.stdout, new RegExp(`script \\(${f}\\)`));
+	}
 });

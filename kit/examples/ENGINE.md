@@ -2,7 +2,7 @@
 
 > **Chip equals id:** the app file's `chip` must be the app's `id` (the launcher looks apps up by id, in Bolt 181 and main); `lint` refuses anything else as `chip_not_id`.
 
-> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps; the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
+> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps); the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
 
 `bolt-apps` in this page means `./bolt-apps`, run from the root of the clone. Limits live in [the rules table](QUICKSTART.md#4-the-rules-table); what is supported is in [CAPABILITIES.md](CAPABILITIES.md).
 
@@ -17,6 +17,8 @@ All apps here run the same engine, kept as `scripts/<id>__engine.py` (every file
 (An app that holds its own engine copy can still run `python3 scripts/<id>__engine.py --emit-yaml > utilities/<id>.yaml` by hand.)
 
 If the config is wrong (an unknown icon, a missing key, unreadable JSON), `--emit-yaml` prints the problem on screen (for an icon it also lists the valid names), writes nothing to stdout and exits 1. A line break in a value the app file holds (the app title or description, a form input, a lookup example, a widget, a field label) is such a problem too: the app file keeps each value on one line, so the message names the config key to rewrite. The shell still creates an empty `utilities/<id>.yaml` for `>`: an empty file means the command failed, so run it again without `> ...` to read the reason. `run`, `lint` and `check` say the same when they meet an app file that is empty or is not YAML.
+
+The engine reads these top-level keys of `config.json` and no others: `app`, `api`, `cache`, `endpoints`, `stats`, `overview`, `views`, `mode`, `form`, `lookup`, `maps`. It ignores any other key without a word, so a typo such as `viewz` would leave the app with no views; `bolt-apps lint --personal`, `pack` and `ship` warn `config_key_unknown` and name the key (and the nearest real one). They also warn `api_base_url_http` when `api.base_url` starts with `http://` (a local address such as `http://localhost` is exempt).
 
 The engine never connects to anything unless `api.fixture_default` is `false` (or `BOLT_APP_FIXTURE=1` is unset and the config says live).
 
@@ -91,7 +93,7 @@ Totals over a field: `{ "endpoint": "tickets", "field_sum": "hours" }` adds the 
 `title`, `subtitle`, `icon`, `body`, `view` (drill to a view; `arg` filters it), `url` (opens a link), `tile`, `extra`, `trend` (list of numbers), `only_if`. `overview.widget` replaces the default tiles pane.
 
 ## `tile`
-`{ label, value (a stat or field name, or a number), max, unit (4 characters), note, foot, badge }`. `badge` is a word or a list of `{ "if": "ready>=80", "badge": "ON TRACK" }` rules, first match wins, last one without `if`. A value that cannot be read gives no tile, and its badge comes only from rules with an `if` on another field: `status==open` still applies, while the last rule without `if` and every rule that has the value's field on its left, or reads that field on its right (ordering operators also skip its name when absent; == and != keep the absent name as plain text), are skipped, so a count that did not load is never called CLEAR and a text such as N/A never meets `remaining>=10`. A plain word badge is left out.
+`{ label, value (a stat or field name, or a number), max, unit (4 characters), note, foot, badge }`. `badge` is a word or a list of `{ "if": "ready>=80", "badge": "ON TRACK" }` rules, first match wins, last one without `if`. A value that cannot be read gives no tile, and its badge comes only from rules with an `if` on another field: `status==open` still applies, while the last rule without `if` and every rule that has the value's field on its left, or reads that field on its right (ordering operators also skip its name when absent; == and != keep the absent name as plain text), are skipped, so a count that did not load is never called CLEAR and a text such as N/A never meets `remaining>=10`. A plain word badge is left out. A tile badge is a word, never a colour: tiles cannot be coloured today (only list rows can carry a colour tone, set by a script app). Colour on tiles is planned, not scheduled (see the [roadmap](../../docs/roadmap.md)).
 
 ## `views[]`
 `id` (view count: see [the rules table](QUICKSTART.md#4-the-rules-table)), `title`, `icon`, `endpoint`, `sort` (`[{ field, order[], desc }]`), `children` (`[{ view, match }]` drills to rows of another view whose `match` field equals this row's id), `no_children`, `empty`, `widget` (`{ kind, mode, bind }`, copied into the app file; default is a detail preview built from `item.fields`). Pane kinds with app data: card, markdown, entity_preview, chart, table, cards, detail, json_tree, diff, image_grid, heatmap, gauge, stack, graph, tabs (the same list as the rules table; chart types are in its Chart types row, the pie, donut, area, series, heatmap and gauge panes need Bolt 182, stack and graph need Bolt 184, and tabs needs Bolt 185).
@@ -145,7 +147,7 @@ The app file lists `<id>__config.json`, `<id>__fixtures.json`, `<id>__bolt_app_k
 ./bolt-apps lint kit/examples/<id> --personal
 ./bolt-apps pack kit/examples/<id> --personal --version 1.0.1   # a higher version each time
 ```
-Run `./bolt-apps keygen` once before the first pack (it makes your signing key and never overwrites one). Drop the `.boltpack` on the Bolt launcher or Bolt Apps.
+Run `./bolt-apps keygen` once before the first pack (it makes your signing key and never overwrites one). `./bolt-apps pack` and `./bolt-apps ship` sign with the key already in `~/.bolt-apps/key.pem` and do not say which key they used; to sign a pack with another key, pass `--key <file>` to `./bolt-apps pack` (make one with `./bolt-apps keygen --out <file>`; `./bolt-apps ship` has no `--key` and always uses `~/.bolt-apps`). Drop the `.boltpack` on the Bolt launcher or Bolt Apps.
 
 ## Where to store keys (measured against the launcher)
 
@@ -346,6 +348,35 @@ right_widget:
 - Pane keys are read per Bolt version. **A Bolt 0.1.181 refuses the whole pack when one app uses `hero`** (`presentation.right_widget.bind.hero: unknown key for a entity_preview pane`), so no app in the pack installs; a local `schema_version: 1` file only warns and shows no hero. So an app that uses `hero` sets `"min_bolt_version": "0.1.182"` in `bolt-app.json`, and you give the pack only to people on Bolt 182 or newer. `lint`, `check` and `pack` fail an app that uses `hero` without it, with the message "needs Bolt 182". Bolt does not read `min_bolt_version`, so this is your promise, not a lock (the pack carries it in its signed listing, and `verify` reads it from there: it warns when a pack that uses `hero` declares nothing or less than 0.1.182).
 - Example: `kit/examples/hero-gallery` (offline; the script draws the pictures). Not seen in a running Bolt 182 yet: written from the 182 source and sample runs.
 
+## Table columns (`bind.columns`)
+
+A `table` pane takes `bind.columns`, a list of up to 40 objects, one per column, in the order shown. Only `field` is required (a key of the item's `extra`, so the column reads `{{row.field}}`; the schema takes any text of at most 200 characters, and a table has at most 40 columns); any other key is refused. The table also takes `bind.sort` (`{ "field": "amount", "dir": "desc" }`) and `bind.totals_label` (the word on the totals row).
+
+```json
+"bind": {
+  "sort": { "field": "amount", "dir": "desc" },
+  "totals_label": "Total",
+  "columns": [
+    { "field": "id", "label": "Order", "total": "count" },
+    { "field": "qty", "label": "Qty", "align": "right", "total": "sum", "format": "number" },
+    { "field": "amount", "label": "Amount", "align": "right", "total": "sum", "format": "currency", "unit": "USD" },
+    { "field": "placed", "label": "Placed", "format": "date" }
+  ]
+}
+```
+
+| Key | Values |
+|---|---|
+| `field` | the `extra` field to show (required) |
+| `label` | the column heading |
+| `align` | `left`, `right` or `center` |
+| `total` | `sum`, `avg`, `min`, `max`, `count` or `none`: what the totals row shows for this column |
+| `format` | `text`, `number`, `percent`, `currency` or `date`; `compact`, `bytes` and `duration` need Bolt 0.1.184 or newer |
+| `unit` | a short unit shown with the value |
+| `bars`, `mark`, `digits`, `locale` | Bolt 0.1.184 or newer: an inline bar, a tone glyph (`"mark": "tone"`), most fraction digits (0 to 6), a language tag such as `de-DE`. Set `min_bolt_version` 0.1.184 |
+
+A full table is in `kit/examples/table-template` (`scripts/table-template__config.json`, view `orders`); the schema is `$defs/bindTable` in `schema/user-app.schema.json`.
+
 ## Press a row or tile (Bolt 0.1.184)
 
 A `table` or `cards` pane can make each item a control. `bind.activate` says what Enter, Space or a click on one item does: exactly one of `nav` or `action`.
@@ -364,7 +395,7 @@ right_widget:
 - `action` is the `id` of a declared `url` or `composer` action; it runs with the item's own row. A `run` or `utility` action cannot take an item's fields, so it is refused by lint and does nothing in Bolt.
 - A view or action the app does not declare is a lint error, and a no-op in Bolt.
 - Tab reaches a pressable table row; a tile is a button. A held Enter does not press twice, and nothing runs while a dialog is open.
-- Set `"min_bolt_version": "0.1.184"` in `bolt-app.json`: a Bolt 0.1.183 or older refuses the whole pack that uses the key (a personal `schema_version: 1` file only warns and the item copies as before).
+- Set `"min_bolt_version": "0.1.184"` in `bolt-app.json`: a Bolt 0.1.183 or older refuses the whole pack that uses the key (Bolt does not read `min_bolt_version` today, so it is your promise and a lint check, not a lock; a personal `schema_version: 1` file only warns and the item copies as before).
 - Example: `kit/examples/widget-gallery` (the table view drills into the detail view). Not seen in a running Bolt 184 yet: written from the 184 source and sample runs.
 
 ## Typing free text and views in a script app

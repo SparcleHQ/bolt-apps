@@ -84,6 +84,8 @@ const packCases = [
 	['entry outside manifests/', 'entry_outside_manifests', (d, k) => { const m = goodManifests(), es = [{ path: 'evil/x.yaml', kind: 'user_utility', id: 'x', sha256: crypto.createHash('sha256').update(m.get('scripts/eagle-info__eagle.py')).digest('hex'), requires_min_schema: 1 }]; return buildPack(k, m, {}, { entries: es }); }],
 	['entry path with a space', 'entry_path_not_plain', (d, k) => { const m = goodManifests(); m.set('scripts/a b.py', Buffer.from('x')); return buildPack(k, m); }],
 	['a snippet in the pack', 'entry_kind_skipped', (d, k) => { const m = goodManifests(); m.set('snippets/s.json', Buffer.from('{}')); return buildPack(k, m); }],
+	['two app files that differ only in letter case', 'utilities_case_clash', (d, k) => { const m = goodManifests(); m.set('utilities/cve.yaml', Buffer.from('x')); m.set('utilities/CVE.yaml', Buffer.from('y')); return buildPack(k, m); }],
+	['manifest_count that disagrees with the files', 'manifest_count_mismatch', (d, k) => buildPack(k, goodManifests(), { manifest_count: 9 })],
 	['a file kind Bolt does not know', 'entry_kind_unknown', (d, k) => { const m = goodManifests(); m.set('misc/x.bin', Buffer.from('x')); return buildPack(k, m); }],
 	['a file the bundle does not list', 'file_not_listed', (d, k) => { const m = goodManifests(), es = [...m].map(([p, c]) => ({ path: `manifests/${p}`, kind: p.startsWith('s') ? 'script' : 'user_utility', id: 'x', sha256: crypto.createHash('sha256').update(c).digest('hex'), requires_min_schema: 1 })); m.set('scripts/extra.sh', Buffer.from('x')); return buildPack(k, m, {}, { entries: es }); }],
 ];
@@ -95,7 +97,7 @@ for (const [name, code, build] of packCases) {
 		assert.ok(j.findings.some((x) => x.code === code), `${code} in ${JSON.stringify(j.findings.map((x) => x.code))}`);
 		assert.ok(j.findings.find((x) => x.code === code).fix);
 		for (const x of j.findings) covered.add(x.code);
-		const warn = ['entry_kind_skipped', 'entry_kind_unknown', 'file_not_listed'].includes(code);
+		const warn = ['entry_kind_skipped', 'entry_kind_unknown', 'file_not_listed', 'manifest_count_mismatch'].includes(code);
 		assert.equal(r.status, warn ? 0 : 1);
 	});
 }

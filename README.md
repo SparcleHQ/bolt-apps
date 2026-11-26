@@ -1,6 +1,6 @@
 # Bolt Apps
 
-> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps; the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
+> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps); the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
 
 Small things people add to [Bolt](https://sparcle.app/bolt/) to do their job faster: a
 snippet that cleans a list, a search prefix for a site you use every day, a launcher key
@@ -16,6 +16,8 @@ that turns pasted CSV into a Markdown table.
 
 ## What a Bolt App is
 
+A **Bolt App** is a small add-on for Bolt that you build as a folder and install as a `.boltpack`. In Bolt 0.1.185 and newer they are listed under Settings, Bolt Apps. Earlier Bolt versions call the same list User Apps (Settings, Desktop App, User Apps); the schema files keep the older `user-app` name.
+
 Bolt Apps extend what Bolt can do. Start with a snippet or a search prefix. Build an app that
 reshapes or recognizes what you paste, then pack it into a `.boltpack`, the main way to install
 one. For your own use you can also add a command or script that
@@ -23,6 +25,10 @@ returns rows (the [toolkit](toolkit/README.md) packs it with `--personal`); the 
 and 2 apps only, so that kind stays yours. Skills and agents import from Settings, Agents, Import.
 Connectors, detectors and compliance packs are for company admins. Every app has a safety tier, so
 you know what it can reach before you add it.
+
+### What a personal pack can do to you
+
+A personal pack (`pack --personal`) with a script in it runs as you, on your computer, with your files and your network: there is no sandbox. Bolt shows the permissions listed in the pack when you install it, but it does not enforce them today, so they describe the pack, they do not limit it. Install only code you have read, from people you trust.
 
 In this repository:
 
@@ -177,7 +183,7 @@ Needs Node 18+ and Python 3.9+. Want tiles, drill down with Back, a detail panel
 ./bolt-apps ship ~/my-apps/my-app
 ```
 
-Drop the `.boltpack` on the Bolt launcher or Bolt Apps; Bolt shows the review card (it rates a personal app high risk and says the pack is self-signed: both expected; install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install). Then open Settings, Desktop App, User Apps, expand the app and click Review and accept; every reship needs that again. `ship` raises the version each time (Bolt refuses a pack that is not newer than the installed one) and keeps one signing key. This personal pack is how a rich app ships: it runs a script and calls the network (tier 3), so the gallery does not take it.
+Drop the `.boltpack` on the Bolt launcher or Bolt Apps; Bolt shows the review card (it rates a personal app high risk and says the pack is self-signed: both expected; install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install). Then open Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps), expand the app and click Review and accept; every reship needs that again. `ship` raises the version each time (Bolt refuses a pack that is not newer than the installed one) and keeps one signing key. This personal pack is how a rich app ships: it runs a script and calls the network (tier 3), so the gallery does not take it.
 [`kit/examples/acme-dash`](kit/examples/acme-dash) shows the same template with 8 views and three levels.
 Walkthrough with the row formats: <https://sparcle.app/docs/extend/rich-apps/>. Agents: [AGENTS.md](AGENTS.md) section 4c.
 

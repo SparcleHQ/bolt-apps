@@ -43,6 +43,10 @@ test('staleClone: fixture repo behind origin/main, fresh fetch, old fetch, and e
 	assert.match(staleClone(clone), /last checked GitHub 3 days ago and may be behind: run git pull --ff-only/);
 	fs.rmSync(path.join(clone, '.git', 'FETCH_HEAD'));
 	assert.match(staleClone(clone), /3 days ago.*git pull --ff-only/, 'no FETCH_HEAD: the clone reflog dates it');
+	// a read-only checkout cannot be pulled by its user: no note (skipped when the process can write anyway, such as root)
+	git(up, 'commit', '-q', '--allow-empty', '-m', 'four'); git(clone, 'fetch', '-q', 'origin'); assert.match(staleClone(clone), /1 commit behind/);
+	fs.chmodSync(clone, 0o555);
+	try { let w = true; try { fs.accessSync(clone, fs.constants.W_OK); } catch { w = false; } if (!w) assert.equal(staleClone(clone), null, 'read-only checkout: silent'); } finally { fs.chmodSync(clone, 0o755); }
 	// skips
 	assert.equal(staleClone(tmp('p181-nogit')), null, 'not a git clone');
 	const sub = path.join(clone, 'sub'); fs.mkdirSync(sub); assert.equal(staleClone(sub), null, 'a folder inside another repo');

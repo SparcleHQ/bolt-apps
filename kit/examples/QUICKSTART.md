@@ -1,6 +1,6 @@
 # Quick path: build a Bolt App
 
-Read this page only. Every command is `./bolt-apps <command>`, run from the root of the clone. What was run in a real Bolt is in [index.json](index.json) (maintainer drop tests on a main build slightly ahead of 181, not the shipped 181 binary); Windows is unproven; there is no sandbox (a personal script runs as you). More: [CAPABILITIES.md](CAPABILITIES.md) (what works), [ENGINE.md](ENGINE.md) (every config option).
+Read this page only. Every command is `./bolt-apps <command>`, run from the root of the clone. Bolt 0.1.185 is the current release (earlier drop notes in [index.json](index.json) record maintainer tests ahead of 0.1.181); Windows is unproven; there is no sandbox (a personal script runs as you). More: [CAPABILITIES.md](CAPABILITIES.md) (what works), [ENGINE.md](ENGINE.md) (every config option).
 
 ## 1. Pick the template
 
@@ -37,7 +37,7 @@ Needs Node 18+ and Python 3.9+:
 ./bolt-apps ship ~/my-apps/my-tool                         # lint, check, pack, verify; prints the .boltpack
 ```
 
-Edit between `new` and `run`. After editing an engine app's `scripts/<id>__config.json`, regenerate its app file: `./bolt-apps regen ~/my-apps/my-tool` (an app made before the engine was kept once may hold its own copy: `./bolt-apps upgrade-kit ~/my-apps/my-tool` moves it to the thin form, or, to keep the copy, `cd ~/my-apps/my-tool && python3 scripts/my-tool__engine.py --emit-yaml > utilities/my-tool.yaml`; on an error either prints the problem and exits 1: read it). Then drop the `.boltpack` on the Bolt launcher (never Admin settings), read the review card (self-signed is expected), click Install, click Install again on Bolt's own "Install an unverified Bolt pack?" dialog, then Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps), expand the app, Review and accept, and type `=my-tool`. `ship` raises the version each time and keeps one signing key in `~/.bolt-apps`. Stuck: `./bolt-apps doctor ~/my-apps/my-tool`.
+Edit between `new` and `run`. After editing an engine app's `scripts/<id>__config.json`, regenerate its app file: `./bolt-apps regen ~/my-apps/my-tool` (an app made before the engine was kept once may hold its own copy: `./bolt-apps upgrade-kit ~/my-apps/my-tool` moves it to the thin form, or, to keep the copy, `cd ~/my-apps/my-tool && python3 scripts/my-tool__engine.py --emit-yaml > utilities/my-tool.yaml`; on an error either prints the problem and exits 1: read it). Drop the `.boltpack` on the launcher or chat (never Admin settings), confirm install, approve it in Settings, Bolt Apps (Apps on this device; older builds: Settings, Desktop App, User Apps), and type `=my-tool` (`F6`/`Esc` moves pane focus). `ship` raises the version each time and keeps one signing key in `~/.bolt-apps`. Stuck: `./bolt-apps doctor ~/my-apps/my-tool`.
 
 ## 3. Ten hard rules
 
@@ -57,7 +57,7 @@ Edit between `new` and `run`. After editing an engine app's `scripts/<id>__confi
 | Limit | Bolt | Kit or engine |
 |---|---|---|
 | Entries in `presentation.views` | 8 (the overview needs no entry) | 8 (the engine uses 7 plus an overview entry) |
-| Tiles pane (`cards`, `bind.layout: tiles`) | one tile per row, at most 24 rows; a row with no number draws an empty "-" tile | send 24 or fewer rows, every row with a number (the default grid layout caps at 500 and needs none; from source, not yet seen in a running 181) |
+| Tiles pane (`cards`, `bind.layout: tiles`) | one tile per row, at most 24 rows; 0.1.185 renders text up to 24 chars without a meter or unit (older builds draw "-") | send 24 or fewer rows, every row with a number (the default grid layout caps at 500 and needs none; from source, not yet seen in a running 181) |
 | Footer buttons | 6 | 3 (Open and Copy count) |
 | Footer label | 40 kept, 14 shown (from source, not yet seen in a running 181) | write 14 or fewer |
 | Rows in a list | 2000 | 200 in the row schema, 50 from the engine |
@@ -78,7 +78,7 @@ Edit between `new` and `run`. After editing an engine app's `scripts/<id>__confi
 
 The same numbers live in `schema/bolt-rules.json`; a test keeps this table equal to it.
 
-## 5. When Bolt says no (Bolt 0.1.181)
+## 5. When Bolt says no (Bolt 0.1.181 to 0.1.185)
 
 | Bolt says or does | Do this |
 |---|---|
@@ -97,7 +97,7 @@ The same numbers live in `schema/bolt-rules.json`; a test keeps this table equal
 | "Bundle rejected" | You dropped it in Admin settings. Drop it on the Bolt launcher or Bolt Apps. |
 | Remove | Remove the app in Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps) (the Remove button is on the app's row in 181 (not yet seen on a running 181 build); newer builds also show it in the expanded panel next to Revoke approval). Do not delete files by hand: Bolt keeps an install record, and a hand-deleted file can leave `owned_by_other` behind. Remove deletes the app's YAML and, for a pack's last app, its scripts and install record. If you cannot find a Remove button on your build, tell us which Bolt version you have. If you built apps before a fix was announced for them: remove the app this way, then `./bolt-apps ship` it again. |
 
-If something looks wrong in Bolt (an empty pane, a blank tile, a wrong row), send a screenshot with the app id and what you typed. Written from the 0.1.181 source, not seen in a running 181. Anything that needs a newer Bolt is marked "newer than 181" where it appears.
+If something looks wrong in Bolt (an empty pane, a blank tile, a wrong row), send a screenshot with the app id and what you typed. 0.1.181 notes come from source; 0.1.185 enforces `min_bolt_version` at install.
 
 ## 6. What Bolt does with your rows and runs
 

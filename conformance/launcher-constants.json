@@ -1,6 +1,6 @@
 {
- "_about": "A pinned snapshot of the launcher constants at Bolt 0.1.181, read from its source (not run live). schema/bolt-rules.json must equal every value here; launcher-parity.test.mjs enforces it. When the launcher changes a constant, change this file and bolt-rules.json together.",
- "bolt_version": "0.1.181",
+ "_about": "A pinned snapshot of the launcher constants at Bolt 0.1.185, read from its source. schema/bolt-rules.json must equal every value here; launcher-parity.test.mjs enforces it. When the launcher changes a constant, change this file and bolt-rules.json together.",
+ "bolt_version": "0.1.185",
  "constants": {
   "rows.bolt_max": 2000,
   "rows.badge_max": 4,
@@ -71,7 +71,8 @@
   "schema_versions": [
    1,
    2
-  ]
+  ],
+  "tile.value_text_over_chars": 24
  },
  "sets": {
   "widgets.images.inline_types": [

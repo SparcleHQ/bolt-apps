@@ -9,7 +9,7 @@ This page is generated from `docs/gallery.json`, which the website reads too.
 ![The inventory app, Floor tab: tabs Floor, Reorder 16 and Movement above six tiles (bin fill 70 percent, stock value 85 k, below reorder 16, average cover 21 days, fill rate 97.4 percent, dock to stock 6.2 hours) and a bin fill heat map by aisle and shelf, from Shelf 1 to Shelf 6 of Aisle 1 to Aisle 4, each cell in a blue step.](images/inventory-floor.png)
 ![Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab.](images/inventory-tabs.gif)
 
-The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, average cover, fill rate, dock to stock) over a bin fill heat map by aisle and shelf, then the Reorder tab as a low stock table with bars and marks. The heat map needs Bolt 0.1.182 or newer, the tile visuals and the table bars 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.
+The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, average cover, fill rate, dock to stock) over a bin fill heat map by aisle and shelf, then the Reorder tab as a low stock table with bars and marks. The heat map needs Bolt 0.1.182 or newer, the tile visuals and the table bars 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
 - Example: [`inventory`](../kit/examples/inventory)
 - Capability row: `widget.heatmap` (0.1.182), `widget.cards` (0.1.181), `pane.tile_visuals` (0.1.184), `widget.tabs` (0.1.185)
@@ -20,7 +20,7 @@ The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, a
 ![The finance app, Trend tab: a 20.8 percent operating margin gauge (the gauge pane needs Bolt 0.1.182 or newer) and a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks.](images/finance-pnl-trend.png)
 ![Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table.](images/finance-tabs.gif)
 
-The finance app, Trend tab: the operating margin as a gauge, then the margin by month as a line against a plan line with the Price, Freeze and FX marks, then the revenue run rate as an area chart. The animation walks the Overview tiles, this Trend tab and the Detail table. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.
+The finance app, Trend tab: the operating margin as a gauge, then the margin by month as a line against a plan line with the Price, Freeze and FX marks, then the revenue run rate as an area chart. The animation walks the Overview tiles, this Trend tab and the Detail table. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
 - Example: [`finance-pnl`](../kit/examples/finance-pnl)
 - Capability row: `widget.gauge` (0.1.182), `widget.chart` (0.1.181), `pane.chart_limit_marker` (0.1.184), `widget.tabs` (0.1.185)
@@ -30,7 +30,7 @@ The finance app, Trend tab: the operating margin as a gauge, then the margin by 
 
 ![The =finance-pnl Detail tab: a table of the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row.](images/finance-pnl-detail.png)
 
-The finance app, Detail tab: the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row. The table bars and the marks need Bolt 0.1.184 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.
+The finance app, Detail tab: the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row. The table bars and the marks need Bolt 0.1.184 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
 - Example: [`finance-pnl`](../kit/examples/finance-pnl)
 - Capability row: `widget.table` (0.1.181), `pane.table_bars_mark` (0.1.184), `widget.tabs` (0.1.185)
@@ -41,7 +41,7 @@ The finance app, Detail tab: the twelve business units with the revenue of each 
 ![The support desk app, Queue tab: tiles for the team rating and the oldest open ticket, a filter box, then a table of the open tickets with the age of each as a bar and a tone mark for the SLA state.](images/support-desk-volume.png)
 ![The support desk app, SLA tab: a 91 percent SLA gauge (the gauge pane needs Bolt 0.1.182 or newer) over a bar chart of SLA met per day against a 95 percent target line, with the days it slipped marked.](images/support-desk-sla.png)
 
-The support desk app, Queue tab: the team rating and the oldest open ticket as tiles, a filter box, then the open tickets with the age of each as a bar and a tone mark for the SLA state. The SLA tab then shows the week at 91 percent as a gauge with the 85 percent floor under it, then SLA met per day as bars against a 95 percent target line with the days it slipped marked. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.
+The support desk app, Queue tab: the team rating and the oldest open ticket as tiles, a filter box, then the open tickets with the age of each as a bar and a tone mark for the SLA state. The SLA tab then shows the week at 91 percent as a gauge with the 85 percent floor under it, then SLA met per day as bars against a 95 percent target line with the days it slipped marked. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
 - Example: [`support-desk`](../kit/examples/support-desk)
 - Capability row: `widget.gauge` (0.1.182), `widget.chart` (0.1.181), `pane.chart_limit_marker` (0.1.184), `widget.tabs` (0.1.185)
@@ -51,7 +51,7 @@ The support desk app, Queue tab: the team rating and the oldest open ticket as t
 
 ![The =marketing-campaigns Overview tab: tabs Overview, Campaigns, Creatives and Watch above six tiles (spend 555 k, ROI 194 percent, conversions 19808, budget used 72 percent, click rate 2.9 percent, cost per sale 28 USD) and a donut chart of spend by channel (the donut chart needs Bolt 0.1.182 or newer).](images/marketing-campaigns-overview.png)
 
-The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used, click rate and cost per sale as tiles, then spend by channel as a donut chart, then weekly spend as a line against the weekly average with the events marked. The donut chart needs Bolt 0.1.182 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.
+The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used, click rate and cost per sale as tiles, then spend by channel as a donut chart, then weekly spend as a line against the weekly average with the events marked. The donut chart needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
 - Example: [`marketing-campaigns`](../kit/examples/marketing-campaigns)
 - Capability row: `widget.cards` (0.1.181), `widget.chart_182` (0.1.182), `widget.tabs` (0.1.185)
@@ -62,7 +62,7 @@ The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used,
 ![The cloud cost app, Overview tab: tiles for the anomalies and the cost per order, a 71 percent savings plan coverage gauge (the gauge pane needs Bolt 0.1.182 or newer) over the 60 percent floor, then an area chart of the monthly spend by service with a limit line and the SageMaker launch and savings plan budget marks.](images/cloud-cost-overview.png)
 ![The cloud cost app, Teams tab: tiles for the teams that spend the money and a table of the spend of each as a bar, the share of the budget used and a tone mark per team.](images/cloud-cost-teams.png)
 
-The cloud cost app, Overview tab: the anomalies and the cost per order as tiles, the savings plan coverage as a gauge at 71 percent over the 60 percent floor, then the monthly spend by service as an area chart with the limit line and the SageMaker launch and savings plan budget marks. The Teams tab then shows the teams that spend the money, with the spend of each as a bar and a tone mark for the ones over budget. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.
+The cloud cost app, Overview tab: the anomalies and the cost per order as tiles, the savings plan coverage as a gauge at 71 percent over the 60 percent floor, then the monthly spend by service as an area chart with the limit line and the SageMaker launch and savings plan budget marks. The Teams tab then shows the teams that spend the money, with the spend of each as a bar and a tone mark for the ones over budget. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
 - Example: [`cloud-cost`](../kit/examples/cloud-cost)
 - Capability row: `widget.table` (0.1.181), `pane.table_bars_mark` (0.1.184), `widget.tabs` (0.1.185)
@@ -72,7 +72,7 @@ The cloud cost app, Overview tab: the anomalies and the cost per order as tiles,
 
 ![The =security-posture Posture tab: tabs Posture, Findings 24 and Trend above six tiles (open findings 30, critical open 2, past SLA 4, fixed this week 11, fixed within SLA 87 percent, scan coverage 94 percent) and a 20 day median days to fix gauge (the gauge pane needs Bolt 0.1.182 or newer) against a 14 day target.](images/security-posture.png)
 
-The security posture app, Posture tab: open findings, critical open, past SLA, fixed this week, fixed within SLA and scan coverage as six tiles, then the median days to fix as a gauge at 20 days against the 14 day target. The gauge pane needs Bolt 0.1.182 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.
+The security posture app, Posture tab: open findings, critical open, past SLA, fixed this week, fixed within SLA and scan coverage as six tiles, then the median days to fix as a gauge at 20 days against the 14 day target. The gauge pane needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
 - Example: [`security-posture`](../kit/examples/security-posture)
 - Capability row: `widget.gauge` (0.1.182), `widget.cards` (0.1.181), `widget.tabs` (0.1.185), `pane.stack` (0.1.184)
@@ -155,7 +155,7 @@ Spent this month against the budget, labelled as sample data.
 
 ![The =obs overview: a list of views on the left, tabs Overview, Trend and Alerts above tiles with rings and sparklines on the right.](images/obs-overview-tabs.png)
 
-=obs with Overview, Trend and Alerts as tabs over one list. Tabs need Bolt 0.1.185 or newer, which is not in a public release yet. The picture is an unedited capture of a real Bolt on public demo data.
+=obs with Overview, Trend and Alerts as tabs over one list. Tabs need Bolt 0.1.185 or newer. The picture is an unedited capture of a real Bolt on public demo data.
 
 - Example: [`tabs-gallery`](../kit/examples/tabs-gallery)
 - Capability row: `widget.tabs` (0.1.185)

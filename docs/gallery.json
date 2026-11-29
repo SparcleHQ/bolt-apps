@@ -11,7 +11,7 @@
         "pane.tile_visuals",
         "widget.tabs"
       ],
-      "caption": "The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, average cover, fill rate, dock to stock) over a bin fill heat map by aisle and shelf, then the Reorder tab as a low stock table with bars and marks. The heat map needs Bolt 0.1.182 or newer, the tile visuals and the table bars 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.",
+      "caption": "The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, average cover, fill rate, dock to stock) over a bin fill heat map by aisle and shelf, then the Reorder tab as a low stock table with bars and marks. The heat map needs Bolt 0.1.182 or newer, the tile visuals and the table bars 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "inventory-floor.png",
@@ -38,7 +38,7 @@
         "pane.chart_limit_marker",
         "widget.tabs"
       ],
-      "caption": "The finance app, Trend tab: the operating margin as a gauge, then the margin by month as a line against a plan line with the Price, Freeze and FX marks, then the revenue run rate as an area chart. The animation walks the Overview tiles, this Trend tab and the Detail table. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.",
+      "caption": "The finance app, Trend tab: the operating margin as a gauge, then the margin by month as a line against a plan line with the Price, Freeze and FX marks, then the revenue run rate as an area chart. The animation walks the Overview tiles, this Trend tab and the Detail table. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "finance-pnl-trend.png",
@@ -64,7 +64,7 @@
         "pane.table_bars_mark",
         "widget.tabs"
       ],
-      "caption": "The finance app, Detail tab: the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row. The table bars and the marks need Bolt 0.1.184 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.",
+      "caption": "The finance app, Detail tab: the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row. The table bars and the marks need Bolt 0.1.184 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "finance-pnl-detail.png",
@@ -85,7 +85,7 @@
         "pane.chart_limit_marker",
         "widget.tabs"
       ],
-      "caption": "The support desk app, Queue tab: the team rating and the oldest open ticket as tiles, a filter box, then the open tickets with the age of each as a bar and a tone mark for the SLA state. The SLA tab then shows the week at 91 percent as a gauge with the 85 percent floor under it, then SLA met per day as bars against a 95 percent target line with the days it slipped marked. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.",
+      "caption": "The support desk app, Queue tab: the team rating and the oldest open ticket as tiles, a filter box, then the open tickets with the age of each as a bar and a tone mark for the SLA state. The SLA tab then shows the week at 91 percent as a gauge with the 85 percent floor under it, then SLA met per day as bars against a 95 percent target line with the days it slipped marked. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "support-desk-volume.png",
@@ -111,7 +111,7 @@
         "widget.chart_182",
         "widget.tabs"
       ],
-      "caption": "The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used, click rate and cost per sale as tiles, then spend by channel as a donut chart, then weekly spend as a line against the weekly average with the events marked. The donut chart needs Bolt 0.1.182 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.",
+      "caption": "The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used, click rate and cost per sale as tiles, then spend by channel as a donut chart, then weekly spend as a line against the weekly average with the events marked. The donut chart needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "marketing-campaigns-overview.png",
@@ -131,7 +131,7 @@
         "pane.table_bars_mark",
         "widget.tabs"
       ],
-      "caption": "The cloud cost app, Overview tab: the anomalies and the cost per order as tiles, the savings plan coverage as a gauge at 71 percent over the 60 percent floor, then the monthly spend by service as an area chart with the limit line and the SageMaker launch and savings plan budget marks. The Teams tab then shows the teams that spend the money, with the spend of each as a bar and a tone mark for the ones over budget. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185, which is not in a public release yet. The pictures are unedited captures of a real Bolt running this example on its sample data.",
+      "caption": "The cloud cost app, Overview tab: the anomalies and the cost per order as tiles, the savings plan coverage as a gauge at 71 percent over the 60 percent floor, then the monthly spend by service as an area chart with the limit line and the SageMaker launch and savings plan budget marks. The Teams tab then shows the teams that spend the money, with the spend of each as a bar and a tone mark for the ones over budget. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "cloud-cost-overview.png",
@@ -158,7 +158,7 @@
         "widget.tabs",
         "pane.stack"
       ],
-      "caption": "The security posture app, Posture tab: open findings, critical open, past SLA, fixed this week, fixed within SLA and scan coverage as six tiles, then the median days to fix as a gauge at 20 days against the 14 day target. The gauge pane needs Bolt 0.1.182 or newer and the tabs 0.1.185, which is not in a public release yet. The picture is an unedited capture of a real Bolt running this example on its sample data.",
+      "caption": "The security posture app, Posture tab: open findings, critical open, past SLA, fixed this week, fixed within SLA and scan coverage as six tiles, then the median days to fix as a gauge at 20 days against the 14 day target. The gauge pane needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.",
       "images": [
         {
           "src": "security-posture.png",
@@ -314,7 +314,7 @@
       "caps": [
         "widget.tabs"
       ],
-      "caption": "=obs with Overview, Trend and Alerts as tabs over one list. Tabs need Bolt 0.1.185 or newer, which is not in a public release yet. The picture is an unedited capture of a real Bolt on public demo data.",
+      "caption": "=obs with Overview, Trend and Alerts as tabs over one list. Tabs need Bolt 0.1.185 or newer. The picture is an unedited capture of a real Bolt on public demo data.",
       "images": [
         {
           "src": "obs-overview-tabs.png",

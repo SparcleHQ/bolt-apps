@@ -16,7 +16,7 @@ that turns pasted CSV into a Markdown table.
 
 ## What a Bolt App is
 
-A **Bolt App** is a small add-on for Bolt that you build as a folder and install as a `.boltpack`. In Bolt 0.1.185 and newer they are listed under Settings, Bolt Apps. Earlier Bolt versions call the same list User Apps (Settings, Desktop App, User Apps); the schema files keep the older `user-app` name.
+A **Bolt App** is a small add-on for Bolt that you build as a folder and install as a `.boltpack`. In Bolt 0.1.185 and newer, Settings, Bolt Apps is always visible (no Labs switch required), with local apps under Apps on this device; drag-and-drop a `.boltpack` into chat or the launcher, and press `F6` / `Shift+F6` / `Esc` to move focus between the list and right pane. Earlier Bolt versions call the same list User Apps (Settings, Desktop App, User Apps); the schema files keep the older `user-app` name.
 
 Bolt Apps extend what Bolt can do. Start with a snippet or a search prefix. Build an app that
 reshapes or recognizes what you paste, then pack it into a `.boltpack`, the main way to install
@@ -64,7 +64,7 @@ app is a folder you can copy from [`kit/examples/`](kit/examples/).
 ![The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target](docs/images/security-posture.png)
 
 The tiles, rings, charts, heat maps, tables and tabs in these pictures need Bolt 0.1.182, 0.1.184
-or 0.1.185, which are not in a public release yet. See which key draws what in
+or 0.1.185. See which key draws what in
 [Anatomy of a Bolt App](docs/anatomy.md), and all screens in the [gallery](docs/gallery.md).
 
 ### The first examples
@@ -85,7 +85,7 @@ What works today and what we are working on: [roadmap](docs/roadmap.md).
 ![The =obs Trend tab: a line chart of firing alerts with a limit line and event marks](docs/images/obs-trend-tab.png)
 ![The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes](docs/images/obs-alerts-tab.png)
 
-`=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. These are unedited captures of a real Bolt on public demo data. Tabs need Bolt 0.1.185 or newer, which is not in a public release yet. The [`obs` example](kit/examples/obs/) has the same views without tabs. The detail pane for one service is built from text today; richer detail panes are on the [roadmap](docs/roadmap.md).
+`=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. These are unedited captures of a real Bolt on public demo data. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
 
 ### Coming up: where Bolt Apps are heading
 

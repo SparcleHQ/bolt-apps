@@ -1,7 +1,7 @@
 // Run: node --test toolkit/test/graph-184.test.mjs
 // The `graph` pane (service map) that Bolt 0.1.184 draws: nodes and edges as rows (bind.id, label, status, to, group, title), laid out by Bolt.
 // It is a NEW KIND: a Bolt older than 184 refuses the whole pack that uses it, for every schema version, so lint demands min_bolt_version 0.1.184
-// (the author's promise: Bolt does not read min_bolt_version). The rules file, the schema, the capability row, QUICKSTART and the gallery example agree.
+// (Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). The rules file, the schema, the capability row, QUICKSTART and the gallery example agree.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

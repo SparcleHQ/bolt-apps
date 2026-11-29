@@ -1135,7 +1135,8 @@
   "trend_keep": 30,
   "value_compact_over_chars": 12,
   "unit_max": 4,
-  "delta_max": 10
+  "delta_max": 10,
+  "value_text_over_chars": 24
  },
  "rows": {
   "bolt_max": 2000,

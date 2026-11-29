@@ -60,6 +60,19 @@ class SecretTests(unittest.TestCase):
         self.assertFalse(s)
         self.assertIn("other users", s.problem)
 
+    @unittest.skipUnless(os.name == "nt", "Windows NTFS ACLs")
+    def test_windows_world_readable_env_file_is_refused(self):
+        import subprocess
+        self.env_file()
+        p = k.env_file_path("demo")
+        subprocess.run(["icacls", p, "/grant", "Everyone:R"], check=True, capture_output=True)
+        try:
+            s = self.get(os_="windows")
+            self.assertFalse(s)
+            self.assertIn("other users", s.problem)
+        finally:
+            subprocess.run(["icacls", p, "/remove", "Everyone"], check=False, capture_output=True)
+
     @unittest.skipIf(os.name == "nt", "POSIX stubs")
     def test_failing_keychain_tool_is_not_a_hit(self):
         stub(self.tools, "security", 'exit 44')

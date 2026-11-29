@@ -12,6 +12,7 @@ import base64
 import os
 import re
 import stat
+import subprocess
 import urllib.parse
 
 from .probe import os_name, run
@@ -55,6 +56,31 @@ def _parse_value(raw):
     return re.split(r"[ \t]+#", v, 1)[0].strip()   # an unquoted value ends at a trailing comment
 
 
+_WIN_BROAD_PRINCIPALS = (
+    "everyone:",
+    "builtin\\users:",
+    "nt authority\\authenticated users:",
+)
+
+
+def _windows_world_readable(path):
+    """Return True if Windows NTFS ACLs grant access to broad user groups."""
+    r = subprocess.run(
+        ["icacls", str(path)],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+    if r.returncode != 0:
+        return True
+    for line in r.stdout.splitlines():
+        low = line.strip().lower()
+        if any(p in low for p in _WIN_BROAD_PRINCIPALS) and "(n)" not in low and "(deny)" not in low:
+            return True
+    return False
+
+
 def _from_file(app_id, name, path=None):
     p = path or env_file_path(app_id)
     try:
@@ -63,10 +89,14 @@ def _from_file(app_id, name, path=None):
             return Secret(problem="%s is a link, which is not followed" % p)
         if not stat.S_ISREG(lst.st_mode):
             return Secret()
-        if hasattr(os, "getuid") and lst.st_uid != os.getuid():
-            return Secret(problem="%s is not owned by you" % p)
-        if hasattr(os, "getuid") and lst.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
-            return Secret(problem="%s can be read by other users" % p)
+        if hasattr(os, "getuid"):
+            if lst.st_uid != os.getuid():
+                return Secret(problem="%s is not owned by you" % p)
+            if lst.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+                return Secret(problem="%s can be read by other users" % p)
+        elif os.name == "nt":
+            if _windows_world_readable(p):
+                return Secret(problem="%s can be read by other users" % p)
         fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         with os.fdopen(fd, "r", encoding="utf-8") as f:
             for line in f:

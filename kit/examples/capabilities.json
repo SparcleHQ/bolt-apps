@@ -194,7 +194,7 @@
       "example": "kit/examples/hero-gallery",
       "snippet": "{\"kind\": \"entity_preview\", \"mode\": \"selected_row\", \"bind\": {\"hero\": {\"src\": \"{{row.img1}}{{row.img2}}\", \"alt\": \"{{row.hero_alt}}\", \"caption\": \"{{row.hero_caption}}\", \"credit\": \"{{row.hero_credit}}\"}, \"title\": \"{{row.title}}\", \"body\": \"{{row.body}}\"}}",
       "test": "kit/python/tests/test_hero.py",
-      "limit": "Needs Bolt 182. A full-width picture above the tile and title, aspect kept, at most 360 px high, with a rounded frame, an optional caption and credit line (caption, alt and credit at most 200 characters each). src must expand to an inline data:image (png, jpeg, gif, webp, avif or bmp, up to 1 MiB); a web address is blocked, and a missing or invalid src draws no hero and leaves the pane as it was. src is a template that may join at most 16 {{ }} references (4096 characters), and a row text field is cut at 4,000 characters, so a picture can take at most 16 fields: about 47 KB. The stdlib cannot resize, so give kit.hero_fields() an already small png, jpeg, gif or webp (it refuses avif and bmp bytes, which Bolt takes: pass a data:image/avif;base64 string and it is split as it is) (it refuses one that needs more than 16 parts: use a smaller picture). A Bolt 0.1.181 REFUSES THE WHOLE PACK when one app uses hero (\"unknown key for a entity_preview pane\"), and a local schema_version 1 file only warns and shows no hero: so bolt-app.json must say min_bolt_version 0.1.182 (a proposal: Bolt does not read it, bolt-apps lint, check and pack require it, and the pack carries it in its listing) and the pack must go only to people on Bolt 182 or newer. image_url stays the 40 pixel avatar. From the Bolt 182 source and sample runs, not seen in a running Bolt 182.",
+      "limit": "Needs Bolt 182. A full-width picture above the tile and title, aspect kept, at most 360 px high, with a rounded frame, an optional caption and credit line (caption, alt and credit at most 200 characters each). src must expand to an inline data:image (png, jpeg, gif, webp, avif or bmp, up to 1 MiB); a web address is blocked, and a missing or invalid src draws no hero and leaves the pane as it was. src is a template that may join at most 16 {{ }} references (4096 characters), and a row text field is cut at 4,000 characters, so a picture can take at most 16 fields: about 47 KB. The stdlib cannot resize, so give kit.hero_fields() an already small png, jpeg, gif or webp (it refuses avif and bmp bytes, which Bolt takes: pass a data:image/avif;base64 string and it is split as it is) (it refuses one that needs more than 16 parts: use a smaller picture). A Bolt 0.1.181 REFUSES THE WHOLE PACK when one app uses hero (\"unknown key for a entity_preview pane\"), and a local schema_version 1 file only warns and shows no hero: so bolt-app.json must say min_bolt_version 0.1.182 (a proposal: Bolt 0.1.185 and newer enforce min_bolt_version at install time; Bolt 0.1.184 and older ignore it, and bolt-apps lint, check and pack require it) and the pack must go only to people on Bolt 182 or newer. image_url stays the 40 pixel avatar. From the Bolt 182 source and sample runs, not seen in a running Bolt 182.",
       "since": "0.1.182",
       "older_bolt": "A Bolt older than 0.1.182 refuses the whole pack that uses it; set min_bolt_version 0.1.182."
     },
@@ -330,10 +330,23 @@
       "status": "supported",
       "example": "kit/examples/row-stack-gallery",
       "since": "0.1.185",
-      "older_bolt": "A Bolt older than 0.1.185 refuses the whole pack that sets mode: selected_row on a stack or tabs; a {{row.field}} in a where only works inside such a pane, so it is refused with it. No Bolt reads min_bolt_version yet, so set it to 0.1.185 and lint holds you to it; the install-time check is not built.",
+      "older_bolt": "A Bolt older than 0.1.185 refuses the whole pack that sets mode: selected_row on a stack or tabs; a {{row.field}} in a where only works inside such a pane, so it is refused with it. Bolt 0.1.185 and newer enforce min_bolt_version at install time; Bolt 0.1.184 and older ignore it and refuse the pack.",
       "snippet": "{\"kind\": \"tabs\", \"mode\": \"selected_row\", \"bind\": {\"tabs\": [{\"label\": \"Details\", \"widget\": {\"kind\": \"detail\"}}, {\"label\": \"History\", \"count_from\": {\"set\": \"hist\", \"where\": {\"h_src\": \"{{row.source}}\"}}, \"widget\": {\"kind\": \"chart\", \"bind\": {\"y\": \"v\", \"from\": {\"set\": \"hist\", \"where\": {\"h_src\": \"{{row.source}}\"}}}}}]}}",
       "test": "toolkit/test/row-stack-185.test.mjs",
       "limit": "Needs Bolt 0.1.185 (min_bolt_version 0.1.185). A stack or tabs with mode: selected_row is the right pane of the row you selected: gauge, detail and markdown parts draw that row, and a table, chart, cards or heatmap part must name a row set (bind.from) that you filter with where: {field: \"{{row.field}}\"}. The reference is exactly one {{row.field}}, only in a row pane, at most 6 distinct fields per pane; a missing field matches nothing. With nothing selected the pane says \"Select an item to see its details.\" and draws no part. A stack inside row tabs is selected_row too. Lint and fixture tested only: the pane is drawn by no real Bolt in this repo yet."
+    },
+    {
+      "id": "widget.graph",
+      "group": "layout",
+      "name": "Pane: graph (service map)",
+      "status": "supported",
+      "example": "kit/examples/widget-gallery-2",
+      "snippet": "{\"kind\": \"graph\", \"mode\": \"list_data\", \"bind\": {\"id\": \"id\", \"label\": \"name\", \"status\": \"state\", \"to\": \"calls\", \"group\": \"team\"}}",
+      "test": "toolkit/test/graph-184.test.mjs",
+      "limit": "Needs Bolt 0.1.184: set min_bolt_version 0.1.184 in bolt-app.json (any older Bolt refuses the whole pack that uses graph, in every schema_version; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). Each row is a node; bind.to names the ids it points to (commas or a list). Bolt lays it out: at most 60 nodes and 200 edges are drawn; past that it groups nodes by bind.group and says so, or shows a table with the reason when there is no group. status is drawn filled (critical), dashed (warning) or plain (healthy), never by color: words, not case sensitive: critical (critical, error, down, failing), warning (warning, warn, degraded), healthy (healthy, ok, up); any other word is drawn plain. The 100 ms drawing budget is measured on the machine, so a very slow machine may show the table for the same rows. Drawn by no real Bolt in this repo yet: the app is lint and fixture tested only.",
+      "kind": "graph",
+      "since": "0.1.184",
+      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses graph."
     },
     {
       "id": "layout.list_widget",
@@ -511,7 +524,7 @@
       "example_note": "no example yet; copy the snippet",
       "snippet": "\"bind\": {\"layout\": \"tiles\", \"value\": \"{{row.value}}\", \"max\": \"{{row.max}}\", \"visual\": \"bullet\", \"target\": \"{{row.target}}\", \"trend\": \"{{row.trend}}\", \"limit\": \"{{row.limit}}\"}",
       "test": "toolkit/test/tiles-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). visual is meter (default), ring, bullet, number, spark, strip or stack. A donut is the ring: there is no other shape. ring, bullet and meter need a max; target and limit are numbers or {{row.x}} references; anything else draws the plain meter. strip and stack read the trend list: strip cells are 0 ok, 1 warn, 2 error (last 30 kept); stack takes up to 6 positive parts. A multi-series line or a full chart is not a tile: use a chart pane inside a stack pane, or its own view. Tiles in entity_preview tiles_above do not read these keys.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). visual is meter (default), ring, bullet, number, spark, strip or stack. A donut is the ring: there is no other shape. ring, bullet and meter need a max; target and limit are numbers or {{row.x}} references; anything else draws the plain meter. strip and stack read the trend list: strip cells are 0 ok, 1 warn, 2 error (last 30 kept); stack takes up to 6 positive parts. A multi-series line or a full chart is not a tile: use a chart pane inside a stack pane, or its own view. Tiles in entity_preview tiles_above do not read these keys.",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (a new kind, or a key in a schema_version 2 pack); a personal schema_version 1 file warns and ignores the key. Set min_bolt_version 0.1.184.",
       "sample_due": "184.1"
@@ -527,6 +540,18 @@
       "limit": "Bolt 0.1.184 or newer, with min_bolt_version 0.1.184. visual_from names a row field (up to 200 characters) whose value is meter, ring, bullet, number, spark, strip or stack. An unknown, missing or non-text value uses visual, then the plain meter; it never fails. Row order and the selected tile are unchanged; target and limit still work per row.",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (a new kind, or a key in a schema_version 2 pack); a personal schema_version 1 file warns and ignores the key. Set min_bolt_version 0.1.184."
+    },
+    {
+      "id": "pane.tile_text",
+      "group": "panes",
+      "name": "Text values in KPI tiles",
+      "status": "supported",
+      "example": "kit/examples/inventory",
+      "snippet": "{\"kind\": \"cards\", \"bind\": {\"layout\": \"tiles\", \"value\": \"{{row.kpi_value}}\"}}",
+      "test": "toolkit/test/capabilities.test.mjs",
+      "limit": "Needs Bolt 0.1.185 (min_bolt_version 0.1.185 for packs targeting older Bolts). Non-numeric values up to {rules:tile.value_text_over_chars} characters (such as SEV1 or a region name) render as clean text tiles without a meter or unit instead of a dash placeholder.",
+      "since": "0.1.185",
+      "older_bolt": "Bolt 0.1.184 and older treat a non-numeric tile value as empty and draw a dash placeholder."
     },
     {
       "id": "actions.footer",
@@ -1022,7 +1047,7 @@
       "example": "kit/examples/widget-gallery",
       "snippet": "\"bind\": {\"type\": \"bar\", \"x\": \"label\", \"y\": \"value\", \"limit\": 80, \"limit_label\": \"capacity\", \"marker\": {\"field\": \"event\"}}",
       "test": "toolkit/test/annotations-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). limit is a number or a {{row.x}} reference to the selected row, drawn as a dashed line; limit_label is clipped to 24 characters. marker names a row field: rows where it is set (not empty, 0, false or null) get a labelled vertical mark, at most 8, one row per point only. A limit far outside the data stays off the axis with a triangle. Pie and donut show a note instead. Drawn by a real Bolt dev build (0.1.185 or newer) on 2026-11-26: the marked line chart of the =finance-pnl Trend tab and the marked spend chart of the =cloud-cost Overview tab, in the gallery pictures.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). limit is a number or a {{row.x}} reference to the selected row, drawn as a dashed line; limit_label is clipped to 24 characters. marker names a row field: rows where it is set (not empty, 0, false or null) get a labelled vertical mark, at most 8, one row per point only. A limit far outside the data stays off the axis with a triangle. Pie and donut show a note instead. Drawn by a real Bolt dev build (0.1.185 or newer) on 2026-11-26: the marked line chart of the =finance-pnl Trend tab and the marked spend chart of the =cloud-cost Overview tab, in the gallery pictures.",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (a new kind, or a key in a schema_version 2 pack); a personal schema_version 1 file warns and ignores the key. Set min_bolt_version 0.1.184.",
       "also": [
@@ -1038,7 +1063,7 @@
       "example": "kit/examples/widget-gallery",
       "snippet": "\"columns\": [{\"field\": \"commits\", \"label\": \"Commits\", \"bars\": true}, {\"field\": \"health\", \"label\": \"Health\", \"mark\": \"tone\"}]",
       "test": "toolkit/test/annotations-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). bars draws an inline bar scaled to the largest shown value of a numeric column (zero, negative and non-numbers draw none). mark tone reads the cell as a tone word (ok, warn, error and so on) and draws a glyph whose shape tells the tone. Drawn by a real Bolt dev build (0.1.185 or newer) on 2026-11-26: the variance table of the =finance-pnl Detail tab and the ticket table of the =support-desk Queue tab, in the gallery pictures.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). bars draws an inline bar scaled to the largest shown value of a numeric column (zero, negative and non-numbers draw none). mark tone reads the cell as a tone word (ok, warn, error and so on) and draws a glyph whose shape tells the tone. Drawn by a real Bolt dev build (0.1.185 or newer) on 2026-11-26: the variance table of the =finance-pnl Detail tab and the ticket table of the =support-desk Queue tab, in the gallery pictures.",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (a new kind, or a key in a schema_version 2 pack); a personal schema_version 1 file warns and ignores the key. Set min_bolt_version 0.1.184.",
       "also": [
@@ -1280,7 +1305,7 @@
       "status": "supported",
       "snippet": "{\"kind\": \"cards\", \"bind\": {\"layout\": \"tiles\", \"title\": \"{{row.kpi_label}}\", \"value\": \"{{row.kpi_value}}\", \"unit\": \"{{row.kpi_unit}}\", \"subtitle\": \"{{row.kpi_note}}\", \"from\": {\"set\": \"tiles\"}}}",
       "test": "toolkit/test/rowsets-formats-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). A script row may carry set (^[a-z][a-z0-9_-]{0,23}$, not constructor or prototype); a pane with bind.from draws only that set's rows, narrowed by up to 3 where field-equals-value filters. Needs mode list_data on chart, table, cards, heatmap or image_grid. Tagged rows are not list rows and do not count in the selection. At most 12 sets per run; a row with an unusable set stays a list row. Only a pane that uses from splits rows. A run whose rows are all tagged has an empty list: add one untagged row (a title or a Back row) if the list should show something.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). A script row may carry set (^[a-z][a-z0-9_-]{0,23}$, not constructor or prototype); a pane with bind.from draws only that set's rows, narrowed by up to 3 where field-equals-value filters. Needs mode list_data on chart, table, cards, heatmap or image_grid. Tagged rows are not list rows and do not count in the selection. At most 12 sets per run; a row with an unusable set stays a list row. Only a pane that uses from splits rows. A run whose rows are all tagged has an empty list: add one untagged row (a title or a Back row) if the list should show something.",
       "example": "kit/examples/chart-types",
       "example_keys": [
         "from",
@@ -1300,7 +1325,7 @@
       "status": "supported",
       "snippet": "{\"kind\": \"chart\", \"mode\": \"list_data\", \"bind\": {\"type\": \"area\", \"x\": \"label\", \"label\": \"Deploys and failures\", \"series\": [{\"y\": \"value\", \"label\": \"Deploys\"}, {\"y\": \"failed\", \"label\": \"Failed\"}], \"format\": \"compact\", \"digits\": 1, \"locale\": \"de-DE\"}}",
       "test": "toolkit/test/rowsets-formats-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). format is number, percent, compact, bytes (1024 steps) or duration (the value is seconds); percent writes the raw number and adds % (0.42 shows 0.42%, send 42 for 42%); digits 0 to 6; locale is a language tag of at most 35 characters. On chart, cards (tile value) and gauge, and on table columns (which also take compact, bytes and duration in format). bytes and duration carry their own unit, so unit is not added. Heatmap and detail panes take none of them.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). format is number, percent, compact, bytes (1024 steps) or duration (the value is seconds); percent writes the raw number and adds % (0.42 shows 0.42%, send 42 for 42%); digits 0 to 6; locale is a language tag of at most 35 characters. On chart, cards (tile value) and gauge, and on table columns (which also take compact, bytes and duration in format). bytes and duration carry their own unit, so unit is not added. Heatmap and detail panes take none of them.",
       "example": "kit/examples/chart-types",
       "example_keys": [
         "format",
@@ -1331,7 +1356,7 @@
       ],
       "snippet": "{\"kind\": \"stack\", \"mode\": \"list_data\", \"bind\": {\"children\": [{\"kind\": \"cards\", \"bind\": {\"layout\": \"tiles\", \"title\": \"{{row.kpi_label}}\", \"value\": \"{{row.kpi_value}}\", \"unit\": \"{{row.kpi_unit}}\", \"subtitle\": \"{{row.kpi_note}}\", \"from\": {\"set\": \"tiles\"}}}, {\"kind\": \"chart\", \"bind\": {\"type\": \"bar\", \"x\": \"label\", \"y\": \"value\", \"label\": \"Deploys by day\", \"from\": {\"set\": \"trend\"}}}, {\"kind\": \"table\", \"bind\": {\"columns\": [{\"field\": \"name\", \"label\": \"Service\"}, {\"field\": \"state\", \"label\": \"State\"}], \"from\": {\"set\": \"services\"}}}]}}",
       "test": "toolkit/test/stack-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (stack is a new pane kind, so an older Bolt refuses the whole app file for every schema_version; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). kind stack, mode list_data, bind.children: 1 to 6 parts, each {kind, mode, bind}; kind is cards, chart, table, heatmap, gauge, detail or markdown (no stack inside a stack); each bind is that kind's own bind, and bind.from gives a part its own row set. At most 1,000 rows are drawn across the parts. A part that fails to draw shows one plain card and the others stay. A part with a bad kind shows a note naming it. bind.activate (pane-item events) is not supported inside a stack part in this version and lint refuses it.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (stack is a new pane kind, so an older Bolt refuses the whole app file for every schema_version; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). kind stack, mode list_data, bind.children: 1 to 6 parts, each {kind, mode, bind}; kind is cards, chart, table, heatmap, gauge, detail or markdown (no stack inside a stack); each bind is that kind's own bind, and bind.from gives a part its own row set. At most 1,000 rows are drawn across the parts. A part that fails to draw shows one plain card and the others stay. A part with a bad kind shows a note naming it. bind.activate (pane-item events) is not supported inside a stack part in this version and lint refuses it.",
       "kind": "stack",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses the stack kind. Set min_bolt_version 0.1.184.",
@@ -1353,7 +1378,7 @@
       "example": "kit/examples/widget-gallery",
       "snippet": "\"bind\": {\"sort\": {\"field\": \"commits\", \"dir\": \"desc\"}, \"activate\": {\"nav\": {\"view\": \"detail\", \"arg\": \"{{row.service}}\"}}}",
       "test": "toolkit/test/activate-184.test.mjs",
-      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt does not read min_bolt_version, so this is the author's promise and a lint error). Table and cards panes only. Exactly one of nav (a view of this app; arg is a {{row.x}} template that must give one plain token, else that item is not pressable) or action (a declared url or composer action; a run or utility action cannot take an item's fields). Enter, Space or a click on the item; Tab reaches it. A pressed row no longer copies itself.",
+      "limit": "Bolt 0.1.184 or newer: set min_bolt_version 0.1.184 in bolt-app.json (an older Bolt refuses the whole pack, or warns and ignores the key in a personal schema_version 1 file; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). Table and cards panes only. Exactly one of nav (a view of this app; arg is a {{row.x}} template that must give one plain token, else that item is not pressable) or action (a declared url or composer action; a run or utility action cannot take an item's fields). Enter, Space or a click on the item; Tab reaches it. A pressed row no longer copies itself.",
       "since": "0.1.184",
       "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (a new kind, or a key in a schema_version 2 pack); a personal schema_version 1 file warns and ignores the key. Set min_bolt_version 0.1.184."
     },
@@ -1543,19 +1568,6 @@
         ]
       },
       "example_note": "none: reserved, not available"
-    },
-    {
-      "id": "pane.graph_184",
-      "group": "panes",
-      "name": "Pane: graph (service map)",
-      "status": "partial",
-      "snippet": "none: no authoring rules in this kit yet",
-      "test": "toolkit/test/contract-evolution.test.mjs",
-      "limit": "Bolt 0.1.184 accepts a graph pane, a service map of up to 60 nodes and 200 links; above that it groups nodes by bind.group, or shows the table with a visible reason when there is no group field, too many groups or the layout overruns. This kit has no authoring rules for it yet: its rules, schema and lint do not know the kind (lint refuses it), and there is no example. The rules and a sample that passes check come with 184.1. Until then do not build on it in a pack you ship from this kit.",
-      "since": "0.1.184",
-      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses it (the generic message: this pack could not be verified, so it was not installed).",
-      "example_note": "no example yet: authoring rules and a sample come with 184.1",
-      "sample_due": "184.1"
     }
   ]
 }

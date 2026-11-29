@@ -140,7 +140,7 @@ Rules a script app must follow, each one a `verify` code:
   (`script_name`); every file under `scripts/` starts with `<app id>__` (`script_not_namespaced`: Bolt installs all apps' scripts into one folder, so a bare `config.json` or `bolt_app_kit.py` stops a second app installing). The kit ships as one file, `scripts/<app id>__bolt_app_kit.py`, made by
   `bolt-apps kit vendor --flat <folder>`, which keeps the command's helper list short.
 - The app file's `chip` must equal its `id` (`chip_not_id`): the launcher looks apps up by id, so another chip is offered but never runs.
-- With no key an engine app starts in the state `api.on_missing_key` names: `sample` (labelled sample data, for a fictional-API demo) or `setup` (one row saying how to add the key, the default). After a drop the person sees the review card (it says the pack is self-signed: expected, install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install), then Settings, Desktop App, User Apps, expand the app, Review and accept; again after every reship; an empty list on Enter means not approved yet. Details: `kit/examples/QUICKSTART.md`.
+- With no key an engine app starts in the state `api.on_missing_key` names: `sample` (labelled sample data, for a fictional-API demo) or `setup` (one row saying how to add the key, the default). After a drop the person sees the review card (it says the pack is self-signed: expected, install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install), then Settings, Bolt Apps (always on in 0.1.185 under Apps on this device; earlier builds: Settings, Desktop App, User Apps), expand the app, Review and accept; again after every reship; an empty list on Enter means not approved yet. Details: `kit/examples/QUICKSTART.md`.
 - The command names the script as `{{scripts_dir}}/<name>`, bare, never in quotes
   (`command_variable_in_quotes`, `script_path_relative`, `script_missing`). Example:
   `macos: "python3 {{scripts_dir}}/eagle-info__eagle.py {{view}}"`.
@@ -152,7 +152,7 @@ Rules a script app must follow, each one a `verify` code:
 - Give a command for each OS you support under `bridge.command` (`macos`, `linux`, `windows`);
   Bolt needs at least one (`command_missing`).
 
-If Bolt does not show the app after the drop, open Settings, Desktop App, User Apps. Files
+If Bolt does not show the app after the drop, open Settings, Bolt Apps (or Settings, Desktop App, User Apps on older builds). Files
 that failed to load are listed there with the file name and Bolt's error. Run
 `verify <the folder or the pack> --json`: each Bolt error text below maps to one code.
 
@@ -202,7 +202,7 @@ install prompt rates a personal app HIGH RISK: any app that runs a program (tier
 button uses `{{row.open_url}}`, which adds "opens links that are not fixed https addresses". That is expected.
 
 **Before you hand it over:** lint, check, verify and pack as above, then install the pack in Bolt
-(drop it on the launcher or Bolt Apps, install at the review card, click Install on Bolt's own "Install an unverified Bolt pack?" dialog, then Settings, Desktop App, User Apps, expand the app, Review and accept; type `=<chip>`) and confirm the overview shows rows. The tools cannot draw the
+(drop it on the launcher or Bolt Apps, install at the review card, click Install on Bolt's own "Install an unverified Bolt pack?" dialog, then Settings, Bolt Apps (always on in 0.1.185 under Apps on this device; earlier builds: Settings, Desktop App, User Apps), expand the app, Review and accept; type `=<chip>`) and confirm the overview shows rows. The tools cannot draw the
 launcher, so the first run in Bolt is the proof. Say which steps you could not do.
 
 Every mention of `scripts_dir` in the app file, comments included, must be `{{scripts_dir}}/<file>`

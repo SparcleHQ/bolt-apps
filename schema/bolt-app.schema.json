@@ -5,25 +5,62 @@
   "description": "The listing and tests for one app under apps/<id>/. The same object travels as `listing` in a Boltpack's bundle.json. Structure only: the checker (CHECKER.md) also recomputes the tier and permissions from the content and runs the tests. Matches the listing Bolt reads from a Boltpack and the checker's rules as of 2026-10-20.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "id", "title", "role", "saves", "author", "tier", "permissions", "tests"],
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "role",
+    "saves",
+    "author",
+    "tier",
+    "permissions",
+    "tests"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": {
+      "const": 1
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
       "description": "Lowercase letters, digits and dashes. Must equal the folder name."
     },
-    "title": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Card title." },
-    "role": { "type": "string", "minLength": 1, "description": "Who it is for, in plain words." },
-    "saves": { "type": "string", "minLength": 1, "description": "What it saves the person, in plain words." },
-    "summary": { "type": "string", "description": "Optional one line for the card." },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Card title."
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who it is for, in plain words."
+    },
+    "saves": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it saves the person, in plain words."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Optional one line for the card."
+    },
     "author": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "link": { "type": "string", "pattern": "^https://", "description": "https only." }
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "https only."
+        }
       }
     },
     "derived_from": {
@@ -33,7 +70,11 @@
     },
     "tier": {
       "type": "integer",
-      "enum": [1, 2, 3],
+      "enum": [
+        1,
+        2,
+        3
+      ],
       "description": "1 data only, 2 acts inside Bolt, 3 touches the system or network. Must not be lower than the tier the checker computes."
     },
     "permissions": {
@@ -47,23 +88,56 @@
     },
     "platforms": {
       "description": "Operating systems the app runs on. Omitted means all three. A proposal for the runtime: the launcher could hide the app elsewhere and say why. Bolt does not read this field yet; bolt-apps lint and check validate it.",
-      "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true,
-      "items": { "enum": ["macos", "linux", "windows"] }
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "macos",
+          "linux",
+          "windows"
+        ]
+      }
     },
     "min_bolt_version": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "The oldest Bolt the app works on, for example 0.1.182. A proposal for the runtime: Bolt does not read this field yet; the pack carries it in its signed listing, and bolt-apps verify reads it from there. bolt-apps lint, check and pack require it when the app uses a key a newer Bolt added (hero needs 0.1.182), as the author's statement that the pack goes only to people on that Bolt or newer: a Bolt that does not know the key refuses the whole pack."
+      "description": "The oldest Bolt the app works on, for example 0.1.182. Bolt 0.1.185 and newer read min_bolt_version from the pack listing at install time and refuse packs that require a newer Bolt with an upgrade message. Bolt 0.1.184 and older ignore it and refuse an unknown key or kind directly. bolt-apps lint, check and pack require it when the app uses a key or kind added after 0.1.181."
     },
     "requires": {
       "description": "Interpreters the app's scripts need, so install can check them. A proposal for the runtime: Bolt does not read this field yet. min_version is a dotted number such as 3.9.",
-      "type": "array", "maxItems": 8,
+      "type": "array",
+      "maxItems": 8,
       "items": {
-        "type": "object", "required": ["interpreter"], "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "interpreter"
+        ],
+        "additionalProperties": false,
         "properties": {
-          "interpreter": { "enum": ["python", "node", "sh", "powershell"] },
-          "min_version": { "type": "string", "pattern": "^\\d+(\\.\\d+){0,2}$" },
-          "platforms": { "type": "array", "items": { "enum": ["macos", "linux", "windows"] } }
+          "interpreter": {
+            "enum": [
+              "python",
+              "node",
+              "sh",
+              "powershell"
+            ]
+          },
+          "min_version": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+){0,2}$"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "macos",
+                "linux",
+                "windows"
+              ]
+            }
+          }
         }
       }
     },
@@ -74,57 +148,147 @@
         "oneOf": [
           {
             "type": "object",
-            "required": ["kind", "target", "expect"],
+            "required": [
+              "kind",
+              "target",
+              "expect"
+            ],
             "properties": {
-              "kind": { "const": "snippet" },
-              "name": { "type": "string" },
-              "target": { "type": "string", "description": "Snippet key." },
-              "clipboard": { "type": "string" },
-              "fields": { "type": "object", "additionalProperties": { "type": "string" } },
-              "now": { "type": "string", "format": "date-time" },
-              "expect": { "type": "string" }
+              "kind": {
+                "const": "snippet"
+              },
+              "name": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string",
+                "description": "Snippet key."
+              },
+              "clipboard": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "now": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expect": {
+                "type": "string"
+              }
             }
           },
           {
             "type": "object",
-            "required": ["kind", "target", "query", "expect"],
+            "required": [
+              "kind",
+              "target",
+              "query",
+              "expect"
+            ],
             "properties": {
-              "kind": { "const": "search" },
-              "name": { "type": "string" },
-              "target": { "type": "string", "description": "Search prefix." },
-              "query": { "type": "string" },
-              "expect": { "type": "string", "pattern": "^https://" }
+              "kind": {
+                "const": "search"
+              },
+              "name": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string",
+                "description": "Search prefix."
+              },
+              "query": {
+                "type": "string"
+              },
+              "expect": {
+                "type": "string",
+                "pattern": "^https://"
+              }
             }
           },
           {
             "type": "object",
-            "required": ["kind", "target", "input", "expect"],
+            "required": [
+              "kind",
+              "target",
+              "input",
+              "expect"
+            ],
             "properties": {
-              "kind": { "const": "transform" },
-              "name": { "type": "string" },
-              "target": { "type": "string", "description": "User App id." },
-              "input": { "type": "string" },
-              "expect": { "type": "string" }
+              "kind": {
+                "const": "transform"
+              },
+              "name": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string",
+                "description": "User App id."
+              },
+              "input": {
+                "type": "string"
+              },
+              "expect": {
+                "type": "string"
+              }
             }
           },
           {
             "type": "object",
-            "required": ["kind", "target", "positive", "negative"],
+            "required": [
+              "kind",
+              "target",
+              "positive",
+              "negative"
+            ],
             "properties": {
-              "kind": { "const": "recognizer" },
-              "name": { "type": "string" },
-              "target": { "type": "string", "description": "User App id." },
-              "positive": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-              "negative": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "kind": {
+                "const": "recognizer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string",
+                "description": "User App id."
+              },
+              "positive": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "negative": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
               "expect_rep": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["input", "label", "value"],
+                  "required": [
+                    "input",
+                    "label",
+                    "value"
+                  ],
                   "properties": {
-                    "input": { "type": "string" },
-                    "label": { "type": "string" },
-                    "value": { "type": "string" }
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
                   }
                 }
               }

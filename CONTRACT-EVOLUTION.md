@@ -20,7 +20,7 @@ The contract is what an app file, a pack and a script may say, and what Bolt doe
 
 - A deprecated key keeps working, unchanged, for at least two releases after the release that deprecates it.
 - From that release lint warns and says what to use instead.
-- `./bolt-apps migrate <app-folder>` rewrites the deprecated keys (`--dry-run` shows the changes). The list lives in `toolkit/lib/migrate.mjs`. In 184 it is empty: nothing is deprecated.
+- `./bolt-apps migrate <app-folder>` rewrites the deprecated keys (`--dry-run` shows the changes). The list lives in `toolkit/lib/migrate.mjs`. In 0.1.185 it is empty: nothing is deprecated.
 - Removal is never silent: it needs a new `schema_version` and a migration that runs by itself when an old app is installed.
 
 ## Reserved extension points
@@ -33,11 +33,7 @@ These names are held so later work is additive. Each is `reserved` in `capabilit
 
 ## What an older Bolt says
 
-A Bolt before 0.1.184 that is given a pack using a 184 kind or key refuses it with the generic message "This pack could not be verified, so it was not installed". Nothing reads `min_bolt_version` at install: it is a promise the author makes and a lint check. There is no install-time version check in 184.
-
-## Ahead of the kit
-
-Bolt 0.1.184 also accepts a graph pane (a service map, up to 60 nodes and 200 links, above that it groups nodes by bind.group, or shows a table with a reason). This kit has no authoring rules or sample for it yet, so lint refuses it; they come with 184.1. `capabilities.json` lists it as `partial` with that gap named.
+Bolt 0.1.185 and newer check `min_bolt_version` in the signed pack listing at install time and refuse a pack that requires a newer Bolt with an upgrade message. A Bolt before 0.1.185 does not read `min_bolt_version`: a 0.1.184 Bolt names the unknown kind or key, and a 0.1.181 to 0.1.183 Bolt shows the generic message "This pack could not be verified, so it was not installed".
 
 ## When a change lands
 

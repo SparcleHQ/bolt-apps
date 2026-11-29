@@ -30,6 +30,7 @@
   "heatmap",
   "gauge",
   "stack",
+  "graph",
   "tabs"
  ],
  "no_app_data_kinds": [
@@ -866,6 +867,33 @@
       }
      }
     }
+   },
+   "graph": {
+    "id": {
+     "t": "text",
+     "max": 200,
+     "required": true
+    },
+    "label": {
+     "t": "text",
+     "max": 200
+    },
+    "status": {
+     "t": "text",
+     "max": 200
+    },
+    "to": {
+     "t": "text",
+     "max": 200
+    },
+    "group": {
+     "t": "text",
+     "max": 200
+    },
+    "title": {
+     "t": "text",
+     "max": 200
+    }
    }
   },
   "strict_from_schema_version": 2,
@@ -1107,7 +1135,8 @@
   "trend_keep": 30,
   "value_compact_over_chars": 12,
   "unit_max": 4,
-  "delta_max": 10
+  "delta_max": 10,
+  "value_text_over_chars": 24
  },
  "rows": {
   "bolt_max": 2000,
@@ -1400,6 +1429,7 @@
   "heatmap": "0.1.182",
   "gauge": "0.1.182",
   "stack": "0.1.184",
+  "graph": "0.1.184",
   "tabs": "0.1.185"
  },
  "feature_since": {
@@ -1419,5 +1449,10 @@
   },
   "max_children": 6,
   "row_budget": 1000
+ },
+ "graph_caps": {
+  "max_nodes": 60,
+  "max_edges": 200,
+  "max_input_rows": 5000
  }
 }

@@ -235,7 +235,7 @@ test('bump and newer keep all digits of large version components', () => {
 test('new <template> <id> puts the person in author, never the examples name, and the pack carries that name', () => {
 	const d = tmp('ns-author-'), home = tmp('ns-home-');
 	const author = (id) => JSON.parse(fs.readFileSync(path.join(d, id, 'bolt-app.json'), 'utf8')).author;
-	const authorReminder = /login name.*author\.name in bolt-app\.json.*before sharing/;
+	const authorReminder = /author\.name in bolt-app\.json says "TODO your name"\. Replace it with the name you want on the pack before you share it/;
 	const custom = cli(home, d, 'new', 'portal-template', 'mine', '--dir', d, '--author', 'Tester');
 	assert.equal(custom.status, 0, custom.stdout + custom.stderr);
 	assert.doesNotMatch(custom.stdout, authorReminder);
@@ -244,13 +244,14 @@ test('new <template> <id> puts the person in author, never the examples name, an
 	const out = path.join(d, 'mine.boltpack'); packOf(path.join(d, 'mine'), out);
 	const r = readPack(out); assert.ok(r.ok, r.reason); assert.equal(r.meta.signed_by, 'Tester'); assert.equal(r.meta.pack.author.name, 'Tester');
 	assert.doesNotMatch(JSON.stringify(r.meta), /Bolt Apps examples|github\.com/);
-	// with no --author, the login name, as `new <id>` does
+	// with no --author, a placeholder (never the OS login name), as `new <id>` does
 	for (const [id, args] of [['mine-2', ['script-template']], ['mine-3', []]]) {
 		const created = cli(home, d, 'new', ...args, id, '--dir', d);
 		assert.equal(created.status, 0, created.stdout + created.stderr);
 		assert.match(created.stdout, authorReminder);
 		if (args.length) assert.ok(created.stdout.search(authorReminder) < created.stdout.indexOf("Make it yours"), created.stdout);
-		assert.deepEqual(author(id), { name: os.userInfo().username });
+		assert.deepEqual(author(id), { name: 'TODO your name' });
+		assert.match(cli(home, d, 'lint', path.join(d, id), ...(args.length ? ['--personal'] : [])).stdout, /listing_todo.*author\.name/);
 	}
 	const readme = fs.readFileSync(path.join(d, 'mine', 'README.md'), 'utf8');
 	assert.match(readme, /`portal-template` example.*Apache-2\.0/);
@@ -269,7 +270,7 @@ test('new rejects a missing or blank --author value without creating an app', ()
 	}
 });
 
-test('new skips the login lookup for --author and falls back if no login is available', () => {
+test('new never looks up the login name: the default author is a placeholder, with or without a login', () => {
 	const d = tmp('ns-author-login-'), home = tmp('ns-home-');
 	const preload = path.join(d, 'no-login.cjs');
 	fs.writeFileSync(preload, "require('node:os').userInfo = () => { process.stderr.write('userInfo called\\n'); throw new Error('no login'); };\n");
@@ -283,10 +284,9 @@ test('new skips the login lookup for --author and falls back if no login is avai
 	};
 	const explicit = create('explicit', '--author', 'Tester');
 	assert.deepEqual(explicit.author, { name: 'Tester' });
-	assert.doesNotMatch(explicit.stderr, /userInfo called/);
 	const fallback = create('fallback');
-	assert.deepEqual(fallback.author, { name: 'FixtureUser' });
-	assert.match(fallback.stderr, /userInfo called/);
+	assert.deepEqual(fallback.author, { name: 'TODO your name' });
+	assert.doesNotMatch(fallback.stderr + explicit.stderr, /userInfo called/);
 });
 
 test('the transform `new` writes and the AGENTS.md worked example use icons the launcher has (no icon_unknown)', () => {

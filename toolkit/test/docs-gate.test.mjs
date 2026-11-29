@@ -100,7 +100,7 @@ test('docs gate: sample_due excuses only the example, and only for a key its row
 test('docs gate: dueSnippets takes only rows that say sample_due', () => {
 	const c = { rows: [{ id: 'a', sample_due: '184.1', snippet: '"visual": 1' }, { id: 'b', snippet: '"other": 1' }, { id: 'c', sample_due: '184.1' }] };
 	assert.deepEqual(dueSnippets(c), ['"visual": 1', '']);
-	assert.ok(dueSnippets(caps).length >= 2, 'the real rows still carry sample_due');
+	assert.ok(dueSnippets(caps).length >= 1, 'the real rows still carry sample_due');
 	const real = gaps(collect(rulesFile()), { ...realDocs(), dueSnippets: [] }).filter((g) => /cards\.visual/.test(g.id));
 	assert.equal(real.length, 1, 'without the filter the one sample_due key that still has no example shows as missing one');
 });

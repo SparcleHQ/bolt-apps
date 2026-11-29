@@ -39,6 +39,8 @@ export const FIXES = {
 	script_depth: 'Use at most 8 folder levels under scripts/.',
 	script_path: 'Remove the . or .. part from the script path.',
 	script_case_clash: 'Rename one of the two files so they differ by more than letter case.',
+	utilities_case_clash: 'Rename one of the two app files so they differ by more than letter case (for example cve.yaml and cve-2.yaml): Bolt refuses a pack with two names that match once case is ignored.',
+	manifest_count_mismatch: 'Rebuild the pack with ./bolt-apps pack. manifest_count in bundle.json should equal the number of files under manifests/. Bolt is not known to check it today, so this is a warning.',
 	script_file_folder: 'Rename the file or the folder so one name is not both.',
 	unknown_field: 'Remove the field, or fix its spelling: the launcher refuses an app file with a field it does not know (it names the allowed fields).',
 	missing_field: 'Add the required field named in the message.',
@@ -286,6 +288,11 @@ export function checkPackShape(meta, man, count) {
 		if (P_.installed_kinds.includes(e.kind)) continue;
 		add('warning', P_.skipped_kinds.includes(e.kind) ? 'entry_kind_skipped' : 'entry_kind_unknown', `${p} is a ${e.kind}; the launcher drop does not install it`, p);
 	}
+	// The launcher keeps every app file in one folder and macOS and Windows compare names without letter case, so utilities/cve.yaml and utilities/CVE.yaml would be one file there (the same rule layoutProblems applies to scripts/). Bolt refuses such a pack (its installer compares each path component without letter case when it registers an entry); verify used to say valid.
+	const utilLower = new Map();
+	for (const k of man.keys()) if (k.startsWith('utilities/')) { const l = k.toLowerCase(); if (utilLower.has(l)) add('error', 'utilities_case_clash', `${utilLower.get(l)} and ${k} differ only in letter case; one would replace the other on macOS and Windows`, k); else utilLower.set(l, k); }
+	// bundle.json carries manifest_count, but nothing we could find in Bolt compares it with the files, so a disagreement is a warning, not a refusal.
+	if (meta.manifest_count !== undefined && meta.manifest_count !== man.size) add('warning', 'manifest_count_mismatch', `bundle.json says manifest_count ${meta.manifest_count}, but the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}`, 'bundle.json');
 	for (const k of man.keys()) if (!listed.has(`manifests/${k}`)) add('warning', 'file_not_listed', `manifests/${k} is in the pack but bundle.json does not list it`, `manifests/${k}`);
 	return out;
 }

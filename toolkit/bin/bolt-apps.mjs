@@ -32,6 +32,25 @@ const die = (m, code = 2) => { console.error(`bolt-apps: ${m}`); process.exit(co
 const rd = (f) => fs.readFileSync(f, 'utf8');
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+// ---------- engine config.json: unknown top-level keys, an http:// base_url ----------
+// The shared engine reads exactly these top-level keys of scripts/<id>__config.json (kit/python/bolt_app_engine.py); anything else is ignored without a word,
+// so a typo such as "viewz" would leave the app with no views. Only apps driven by the engine (scripts/<id>__engine.py) are checked: a custom script owns its own keys.
+export const ENGINE_CONFIG_KEYS = ['app', 'api', 'cache', 'endpoints', 'stats', 'overview', 'views', 'mode', 'form', 'lookup', 'maps'];
+const editDistance = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+export function engineConfigProblems(dir, id) {
+	const out = [], cfgFile = path.join(dir, 'scripts', `${id}__config.json`), rel = `scripts/${id}__config.json`;
+	if (!fs.existsSync(path.join(dir, 'scripts', `${id}__engine.py`)) || !fs.existsSync(cfgFile)) return out;
+	let cfg; try { cfg = JSON.parse(rd(cfgFile)); } catch { return out; }   // an unreadable file is reported where it is read
+	if (!isObj(cfg)) return out;
+	for (const k of Object.keys(cfg)) if (!ENGINE_CONFIG_KEYS.includes(k)) {
+		const near = ENGINE_CONFIG_KEYS.filter((x) => editDistance(k, x) <= 2).sort((x, y) => editDistance(k, x) - editDistance(k, y))[0];
+		out.push({ level: 'warning', code: 'config_key_unknown', message: `${rel} has the key "${k}", which the engine does not read, so it does nothing${near ? `. Did you mean "${near}"?` : ''} The keys it reads are ${ENGINE_CONFIG_KEYS.join(', ')}`, path: rel });
+	}
+	const base = isObj(cfg.api) && typeof cfg.api.base_url === 'string' ? cfg.api.base_url.trim() : '';
+	if (/^http:\/\//i.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(base)) out.push({ level: 'warning', code: 'api_base_url_http', message: `api.base_url in ${rel} starts with http://, so what the app sends, including your key, crosses the network unencrypted. Use https:// unless the service really has no https`, path: rel });
+	return out;
+}
+
 // ---------- lint ----------
 // Skip only these OS and Git names, including case variants on case-insensitive file systems. Other root and content dot files are checked.
 const LEFTOVER = /^(\.DS_Store|Thumbs\.db|desktop\.ini|\.git|\.gitignore|\.gitattributes)$/i;
@@ -47,7 +66,7 @@ export function lintApp(dir, opts = {}) {
 	if (app.schema_version !== 1) E('schema_version', 'schema_version must be 1', 'bolt-app.json');
 	if (app.id !== id || !ID.test(String(app.id))) E('id_mismatch', `id must match ${ID} and equal the folder name "${id}"`, 'bolt-app.json');
 	for (const k of ['title', 'role', 'saves']) if (typeof app[k] !== 'string' || !app[k].trim()) E('field_missing', `${k} is required`, 'bolt-app.json');
-	{ const todo = ['summary', 'role', 'saves'].filter((k) => typeof app[k] === 'string' && /\bTODO\b/.test(app[k])); if (todo.length) W('listing_todo', `${todo.join(', ')} in bolt-app.json still say TODO (./bolt-apps new leaves them for you). Write one real line each before you share the pack`, 'bolt-app.json'); }
+	{ const todo = ['summary', 'role', 'saves'].filter((k) => typeof app[k] === 'string' && /\bTODO\b/.test(app[k])); if (isObj(app.author) && typeof app.author.name === 'string' && /\bTODO\b/.test(app.author.name)) todo.push('author.name'); if (todo.length) W('listing_todo', `${todo.join(', ')} in bolt-app.json still ${todo.length > 1 ? 'say' : 'says'} TODO (./bolt-apps new leaves ${todo.length > 1 ? 'them' : 'it'} for you). Write one real line each before you share the pack`, 'bolt-app.json'); }
 	// The description is SHIPPED (utilities/<id>.yaml, shown in the launcher): a TODO there reaches the people who install the pack. A warning, not an error: the pack still builds.
 	{ const where = []; try { for (const y of fs.existsSync(path.join(dir, 'utilities')) ? fs.readdirSync(path.join(dir, 'utilities')).filter((f) => /\.ya?ml$/.test(f)) : []) if (/^description:\s*["']?TODO\b/m.test(rd(path.join(dir, 'utilities', y)))) where.push(`utilities/${y}`); } catch { /* unreadable: other checks say so */ }
 	  try { const sd = path.join(dir, 'scripts'); for (const c of fs.existsSync(sd) ? fs.readdirSync(sd).filter((f) => f.endsWith('__config.json')) : []) { const j = JSON.parse(rd(path.join(sd, c))); if (j && j.app && typeof j.app.description === 'string' && /^TODO\b/.test(j.app.description)) where.push(`scripts/${c}`); } } catch { /* not an engine config */ }
@@ -77,6 +96,7 @@ export function lintApp(dir, opts = {}) {
 			};
 			walk('');
 			{ const te = thinEngineName(dir, app.id); if (te) { scripts.push(te); try { sizes[te] = fs.statSync(ENGINE_SRC).size; } catch { /* reported when the pack is written */ } } }   // a thin app: the pack carries the one shared engine (toolkit/lib/engine.mjs)
+			for (const cp of engineConfigProblems(dir, app.id)) (cp.level === 'warning' ? W : E)(cp.code, cp.message, cp.path);
 			for (const lp of layoutProblems(scripts)) E(lp.code, lp.message, 'scripts');
 			for (const np of namespaceProblems(scripts, app.id)) E(np.code, np.message, `scripts/${np.file}`);
 			continue;
@@ -217,8 +237,11 @@ function cmdLint(args) {
 	let bad = 0; const reports = [];
 	for (const d of dirs) {
 		const r = lintApp(d, { personal }), errs = r.out.filter((x) => x.level === 'error'); if (errs.length) bad++;
-		reports.push({ app: r.id, ok: !errs.length, findings: r.out.map((x) => ({ ...x, file: x.path, fix: FIXES[x.code] || x.message })) });   // file and fix as verify --json has them; path stays
-		if (!json) { console.log(`${errs.length ? 'FAIL' : 'ok  '} ${r.id}`); for (const f of r.out) console.log(`     ${f.level} ${f.code}: ${f.message} (${f.path})`); }
+		// A script app or a tier 3 app fails the gallery rules (unknown_file, tier3_not_accepted) but is fine for your own use: say so, the way pack does.
+		const hint = !personal && errs.some((e) => e.code === 'tier3_not_accepted' || e.code === 'unknown_file') && (() => { const pl = lintApp(d, { personal: true }); return pl.tier >= 3 && pl.out.every((x) => x.level !== 'error'); })()
+			? `this app runs programs or reaches the network (tier 3), so the gallery cannot take it, but it is fine for your own use. Check it that way with: ./bolt-apps lint ${d} --personal` : '';
+		reports.push({ app: r.id, ok: !errs.length, ...(hint ? { hint } : {}), findings: r.out.map((x) => ({ ...x, file: x.path, fix: FIXES[x.code] || x.message })) });   // file and fix as verify --json has them; path stays
+		if (!json) { console.log(`${errs.length ? 'FAIL' : 'ok  '} ${r.id}`); for (const f of r.out) console.log(`     ${f.level} ${f.code}: ${f.message} (${f.path})`); if (hint) console.log(`     hint: ${hint}`); }
 	}
 	if (json) console.log(JSON.stringify({ ok: !bad, reports }, null, 2));
 	else console.log(`\n${dirs.length - bad} of ${dirs.length} passed offline shape checks. This is not the full check: tests are not run. Bolt runs them when you add the app.`);
@@ -234,16 +257,16 @@ const TEMPLATES = {
 };
 const keyOf = (id) => { let k = id.replace(/[^a-z0-9_-]/g, '').slice(0, 24); return /^[a-z]/.test(k) ? k : `a${k}`.slice(0, 24); };
 const prefixOf = (id) => { let k = id.replace(/[^a-z0-9]/g, '').slice(0, 12); return /^[a-z]/.test(k) ? k : `a${k}`.slice(0, 12); };
-// The default author when --author is left out: the login name, looked up only then (os.userInfo throws where the user has no passwd entry).
-const loginName = () => { try { return os.userInfo().username || 'me'; } catch { return process.env.USER || process.env.USERNAME || 'me'; } };
+// The default author when --author is left out: a placeholder, never the OS login name (a pack is signed and shared with that name, so the person must choose it).
+const DEFAULT_AUTHOR = 'TODO your name';
 function flag(args, name, dflt) { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; }
 function cmdNew(args) {
 	staleCloneNote();
 	if (args[0] === '--list' || args[0] === 'list') return newList();
 	const suppliedAuthor = flag(args, '--author', null);
 	if (args.includes('--author') && (!suppliedAuthor?.trim() || suppliedAuthor.startsWith('--'))) die('--author requires a non-empty name');
-	const author = suppliedAuthor ?? loginName();
-	const authorNote = suppliedAuthor === null ? 'The default author is your login name when available. Review author.name in bolt-app.json and change it if needed before sharing the pack.' : '';
+	const author = suppliedAuthor ?? DEFAULT_AUTHOR;
+	const authorNote = suppliedAuthor === null ? 'author.name in bolt-app.json says "TODO your name". Replace it with the name you want on the pack before you share it, or pass --author "Your name" to new.' : '';
 	if (args.length >= 2 && !args[0].startsWith('--') && !args[1].startsWith('--') && hasTemplate(args[0])) return newFromTemplate(args[0], args[1], flag(args, '--dir', '.'), author, authorNote, { full: args.includes('--full') });
 	const id = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--type' && args[args.indexOf(a) - 1] !== '--dir' && args[args.indexOf(a) - 1] !== '--author');
 	const type = flag(args, '--type', 'snippet'), root = flag(args, '--dir', 'apps');
@@ -340,7 +363,7 @@ function cmdPack(args) {
 		console.log(`\nThis app is for your own use. What it can do:`);
 		for (const x of r.perms) console.log(`  - ${plainPermission(x)}`);
 		for (const a of r.assessed) for (const why of a.reasons) console.log(`  - ${why}`);
-		for (const sc of r.files.scripts || []) console.log(`  - it includes a script (${sc}) that runs on your computer`);
+		for (const sc of r.files.scripts || []) console.log(INTERPRETERS[path.extname(sc)] ? `  - it includes a script (${sc}) that runs on your computer` : `  - it includes a data file (${sc}) that the app reads; it does not run`);
 		console.log(`\nBolt will show these same facts and ask whoever installs it to confirm, because the pack is signed only by you. Anyone you give it to must trust you.\nTo install: drop ${out} on the Bolt launcher or on Bolt Apps (not Admin settings, which takes only Sparcle-signed bundles).\nOn a device whose company policy allows only approved apps, Bolt refuses it.`);
 	} else console.log('to install: drop it on the Bolt launcher. Bolt shows a review card, then asks again because it is self-signed.');
 }

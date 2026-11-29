@@ -46,7 +46,7 @@ test('promise B: each new key is gated on min_bolt_version 0.1.185 and says what
 	const e = P(OK_STACK, { minBolt: '0.1.184' }).filter((p) => p.code === 'bind_needs_newer_bolt' && p.message.includes('(where.row_ref)'));
 	assert.equal(e.length, 1);
 	assert.match(e[0].message, /per-row pane/);
-	assert.match(e[0].message, /install-time check is not built/);
+	assert.match(e[0].message, /Bolt 0\.1\.185 and newer enforce min_bolt_version/);
 });
 
 test('a packed read (minBoltKnown false) is a warning, as for every other gate', () => {

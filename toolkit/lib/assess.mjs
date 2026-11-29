@@ -121,7 +121,7 @@ export const MAX_VIEWS = 8;                                   // the launcher MA
 const VIEW_NAME = /^[a-z][a-z0-9_-]{0,23}$/;                  // the launcher name_re
 export const NAV_ARG_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/; // the launcher NAV_ARG_RE
 export const isNavToken = (s) => typeof s === 'string' && NAV_ARG_RE.test(s) && !s.includes('..'); // the launcher isNavArg
-export const RIGHT_WIDGET_KINDS = ['card', 'map', 'image', 'calc', 'color', 'weather', 'date', 'markdown', 'entity_preview', 'chart', 'table', 'cards', 'detail', 'json_tree', 'diff', 'image_grid', 'heatmap', 'gauge', 'stack', 'tabs']; // the launcher (heatmap and gauge from Bolt 182)
+export const RIGHT_WIDGET_KINDS = ['card', 'map', 'image', 'calc', 'color', 'weather', 'date', 'markdown', 'entity_preview', 'chart', 'table', 'cards', 'detail', 'json_tree', 'diff', 'image_grid', 'heatmap', 'gauge', 'stack', 'graph', 'tabs']; // the launcher (heatmap and gauge from Bolt 182, stack and graph from Bolt 184, tabs from Bolt 185)
 // the mode a pane takes in a tab when it names none (the launcher's default for a pane held by another pane)
 const TAB_WIDGET_DEFAULT_MODE = { cards: 'list_data', chart: 'list_data', table: 'list_data', heatmap: 'list_data', gauge: 'selected_row', detail: 'selected_row', markdown: 'selected_row', stack: 'list_data' };
 const RIGHT_WIDGET_MODES = ['selected_row', 'list_data'];     // the launcher

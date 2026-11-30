@@ -49,7 +49,7 @@ presentation:
 | `endpoint` | Yes | `https://` or `wss://` for off-box hosts; `http://` or `ws://` for loopback only |
 | `surface` | Yes | `card`, `chat`, `dashboard`, `channel` |
 | `method` | No | `GET` or `POST` (used by `transport: http`, defaults to `GET`) |
-| `api_mode` | No | `chat_completions`, `responses`, `json` |
+| `api_mode` | No | chat completions (OpenAI-compatible), responses API, or JSON |
 | `model` | No | Default model identifier sent for OpenAI-compatible streams |
 | `parse` | No | `json`, `lines`, or `raw` (used by `transport: http`, defaults to `json`) |
 | `rows_path` | No | Dotted path inside a JSON object response (for example `models`) |

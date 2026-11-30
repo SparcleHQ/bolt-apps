@@ -10,7 +10,7 @@
 | One-shot loopback REST query | `runtime: http_local` | No | Loopback only |
 | Streaming chat, live dashboards, or remote HTTPS/WSS APIs | `runtime: live` | No | App-bound Vault grant via `vault_item_hint` |
 | Custom local CLI automation | `runtime: bridge` | Yes | Local CLI login / keychain |
-| Local or SSH interactive coding agent | Settings -> Agents (`stdio`, `ws_rpc`, SSH, or OpenAI SSE) | Host process or remote endpoint | App-bound Vault grant |
+| Local or SSH interactive coding agent | Settings -> Agents (`stdio`, WS RPC, SSH, or OpenAI SSE) | Host process or remote endpoint | App-bound Vault grant |
 
 See [the rules table](../kit/examples/QUICKSTART.md#4-the-rules-table) for row, action, timeout, and pane field limits enforced by Bolt.
 
@@ -49,7 +49,7 @@ presentation:
 | `endpoint` | Yes | `https://` or `wss://` for off-box hosts; `http://` or `ws://` for loopback only |
 | `surface` | Yes | `card`, `chat`, `dashboard`, `channel` |
 | `method` | No | `GET` or `POST` (used by `transport: http`, defaults to `GET`) |
-| `api_mode` | No | `chat_completions`, `responses`, `json`, `ws_rpc` |
+| `api_mode` | No | `chat_completions`, `responses`, `json` |
 | `model` | No | Default model identifier sent for OpenAI-compatible streams |
 | `parse` | No | `json`, `lines`, or `raw` (used by `transport: http`, defaults to `json`) |
 | `rows_path` | No | Dotted path inside a JSON object response (for example `models`) |

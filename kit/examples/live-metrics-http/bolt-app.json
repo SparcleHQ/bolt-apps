@@ -4,7 +4,7 @@
   "title": "Live Metrics HTTP",
   "role": "Anyone testing live HTTP dashboard polling against a local telemetry feed",
   "saves": "Polling local cluster latency and request metrics automatically with no scripts",
-  "summary": "Type =live-metrics-http to poll a local keep-alive metrics endpoint every 2 seconds over runtime: live.",
+  "summary": "Type =live-metrics-http to poll a local keep-alive metrics endpoint every 5 seconds over runtime: live.",
   "min_bolt_version": "0.1.184",
   "author": {
     "name": "Bolt Apps examples",

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "acp-agent-live",
+  "title": "ACP Agent Live",
+  "role": "Anyone connecting a local ACP WebSocket agent to Bolt chat",
+  "saves": "Chatting with an ACP agent directly in Bolt without local wrapper scripts",
+  "summary": "Type =acp-agent-live to open a live ACP chat session with a local agent endpoint.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "network"
+  ],
+  "tests": []
+}

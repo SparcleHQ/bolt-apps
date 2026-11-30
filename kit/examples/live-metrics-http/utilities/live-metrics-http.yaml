@@ -21,15 +21,12 @@ presentation:
   title_field: name
   subtitle_field: status
   right_widget:
-    kind: detail
-    mode: selected_row
+    kind: stack
+    mode: list_data
     bind:
-      title: "{{row.name}}"
-      subtitle: "{{row.health}}"
-      fields:
-        - { label: Latency ms, value: "{{row.latency_ms}}" }
-        - { label: Requests per sec, value: "{{row.rps}}" }
-        - { label: Queue depth, value: "{{row.queue_depth}}" }
-        - { label: Updated, value: "{{row.updated_at}}", copy: true }
+      children:
+        - { kind: "chart", bind: { type: "bar", x: "name", y: "latency_ms", label: "Service Latency (ms)", unit: "ms", limit: 50, limit_label: "SLO" } }
+        - { kind: "chart", bind: { type: "area", x: "name", y: "rps", label: "Throughput (req/s)", unit: "req/s", color: "accent" } }
+        - { kind: "table", bind: { columns: [{ field: "name", label: "Service" }, { field: "latency_ms", label: "p95", unit: "ms", bars: true, align: "right", total: "avg" }, { field: "rps", label: "Req/s", align: "right", total: "sum" }, { field: "queue_depth", label: "Queue", align: "right" }, { field: "tick", label: "Tick", align: "right" }] } }
 actions:
   - { id: copy, kind: composer, target: row, label: Copy service id, insert: "{{row.id}}" }

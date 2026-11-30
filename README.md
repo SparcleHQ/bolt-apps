@@ -44,7 +44,7 @@ into a **Boltpack** (`.boltpack`), the signed file Bolt installs.
 
 Bolt supports more kinds than these (skills, agents, connectors, detectors, compliance
 packs). The gallery starts with the three above. See
-[Extend Bolt](https://sparcle.app/docs/extend/) for everything Bolt can load today, and [Live Apps and Agents](docs/live-apps-and-agents.md) for declarative `runtime: live` apps and starter packs (`hermes-live`, `openclaw-live`, `nemoclaw-nim`, `ollama-live`).
+[Extend Bolt](https://sparcle.app/docs/extend/) for everything Bolt can load today, and [Live Apps and Agents](docs/live-apps-and-agents.md) for declarative `runtime: live` apps and starter packs (`hermes-live`, `acp-agent-live`, `openclaw-live`, `nemoclaw-nim`, `ollama-live`, `live-metrics-http`, `live-pulse-ws`).
 
 ## See it in action
 
@@ -88,6 +88,13 @@ What works today and what we are working on: [roadmap](docs/roadmap.md).
 `=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. These are unedited captures of a real Bolt on public demo data. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
 
 ### Coming up: where Bolt Apps are heading
+
+#### Live streaming dashboards and agent apps (preview, coming soon)
+
+![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](docs/images/live-pulse-ws-stream.gif)
+![Preview animation: launching /hermes-live in Bolt, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart in chat.](docs/images/hermes-live-chat-widgets.gif)
+
+These two captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws` and `hermes-live`). Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. See [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
 
 ![Prototype: a stacked area chart of monthly spend by service over twelve months, drawn with d3 on sample data.](docs/images/prototype-stacked-area.png)
 

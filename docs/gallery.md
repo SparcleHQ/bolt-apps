@@ -278,6 +278,26 @@ Open pipeline against commit, the four numbers that matter, the stage funnel and
 - Capability row: `pane.stack` (0.1.184), `widget.cards` (0.1.181), `widget.chart` (0.1.181), `widget.table` (0.1.181), `pane.table_bars_mark` (0.1.184)
 - How to get this: Copy `kit/examples/sales-pipeline`; the funnel table uses column `bars` and `mark`, and the deals table sums the column.
 
+## Live WebSocket dashboard (preview, coming soon)
+
+![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](images/live-pulse-ws-stream.gif)
+
+Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.
+
+- Example: [`live-pulse-ws`](../kit/examples/live-pulse-ws)
+- Capability row: `pane.stack` (0.1.184), `widget.chart` (0.1.181), `widget.table` (0.1.181), `pane.chart_limit_marker` (0.1.184), `pane.table_bars_mark` (0.1.184)
+- How to get this: Copy `kit/examples/live-pulse-ws`; uses `runtime: live` with `transport: ws` and `kind: stack`.
+
+## Live agent chat with interactive widgets (preview, coming soon)
+
+![Preview animation: launching /hermes-live in Bolt, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart in chat.](images/hermes-live-chat-widgets.gif)
+
+Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build running /hermes-live against a local sample agent, clicking Run Latency Benchmark on the skills table to stream a live utilization gauge and token latency chart updated in place.
+
+- Example: [`hermes-live`](../kit/examples/hermes-live)
+- Capability row: `widget.gauge` (0.1.182), `widget.chart` (0.1.181), `widget.table` (0.1.181)
+- How to get this: Copy `kit/examples/hermes-live` (SSE chat) or `kit/examples/acp-agent-live` (ACP WebSocket chat).
+
 ## Not shown yet
 
 JSON tree, branch explorer, repo-radar chart and the around example with live data have no clean recording yet.

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "nemoclaw-nim",
+  "title": "NemoClaw NIM",
+  "role": "Anyone connecting NVIDIA NIM or NemoClaw HTTPS inference APIs to Bolt chat",
+  "saves": "Streaming NVIDIA NIM responses with app-bound Vault credentials and PII masking",
+  "summary": "Type =nemoclaw-nim to chat with NVIDIA NIM over HTTPS SSE using an app-bound Vault credential and masked egress.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "network"
+  ],
+  "tests": []
+}

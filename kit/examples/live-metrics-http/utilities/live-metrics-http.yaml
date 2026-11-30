@@ -1,0 +1,35 @@
+schema_version: 2
+runtime: live
+id: live-metrics-http
+chip: live-metrics-http
+title: "Live Metrics HTTP"
+icon: Activity
+description: "Poll local keep-alive telemetry metrics on 127.0.0.1:18644 with no scripts."
+placeholder_examples: ["Enter to poll live metrics"]
+emits: Generic
+live:
+  transport: http
+  endpoint: http://127.0.0.1:18644/api/metrics
+  surface: dashboard
+  method: GET
+  parse: json
+  rows_path: services
+  timeout_seconds: 5
+  refresh_interval_secs: 5
+presentation:
+  widget: list
+  title_field: name
+  subtitle_field: status
+  right_widget:
+    kind: detail
+    mode: selected_row
+    bind:
+      title: "{{row.name}}"
+      subtitle: "{{row.health}}"
+      fields:
+        - { label: Latency ms, value: "{{row.latency_ms}}" }
+        - { label: Requests per sec, value: "{{row.rps}}" }
+        - { label: Queue depth, value: "{{row.queue_depth}}" }
+        - { label: Updated, value: "{{row.updated_at}}", copy: true }
+actions:
+  - { id: copy, kind: composer, target: row, label: Copy service id, insert: "{{row.id}}" }

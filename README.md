@@ -44,7 +44,7 @@ into a **Boltpack** (`.boltpack`), the signed file Bolt installs.
 
 Bolt supports more kinds than these (skills, agents, connectors, detectors, compliance
 packs). The gallery starts with the three above. See
-[Extend Bolt](https://sparcle.app/docs/extend/) for everything Bolt can load today.
+[Extend Bolt](https://sparcle.app/docs/extend/) for everything Bolt can load today, and [Live Apps and Agents](docs/live-apps-and-agents.md) for declarative `runtime: live` apps and starter packs (`hermes-live`, `openclaw-live`, `nemoclaw-nim`, `ollama-live`).
 
 ## See it in action
 

@@ -26,9 +26,10 @@
       "enum": [
         "transform",
         "http_local",
-        "bridge"
+        "bridge",
+        "live"
       ],
-      "description": "transform: reshape text, no command and no network. http_local: one GET or POST to a service on this computer. bridge: run one program and turn its output into rows."
+      "description": "transform: reshape text, no command and no network. http_local: one GET or POST to a service on this computer. live: declarative zero-script HTTP, SSE, WebSocket, or ACP integration. bridge: run one program and turn its output into rows."
     },
     "id": {
       "$ref": "#/$defs/key",
@@ -776,6 +777,109 @@
         }
       }
     },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transport",
+        "endpoint",
+        "surface"
+      ],
+      "properties": {
+        "transport": {
+          "enum": [
+            "http",
+            "sse",
+            "ws",
+            "acp"
+          ]
+        },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^(https?|wss?)://\\S+$",
+          "description": "Remote or loopback URL (https/wss anywhere; http/ws loopback only)."
+        },
+        "surface": {
+          "enum": [
+            "card",
+            "chat",
+            "dashboard",
+            "channel"
+          ]
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "POST",
+            "get",
+            "post"
+          ]
+        },
+        "api_mode": {
+          "enum": [
+            "chat_completions",
+            "responses",
+            "json",
+            "ws_rpc"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "parse": {
+          "enum": [
+            "json",
+            "lines",
+            "raw"
+          ]
+        },
+        "rows_path": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9-]+$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "session_header": {
+          "type": "string"
+        },
+        "vault_item_hint": {
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "refresh_interval_secs": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "pii_floor": {
+          "enum": [
+            "masked",
+            "strict",
+            "unmasked"
+          ]
+        },
+        "allowed_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "spec_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        }
+      }
+    },
     "bridge": {
       "type": "object",
       "additionalProperties": false,
@@ -1199,6 +1303,42 @@
         "not": {
           "required": [
             "http"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "const": "live"
+          }
+        },
+        "required": [
+          "runtime"
+        ]
+      },
+      "then": {
+        "required": [
+          "live"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "bridge"
+              ]
+            },
+            {
+              "required": [
+                "http"
+              ]
+            },
+            {
+              "required": [
+                "detect"
+              ]
+            }
           ]
         }
       }

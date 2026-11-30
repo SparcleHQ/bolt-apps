@@ -203,19 +203,22 @@ export function checkManifests(files, opts = {}) {
 		if (get(root, 'title') && !(S(root, 'title') ?? '').trim()) E('title_empty', 'title is empty', ln(root, 'title'));
 		if (get(root, 'emits') && !R.emits.includes(S(root, 'emits'))) E('emits_not_allowed', `emits "${S(root, 'emits')}" is not one of the kinds Bolt knows`, ln(root, 'emits'));
 		const pres = val(root, 'presentation'), wg = S(pres, 'widget'); if (wg !== undefined && !R.widgets.includes(wg)) E('widget_not_allowed', `presentation.widget "${wg}" is not accepted`, ln(pres, 'widget', ln(root, 'presentation')));
-		const bridge = val(root, 'bridge'), http = val(root, 'http');
+		const bridge = val(root, 'bridge'), http = val(root, 'http'), live = val(root, 'live');
 		if (rt === 'bridge') {
 			if (!bridge) E('block_missing', 'runtime: bridge needs a bridge: block', ln(root, 'runtime'));
-			if (http) E('block_not_allowed', 'runtime: bridge must not have an http: block', ln(root, 'http'));
+			if (http || live) E('block_not_allowed', 'runtime: bridge must not have an http: or live: block', ln(root, http ? 'http' : 'live'));
 		} else if (rt === 'http_local') {
 			if (!http) E('block_missing', 'runtime: http_local needs an http: block', ln(root, 'runtime'));
-			if (bridge) E('block_not_allowed', 'runtime: http_local must not have a bridge: block', ln(root, 'bridge'));
+			if (bridge || live) E('block_not_allowed', 'runtime: http_local must not have a bridge: or live: block', ln(root, bridge ? 'bridge' : 'live'));
 			const hl = ln(root, 'http'), host = S(http, 'host'); if (host !== undefined && !R.http_hosts.includes(host)) E('http_host_not_loopback', `http.host "${host}" is not a loopback address`, ln(http, 'host', hl));
 			const req = val(http, 'request'), m = S(req, 'method'); if (m !== undefined && !R.http_methods.includes(m.toUpperCase())) E('http_method_not_allowed', `http.request.method "${m}" is not accepted`, ln(req, 'method', hl));
 			const pa = S(req, 'path'); if (pa !== undefined && !pa.startsWith('/')) E('http_path_invalid', 'http.request.path must start with /', ln(req, 'path', hl));
 		} else if (rt === 'transform') {
 			if (!get(root, 'transform')) E('block_missing', 'runtime: transform needs a transform: block', ln(root, 'runtime'));
-			if (bridge || http) E('block_not_allowed', 'runtime: transform must not have a bridge: or http: block', ln(root, bridge ? 'bridge' : 'http'));
+			if (bridge || http || live) E('block_not_allowed', 'runtime: transform must not have a bridge:, http:, or live: block', ln(root, bridge ? 'bridge' : http ? 'http' : 'live'));
+		} else if (rt === 'live') {
+			if (!live) E('block_missing', 'runtime: live needs a live: block', ln(root, 'runtime'));
+			if (bridge || http || get(root, 'detect')) E('block_not_allowed', 'runtime: live runs zero local code and must not have a bridge:, http:, or detect: block', ln(root, bridge ? 'bridge' : http ? 'http' : 'detect'));
 		}
 		if (bridge) {
 			const bl = ln(root, 'bridge'), cm = val(bridge, 'command'), cmds = ['macos', 'linux', 'windows'].filter((o) => S(cm, o) !== undefined);
@@ -240,7 +243,7 @@ export function checkManifests(files, opts = {}) {
 		const args = val(root, 'args'); for (const it of args?.items || []) { const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args')); }
 		// checks verify already makes with its own codes (top-level keys, timeout range, inline env, loopback host, method) are not reported twice
 		const DUP = new Set(['env_inline_value', 'timeout_out_of_range', 'http_host_not_loopback', 'http_method_not_allowed', 'action_kind', 'http_parse']);
-		for (const pr of a.problems.filter((x) => x.code !== 'runtime_not_allowed' && !DUP.has(x.code) && !(/^(unknown_field|missing_field)$/.test(x.code) && /^the app file/.test(x.message)) && !(x.code === 'missing_field' && /"(bridge|http)" is required/.test(x.message)))) add(pr.level || 'error', pr.code, pr.message, file, pr.line || ln(root, 'actions') || 1);   // a problem that knows its line (transform, recognize) points there
+		for (const pr of a.problems.filter((x) => x.code !== 'runtime_not_allowed' && !DUP.has(x.code) && !(/^(unknown_field|missing_field)$/.test(x.code) && /^the app file/.test(x.message)) && !(x.code === 'missing_field' && /"(bridge|http|live)" is required/.test(x.message)))) add(pr.level || 'error', pr.code, pr.message, file, pr.line || ln(root, 'actions') || 1);   // a problem that knows its line (transform, recognize) points there
 	}
 	for (const r of used) if (!scripts.has(r)) add('error', 'script_missing', `an app runs {{scripts_dir}}/${r} but the pack has no scripts/${r}`, `scripts/${r}`);
 	const usedAll = dataFilesUsed(used, [...scripts.keys()], (n) => scripts.get(n));

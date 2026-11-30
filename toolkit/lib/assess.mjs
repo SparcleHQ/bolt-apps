@@ -3,7 +3,7 @@
 // The YAML is read by a strict subset reader (yamlsubset.mjs, no dependencies): a file outside that subset is
 // "unknown" (tier 3), never a lower tier. This mirrors Bolt's tier and permission rules but is not Bolt's parser;
 // Bolt parses the file again at install.
-export const ALLOWED_RUNTIME = ['bridge', 'http_local', 'transform'];
+export const ALLOWED_RUNTIME = ['bridge', 'http_local', 'transform', 'live'];
 export const ALLOWED_ACTION_KIND = ['url', 'composer', 'utility', 'run'];
 
 import fs from 'node:fs';
@@ -75,6 +75,15 @@ export function assessYaml(yaml, name = 'the app', opts = {}) {
 	else if (runtime === 'http_local') {
 		tier = 3; const port = str(get(get(root, 'http')?.value, 'port')?.value) || '0';
 		perms.add(`network:localhost:${port}`); reasons.push(`${id} connects to a service on this computer (port ${port})`);
+	} else if (runtime === 'live') {
+		tier = 3;
+		const lv = get(root, 'live')?.value;
+		const endpoint = str(get(lv, 'endpoint')?.value) || '';
+		const transport = str(get(lv, 'transport')?.value) || 'http';
+		let host = 'remote';
+		try { host = new URL(endpoint).hostname.toLowerCase() || 'remote'; } catch {}
+		perms.add(`network:${host}`);
+		reasons.push(`${id} connects to ${host} over ${transport} (no local scripts)`);
 	} else { tier = 3; if (runtime !== undefined) problems.push({ code: 'runtime_not_allowed', message: `runtime "${runtime}" is not one Bolt accepts (${ALLOWED_RUNTIME.join(', ')}). Bolt would refuse the whole pack.` }); }
 	const detect = get(root, 'detect');
 	if (detect) { tier = 3; perms.add('runs_commands'); reasons.push(`${id} checks for a program on your computer (${str(get(detect.value, 'binary')?.value) || '?'})`); }

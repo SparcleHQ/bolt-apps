@@ -1,0 +1,23 @@
+schema_version: 2
+runtime: live
+id: nemoclaw-nim
+chip: nemoclaw-nim
+title: "NemoClaw NIM"
+icon: Cpu
+description: "Stream NVIDIA NIM and NemoClaw chat responses over HTTPS SSE with Bolt Vault grants."
+placeholder_examples: ["Enter to open NemoClaw NIM chat"]
+emits: Generic
+live:
+  transport: sse
+  endpoint: https://integrate.api.nvidia.com/v1/chat/completions
+  surface: chat
+  api_mode: chat_completions
+  model: nvidia/llama-3.3-nemotron-super-49b-v1
+  vault_item_hint: nvidia-nim-api-key
+  timeout_seconds: 30
+  pii_floor: masked
+  allowed_hosts:
+    - integrate.api.nvidia.com
+presentation:
+  widget: list
+  title_field: title

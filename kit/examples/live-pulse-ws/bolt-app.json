@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "live-pulse-ws",
+  "title": "Live Pulse WS",
+  "role": "Anyone testing WebSocket keep-alive feeds on a live Bolt dashboard surface",
+  "saves": "Subscribing to live WebSocket cluster pulse events with zero wrapper scripts",
+  "summary": "Type =live-pulse-ws to subscribe to a local keep-alive WebSocket stream over runtime: live.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "network"
+  ],
+  "tests": []
+}

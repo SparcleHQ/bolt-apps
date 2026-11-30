@@ -13,10 +13,10 @@
   },
   "contract": {
     "schema_versions": [1, 2],
-    "top_level_keys": ["schema_version", "runtime", "id", "chip", "title", "icon", "description", "placeholder_examples", "emits", "bridge", "http", "args", "presentation", "actions", "dispatch", "detect", "inputs", "submit", "recognize", "transform", "permissions", "auth_profile_ref", "requires", "scopes", "filters", "cache_ttl_seconds", "provisioning_mode", "departments", "roles", "groups"],
+    "top_level_keys": ["schema_version", "runtime", "id", "chip", "title", "icon", "description", "placeholder_examples", "emits", "bridge", "http", "live", "args", "presentation", "actions", "dispatch", "detect", "inputs", "submit", "recognize", "transform", "permissions", "auth_profile_ref", "requires", "scopes", "filters", "cache_ttl_seconds", "provisioning_mode", "departments", "roles", "groups"],
     "required_keys": ["schema_version", "runtime", "id", "chip", "title", "emits", "presentation"],
     "admin_only_keys": ["auth_profile_ref", "requires", "scopes", "filters", "cache_ttl_seconds", "provisioning_mode", "departments", "roles", "groups"],
-    "runtimes": ["bridge", "http_local", "transform"],
+    "runtimes": ["bridge", "http_local", "transform", "live"],
     "action_kinds": ["url", "composer", "utility", "run"],
     "emits": ["Person", "Issue", "Document", "Event", "File", "Incident", "Account", "Place", "Generic"],
     "widgets": ["list", "table", "cards", "detail"],

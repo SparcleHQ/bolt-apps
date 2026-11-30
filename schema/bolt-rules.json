@@ -1194,6 +1194,7 @@
    "emits",
    "bridge",
    "http",
+   "live",
    "args",
    "presentation",
    "actions",
@@ -1250,6 +1251,31 @@
    ],
    "required": [
     "path"
+   ]
+  },
+  "live": {
+   "all": [
+    "transport",
+    "endpoint",
+    "surface",
+    "method",
+    "api_mode",
+    "model",
+    "parse",
+    "rows_path",
+    "headers",
+    "session_header",
+    "vault_item_hint",
+    "timeout_seconds",
+    "refresh_interval_secs",
+    "pii_floor",
+    "allowed_hosts",
+    "spec_digest"
+   ],
+   "required": [
+    "transport",
+    "endpoint",
+    "surface"
    ]
   },
   "args[]": {

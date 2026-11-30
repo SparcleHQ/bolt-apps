@@ -1,0 +1,21 @@
+schema_version: 2
+runtime: live
+id: hermes-live
+chip: hermes-live
+title: "Hermes Live"
+icon: Bot
+description: "Stream replies from a local Hermes OpenAI-compatible SSE endpoint without scripts."
+placeholder_examples: ["Enter to connect Hermes Live"]
+emits: Generic
+live:
+  transport: sse
+  endpoint: http://127.0.0.1:18642/v1/chat/completions
+  surface: chat
+  api_mode: chat_completions
+  model: hermes-3-demo
+  session_header: x-hermes-session-id
+  timeout_seconds: 30
+  pii_floor: masked
+presentation:
+  widget: list
+  title_field: title

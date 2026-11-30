@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "openclaw-live",
+  "title": "OpenClaw Live",
+  "role": "Anyone connecting a local OpenClaw WebSocket gateway to Bolt chat",
+  "saves": "Interactive WebSocket JSON-RPC streaming without bespoke wrappers",
+  "summary": "Type =openclaw-live to stream chat over a local OpenClaw WebSocket JSON-RPC endpoint.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "network"
+  ],
+  "tests": []
+}

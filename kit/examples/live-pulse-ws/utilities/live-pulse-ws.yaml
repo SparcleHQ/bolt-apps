@@ -1,0 +1,18 @@
+schema_version: 2
+runtime: live
+id: live-pulse-ws
+chip: live-pulse-ws
+title: "Live Pulse WS"
+icon: Activity
+description: "Subscribe to a local keep-alive WebSocket pulse feed on ws://127.0.0.1:18644/ws with no scripts."
+placeholder_examples: ["Enter to open WebSocket stream"]
+emits: Generic
+live:
+  transport: ws
+  endpoint: ws://127.0.0.1:18644/ws
+  surface: dashboard
+  timeout_seconds: 15
+presentation:
+  widget: list
+  title_field: name
+  subtitle_field: status

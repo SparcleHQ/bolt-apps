@@ -29,6 +29,8 @@ export function structureProblems(root) {
 	if (rt === 'bridge') { if (!bridge) out.push({ code: 'missing_field', message: 'the app file: "bridge" is required for runtime bridge' }); else { keys(bridge, K.bridge, 'bridge', out); keys(get(bridge, 'command')?.value, K['bridge.command'], 'bridge.command', out); } }
 	const http = get(root, 'http')?.value;
 	if (rt === 'http_local') { if (!http) out.push({ code: 'missing_field', message: 'the app file: "http" is required for runtime http_local' }); else { keys(http, K.http, 'http', out); keys(get(http, 'request')?.value, K['http.request'], 'http.request', out); } }
+	const live = get(root, 'live')?.value;
+	if (rt === 'live') { if (!live) out.push({ code: 'missing_field', message: 'the app file: "live" is required for runtime live' }); else keys(live, K.live, 'live', out); }
 	for (const [i, a] of items(get(root, 'args')?.value).entries()) keys(a, K['args[]'], `args[${i}]`, out);
 	const pres = get(root, 'presentation')?.value;
 	keys(pres, K.presentation, 'presentation', out);
@@ -202,10 +204,12 @@ export function envProblems(root) {
 // ---- 3, 13: timeouts and loopback services
 export function timeoutProblems(root) {
 	const out = [], T = RULES.timeouts, rt = scalar(get(root, 'runtime')?.value);
-	const block = rt === 'bridge' ? get(root, 'bridge')?.value : rt === 'http_local' ? get(root, 'http')?.value : null;
+	const block = rt === 'bridge' ? get(root, 'bridge')?.value : rt === 'http_local' ? get(root, 'http')?.value : rt === 'live' ? get(root, 'live')?.value : null;
 	if (!block) return out;
 	const raw = get(block, 'timeout_seconds')?.value, v = num(raw);
-	if (raw === undefined) out.push({ code: 'timeout_default', level: 'warning', message: `${rt === 'bridge' ? 'bridge' : 'http'}.timeout_seconds is not set, so the launcher stops the app after ${T.default_s} seconds. Set it (${T.min_s} to ${T.max_s}) if the app can take longer` });
+	if (raw === undefined) {
+		if (rt !== 'live') out.push({ code: 'timeout_default', level: 'warning', message: `${rt === 'bridge' ? 'bridge' : 'http'}.timeout_seconds is not set, so the launcher stops the app after ${T.default_s} seconds. Set it (${T.min_s} to ${T.max_s}) if the app can take longer` });
+	}
 	else if (!Number.isInteger(v) || v < T.min_s || v > T.max_s) out.push({ code: 'timeout_out_of_range', message: `timeout_seconds must be a whole number from ${T.min_s} to ${T.max_s}, got ${JSON.stringify(scalar(raw) ?? null)}` });
 	return out;
 }

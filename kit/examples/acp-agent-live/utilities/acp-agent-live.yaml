@@ -1,0 +1,18 @@
+schema_version: 2
+runtime: live
+id: acp-agent-live
+chip: acp-agent-live
+title: "ACP Agent Live"
+icon: Bot
+description: "Connect Bolt chat to a local ACP WebSocket agent without scripts."
+placeholder_examples: ["Enter to connect ACP Agent Live"]
+emits: Generic
+live:
+  transport: acp
+  endpoint: ws://127.0.0.1:18643/acp
+  surface: chat
+  timeout_seconds: 30
+  pii_floor: masked
+presentation:
+  widget: list
+  title_field: title

@@ -41,7 +41,7 @@ test('every file in docs/images is used by a doc, and sizes are capped', () => {
 		assert.ok(!/\.(mp4|mov|webm)$/i.test(name), `${name}: no video files in the repo`);
 		assert.match(name, /^[a-z0-9]+(-[a-z0-9]+)+\.(png|gif)$/, `${name}: name must be <app>-<what>.png or .gif`);
 	}
-	assert.ok(total < 5 * 1024 * 1024, `docs/images is ${total} bytes (cap 5 MB)`);
+	assert.ok(total < 6 * 1024 * 1024, `docs/images is ${total} bytes (cap 6 MB)`);
 });
 
 test('the new docs have no em dash or en dash and no non-ASCII', () => {

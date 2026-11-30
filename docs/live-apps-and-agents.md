@@ -1,5 +1,7 @@
 # Live Apps and Agents (`runtime: live`)
 
+> **Preview (coming in Bolt 0.1.186):** declarative `runtime: live` dashboards and ACP/SSE agent apps are in active development on dev builds and are not in a public Bolt release yet. Schema fields and behavior may change before release.
+
 `runtime: live` connects Bolt directly to remote or loopback services over HTTP, SSE, WebSockets, or ACP without running any local shell command or script.
 
 ## 1. Choosing the right runtime
@@ -74,6 +76,7 @@ presentation:
 | Starter | Transport & surface | Target endpoint | Link |
 | :--- | :--- | :--- | :--- |
 | **Hermes Live** | `sse` / `chat` | Loopback Hermes OpenAI-compatible SSE demo or gateway | [`hermes-live`](../kit/examples/hermes-live) |
+| **ACP Agent Live** | `acp` / `chat` | Loopback ACP WebSocket agent (`ws://127.0.0.1:18643/acp`) | [`acp-agent-live`](../kit/examples/acp-agent-live) |
 | **OpenClaw Live** | `ws` / `chat` | Loopback OpenClaw JSON-RPC WebSocket (`18789`) | [`openclaw-live`](../kit/examples/openclaw-live) |
 | **NemoClaw / NVIDIA NIM** | `sse` / `chat` | `https://integrate.api.nvidia.com/v1/chat/completions` + Vault grant + `pii_floor: masked` | [`nemoclaw-nim`](../kit/examples/nemoclaw-nim) |
 | **Ollama Live Models** | `http` / `dashboard` | Loopback Ollama `GET /api/tags` polling every 15 s | [`ollama-live`](../kit/examples/ollama-live) |

@@ -213,6 +213,17 @@ export function timeoutProblems(root) {
 	else if (!Number.isInteger(v) || v < T.min_s || v > T.max_s) out.push({ code: 'timeout_out_of_range', message: `timeout_seconds must be a whole number from ${T.min_s} to ${T.max_s}, got ${JSON.stringify(scalar(raw) ?? null)}` });
 	return out;
 }
+function headerProblems(where, headersNode, out, code, forbiddenHeaders = null) {
+	if (!headersNode) return;
+	if (headersNode.t !== 'm') { out.push({ code, message: `${where}: must be a mapping of header names to values` }); return; }
+	for (const e of headersNode.entries) {
+		if (!new RegExp(RULES.http_local.header_name_pattern).test(e.key)) out.push({ code, message: `${where}.${e.key}: a header name is letters, digits and - only` });
+		else if (forbiddenHeaders && forbiddenHeaders.has(e.key.toLowerCase())) out.push({ code, message: `${where}.${e.key}: "${e.key}" is a forbidden auth or hop-by-hop header (use live.vault_item_hint for credentials)` });
+		const v = scalar(e.value);
+		if (v === undefined) out.push({ code, message: `${where}.${e.key}: header value must be text` });
+		else if (v.includes('${')) { const mm = /^\$\{env:([A-Z][A-Z0-9_]*)\}$/.exec(v); if (!mm || !RULES.env.benign_passthrough.includes(mm[1])) out.push({ code, message: `${where}.${e.key}: a value may use \${env:NAME} only for a name on the launcher's benign list (${RULES.env.benign_passthrough.slice(0, 5).join(', ')}, ...)` }); }
+	}
+}
 export function httpProblems(root) {
 	const out = [], h = get(root, 'http')?.value, H = RULES.http_local;
 	if (!h) return out;
@@ -221,12 +232,104 @@ export function httpProblems(root) {
 	else for (const [a, b] of H.reserved_ports) if (p >= a && p <= b) out.push({ code: 'http_port_reserved', message: `http.port ${p} is one of Bolt's own service ports (${H.reserved_ports.map((r) => r.join('-')).join(', ')}); the launcher refuses it. Use another port` });
 	const host = scalar(get(h, 'host')?.value); if (host !== undefined && !H.hosts.includes(host)) out.push({ code: 'http_host_not_loopback', message: `http.host must be one of ${H.hosts.join(', ')}` });
 	const m = scalar(get(get(h, 'request')?.value, 'method')?.value); if (m !== undefined && !H.methods.includes(m.toUpperCase())) out.push({ code: 'http_method_not_allowed', message: `http.request.method must be GET or POST` });
-	for (const e of entries(get(h, 'headers')?.value)) {
-		if (!new RegExp(H.header_name_pattern).test(e.key)) out.push({ code: 'http_header', message: `http.headers.${e.key}: a header name is letters, digits and - only` });
-		const v = scalar(e.value);
-		if (v !== undefined && v.includes('${')) { const mm = /^\$\{env:([A-Z][A-Z0-9_]*)\}$/.exec(v); if (!mm || !RULES.env.benign_passthrough.includes(mm[1])) out.push({ code: 'http_header', message: `http.headers.${e.key}: a value may use \${env:NAME} only for a name on the launcher's benign list (${RULES.env.benign_passthrough.slice(0, 5).join(', ')}, ...)` }); }
-	}
+	headerProblems('http.headers', get(h, 'headers')?.value, out, 'http_header');
 	const pr = scalar(get(h, 'parse')?.value); if (pr !== undefined && !H.parse.includes(pr)) out.push({ code: 'http_parse', message: `http.parse must be json, lines or raw` });
+	return out;
+}
+
+const LIVE_TRANSPORTS = ['http', 'sse', 'ws', 'acp'];
+const LIVE_SURFACES = ['card', 'chat', 'dashboard', 'channel'];
+const LIVE_METHODS = ['GET', 'POST'];
+const LIVE_PARSE = ['json', 'lines', 'raw'];
+const LIVE_API_MODES = ['chat_completions', 'responses', 'json', 'ws_rpc'];
+const LIVE_PII_FLOORS = ['masked', 'strict', 'unmasked'];
+const LIVE_REFRESH_MIN_S = 5;
+const LIVE_REFRESH_MAX_S = 3600;
+const LIVE_FORBIDDEN_HEADERS = new Set([
+	'authorization', 'proxy-authorization', 'cookie', 'cookie2', 'set-cookie', 'x-api-key', 'x-auth-token',
+	'host', 'content-length', 'connection', 'keep-alive', 'proxy-authenticate', 'proxy-connection', 'te', 'trailer', 'trailers', 'transfer-encoding', 'upgrade',
+]);
+const isLoopbackHost = (h) => { if (h === 'localhost' || h === '[::1]') return true; const q = ipv4Parts(h); return !!(q && q[0] === 127); };
+function internalHostReason(h, { checkMulticast = false, checkMetadata = false } = {}) {
+	if (!h) return 'empty';
+	if (h.startsWith('[')) {
+		const g = ipv6Groups(h.slice(1, -1));
+		if (!g) return 'an IPv6 address that cannot be read';
+		const lead = g[0];
+		if (g.every((n, i) => i === 7 ? n <= 1 : n === 0)) return 'the IPv6 loopback or unspecified address';
+		const embedded = g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff ? [g[6], g[7]] : g.slice(0, 4).every((n) => n === 0) && g[4] === 0xffff && g[5] === 0 ? [g[6], g[7]] : g.slice(0, 6).every((n) => n === 0) ? [g[6], g[7]] : null;
+		if (embedded) { const q = [embedded[0] >> 8, embedded[0] & 255]; return (IPV4_PRIVATE(q[0], q[1]) || (checkMulticast && q[0] >= 224)) ? 'an IPv6 address that carries a private or local IPv4 address' : null; }
+		if ((lead & 0xffc0) === 0xfe80 || (lead & 0xffc0) === 0xfec0 || (lead & 0xfe00) === 0xfc00 || (lead & 0xff00) === 0xff00 || lead === 0x2002 || (lead === 0x64 && g[1] === 0xff9b)) return 'a local, private, translated or multicast IPv6 address';
+		return null;
+	}
+	const q = ipv4Parts(h);
+	if (q) return (IPV4_PRIVATE(q[0], q[1]) || (checkMulticast && q[0] >= 224)) ? 'a private, reserved, or local address' : null;
+	if (h === 'localhost' || !h.includes('.') || RULES.actions.internal_host_suffixes.some((x) => h.endsWith(x))) return 'a local or single-name host';
+	if (checkMetadata && (h === 'metadata.goog' || h.endsWith('.metadata.goog'))) return 'a cloud metadata host';
+	return null;
+}
+export function liveProblems(root) {
+	const out = [], lv = get(root, 'live')?.value;
+	if (!lv || lv.t !== 'm') return out;
+	const transport = scalar(get(lv, 'transport')?.value);
+	if (transport !== undefined && !LIVE_TRANSPORTS.includes(transport)) out.push({ code: 'live_transport_not_allowed', message: `live.transport must be one of ${LIVE_TRANSPORTS.join(', ')}, got ${JSON.stringify(transport)}` });
+	const surface = scalar(get(lv, 'surface')?.value);
+	if (surface !== undefined && !LIVE_SURFACES.includes(surface)) out.push({ code: 'live_surface_not_allowed', message: `live.surface must be one of ${LIVE_SURFACES.join(', ')}, got ${JSON.stringify(surface)}` });
+	const method = scalar(get(lv, 'method')?.value);
+	if (method !== undefined && !LIVE_METHODS.includes(method.toUpperCase())) out.push({ code: 'live_method_not_allowed', message: `live.method must be GET or POST, got ${JSON.stringify(method)}` });
+	const parse = scalar(get(lv, 'parse')?.value);
+	if (parse !== undefined && !LIVE_PARSE.includes(parse)) out.push({ code: 'live_parse_not_allowed', message: `live.parse must be one of ${LIVE_PARSE.join(', ')}, got ${JSON.stringify(parse)}` });
+	const apiMode = scalar(get(lv, 'api_mode')?.value);
+	if (apiMode !== undefined && !LIVE_API_MODES.includes(apiMode)) out.push({ code: 'live_api_mode_not_allowed', message: `live.api_mode must be one of ${LIVE_API_MODES.join(', ')}, got ${JSON.stringify(apiMode)}` });
+	const piiFloor = scalar(get(lv, 'pii_floor')?.value);
+	if (piiFloor !== undefined && !LIVE_PII_FLOORS.includes(piiFloor)) out.push({ code: 'live_pii_floor_not_allowed', message: `live.pii_floor must be one of ${LIVE_PII_FLOORS.join(', ')}, got ${JSON.stringify(piiFloor)}` });
+	const specDigest = scalar(get(lv, 'spec_digest')?.value);
+	if (specDigest !== undefined && !/^[0-9a-fA-F]{64}$/.test(specDigest)) out.push({ code: 'live_spec_digest_invalid', message: 'live.spec_digest must be a 64-character SHA-256 hex digest' });
+	const refRaw = get(lv, 'refresh_interval_secs')?.value;
+	if (refRaw !== undefined) {
+		const rv = num(refRaw);
+		if (!Number.isInteger(rv) || rv < LIVE_REFRESH_MIN_S || rv > LIVE_REFRESH_MAX_S) out.push({ code: 'live_refresh_interval', message: `live.refresh_interval_secs must be a whole number from ${LIVE_REFRESH_MIN_S} to ${LIVE_REFRESH_MAX_S}, got ${JSON.stringify(scalar(refRaw) ?? null)}` });
+	}
+	headerProblems('live.headers', get(lv, 'headers')?.value, out, 'live_header', LIVE_FORBIDDEN_HEADERS);
+	const endpoint = scalar(get(lv, 'endpoint')?.value);
+	if (endpoint !== undefined) {
+		const auth = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#]*)/.exec(endpoint)?.[1] ?? '';
+		let url = null;
+		if (!endpoint.trim() || /[\u0000-\u001f\u007f\s]/.test(endpoint) || /[\\{}]/.test(auth)) {
+			out.push({ code: 'live_endpoint_invalid', message: 'live.endpoint must be a valid literal URL without whitespace, control characters, or placeholders in the host' });
+		} else {
+			try { url = new URL(endpoint); } catch { out.push({ code: 'live_endpoint_invalid', message: `live.endpoint "${endpoint}" is not a valid URL` }); }
+		}
+		if (url) {
+			if (url.username || url.password) out.push({ code: 'live_endpoint_invalid', message: 'live.endpoint must not contain embedded credentials (user@host)' });
+			const proto = url.protocol;
+			if (transport === 'ws' || transport === 'acp') {
+				if (proto !== 'ws:' && proto !== 'wss:') out.push({ code: 'live_endpoint_invalid', message: `live.endpoint for transport "${transport}" must use wss:// (or ws:// on loopback)` });
+			} else if (transport === 'http' || transport === 'sse') {
+				if (proto !== 'http:' && proto !== 'https:') out.push({ code: 'live_endpoint_invalid', message: `live.endpoint for transport "${transport}" must use https:// (or http:// on loopback)` });
+			} else if (!['http:', 'https:', 'ws:', 'wss:'].includes(proto)) {
+				out.push({ code: 'live_endpoint_invalid', message: 'live.endpoint must start with https://, http://, wss://, or ws://' });
+			}
+			const h = url.hostname.toLowerCase().replace(/\.$/, '');
+			if (!h) out.push({ code: 'live_endpoint_invalid', message: 'live.endpoint has no host' });
+			else if (isLoopbackHost(h)) {
+				const port = url.port ? Number(url.port) : null;
+				if (port !== null) for (const [a, b] of RULES.http_local.reserved_ports) if (port >= a && port <= b) out.push({ code: 'live_port_reserved', message: `live.endpoint port ${port} is one of Bolt's own service ports (${RULES.http_local.reserved_ports.map((r) => r.join('-')).join(', ')}); the launcher refuses it. Use another port` });
+			} else {
+				if (proto === 'http:' || proto === 'ws:') out.push({ code: 'live_endpoint_invalid', message: `live.endpoint uses ${proto}// to non-loopback host "${h}"; remote endpoints must use ${proto === 'http:' ? 'https://' : 'wss://'}` });
+				const why = internalHostReason(h, { checkMulticast: true, checkMetadata: true });
+				if (why) out.push({ code: 'live_endpoint_invalid', message: `live.endpoint host "${h}" is ${why}; the launcher refuses private, local, or metadata endpoints` });
+			}
+			const ah = get(lv, 'allowed_hosts')?.value;
+			if (ah !== undefined) {
+				if (ah.t !== 'l') out.push({ code: 'live_endpoint_invalid', message: 'live.allowed_hosts must be a list of hostnames' });
+				else if (ah.items.length > 0 && h) {
+					const allowed = ah.items.map((x) => scalar(x)?.trim().toLowerCase().replace(/\.$/, '')).filter(Boolean);
+					if (!allowed.includes(h)) out.push({ code: 'live_endpoint_invalid', message: `live.endpoint host "${h}" is not listed in live.allowed_hosts` });
+				}
+			}
+		}
+	}
 	return out;
 }
 
@@ -258,20 +361,9 @@ export function hostProblem(u) {
 	let h = url.hostname.toLowerCase().replace(/\.$/, '');
 	const bad = (why) => ({ code: 'action_url_internal', message: `host "${h}" is ${why}; the launcher refuses links to those` });
 	if (!h) return { code: 'action_url', message: 'has no host' };
-	if (h.startsWith('[')) {
-		const g = ipv6Groups(h.slice(1, -1)); if (!g) return { code: 'action_url', message: 'has an IPv6 address that cannot be read' };
-		const lead = g[0];
-		if (g.every((n, i) => i === 7 ? n <= 1 : n === 0)) return bad('the IPv6 loopback or unspecified address');
-		// an IPv4 address carried inside an IPv6 one: mapped (::ffff:a.b.c.d), translated (::ffff:0:a.b.c.d) and the old compatible form (::a.b.c.d)
-		const embedded = g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff ? [g[6], g[7]] : g.slice(0, 4).every((n) => n === 0) && g[4] === 0xffff && g[5] === 0 ? [g[6], g[7]] : g.slice(0, 6).every((n) => n === 0) ? [g[6], g[7]] : null;
-		if (embedded) { const q = [embedded[0] >> 8, embedded[0] & 255]; return IPV4_PRIVATE(q[0], q[1]) ? bad('an IPv6 address that carries a private or local IPv4 address') : null; }
-		if ((lead & 0xffc0) === 0xfe80 || (lead & 0xffc0) === 0xfec0 || (lead & 0xfe00) === 0xfc00 || (lead & 0xff00) === 0xff00 || lead === 0x2002 || (lead === 0x64 && g[1] === 0xff9b)) return bad('a local, private, translated or multicast IPv6 address');
-		return null;   // a public IPv6 literal is allowed
-	}
-	const q = ipv4Parts(h);
-	if (q) return IPV4_PRIVATE(q[0], q[1]) ? bad('a private or local address') : null;
-	if (h === 'localhost' || !h.includes('.') || RULES.actions.internal_host_suffixes.some((x) => h.endsWith(x))) return bad('a local or single-name host');
-	return null;
+	if (h.startsWith('[') && !ipv6Groups(h.slice(1, -1))) return { code: 'action_url', message: 'has an IPv6 address that cannot be read' };
+	const reason = internalHostReason(h);
+	return reason ? bad(reason) : null;
 }
 
 // ---- 6, 12: action rules

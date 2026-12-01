@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sparcle.app/schemas/user-app-v1.json",
   "title": "Bolt User App (utilities/<id>.yaml) v1",
-  "description": "The one schema for a Bolt User App file: utilities/<id>.yaml in an app folder, a User Apps folder or a .boltpack. It is documentation, not an enforcement boundary: Bolt itself refuses a file that breaks a rule, and Bolt also checks things a schema cannot say (a command is split into arguments and run without a shell, a {{variable}} is never inside quotes, a recognize regex must compile). Unknown fields are refused, and so are the company-admin connector fields. The limits below (kinds, view and action limits, patterns) are mirrored from schema/bolt-rules.json in the bolt-apps repository, and a test keeps them equal. The gallery accepts runtime: transform only; personal apps may use bridge and http_local. Guide: https://sparcle.app/docs/extend/agent-guide/ Bolt also checks what a schema cannot say: duplicate action ids, at most one primary action, that view_arg names a declared arg, and the rules about commands and placeholders.",
+  "description": "The one schema for a Bolt User App file: utilities/<id>.yaml in an app folder, a User Apps folder or a .boltpack. It is documentation, not an enforcement boundary: Bolt itself refuses a file that breaks a rule, and Bolt also checks things a schema cannot say (a command is split into arguments and run without a shell, a {{variable}} is never inside quotes, a recognize regex must compile). Unknown fields are refused, and so are the company-admin connector fields. The limits below (kinds, view and action limits, patterns) are mirrored from schema/bolt-rules.json in the bolt-apps repository, and a test keeps them equal. The gallery accepts runtime: transform only; personal apps may use bridge, http_local, and live. Guide: https://sparcle.app/docs/extend/agent-guide/ Bolt also checks what a schema cannot say: duplicate action ids, at most one primary action, that view_arg names a declared arg, and the rules about commands and placeholders.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1258,6 +1258,11 @@
               "required": [
                 "http"
               ]
+            },
+            {
+              "required": [
+                "live"
+              ]
             }
           ]
         }
@@ -1279,8 +1284,17 @@
           "http"
         ],
         "not": {
-          "required": [
-            "bridge"
+          "anyOf": [
+            {
+              "required": [
+                "bridge"
+              ]
+            },
+            {
+              "required": [
+                "live"
+              ]
+            }
           ]
         }
       }
@@ -1301,8 +1315,17 @@
           "bridge"
         ],
         "not": {
-          "required": [
-            "http"
+          "anyOf": [
+            {
+              "required": [
+                "http"
+              ]
+            },
+            {
+              "required": [
+                "live"
+              ]
+            }
           ]
         }
       }

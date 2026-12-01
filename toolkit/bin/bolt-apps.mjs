@@ -27,7 +27,7 @@ import { thinEngineName, thinAppDir, readScript, ENGINE_SRC } from '../lib/engin
 import { checkApp, formatReport, reportOk, platformFindings, vendorKit, OSES } from '../lib/check.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/, KEY = /^[a-z][a-z0-9_-]{0,23}$/, PREFIX = /^[a-z][a-z0-9]{0,11}$/;
-const PERMS = ['reads_clipboard', 'reads_launcher_input', 'copies_to_clipboard', 'runs_commands', 'network', 'files', 'agent_tools'];
+const PERMS = ['reads_clipboard', 'reads_launcher_input', 'copies_to_clipboard', 'runs_commands', 'network', 'files', 'agent_tools', 'vault_grant'];
 const DEFAULT_KEY = path.join(os.homedir(), '.bolt-apps', 'key.pem');
 const die = (m, code = 2) => { console.error(`bolt-apps: ${m}`); process.exit(code); };
 const rd = (f) => fs.readFileSync(f, 'utf8');
@@ -187,7 +187,10 @@ export function lintApp(dir, opts = {}) {
 		const ids = files.utilities.map((f) => { const a = assessYaml(rd(path.join(dir, `utilities/${f}`)), undefined, {}); return [f, a.unknown || !a.tree ? undefined : (str(get(a.tree, 'id')?.value) || '').trim() || undefined]; });
 		if (ids.some(([, i]) => i === app.id)) for (const [f, i] of ids) if (i && i !== app.id) E('utilities_stale_copy', `utilities/${f} has the id "${i}", but this app is "${app.id}" and another file here already has that id. A copy left the old app file behind, and the pack would carry two apps. Delete utilities/${f}`, `utilities/${f}`);
 	}
-	if (personal && scripts.length) { tier = 3; perms.add('runs_commands'); }
+	if (personal && scripts.length) {
+		tier = 3; perms.add('runs_commands');
+		if (assessed.some((a) => a.runtime === 'live')) E('live_scripts_not_allowed', 'runtime: live packs run zero local code and cannot bundle scripts/* files', 'scripts');
+	}
 	if (personal) {
 		const have = new Set(scripts);
 		for (const a of assessed) for (const r of a.refs) if (!have.has(r)) E('script_missing', `${a.id} runs scripts/${r} but the app has no such file. Bolt would install the app and it would fail when run`, 'utilities');

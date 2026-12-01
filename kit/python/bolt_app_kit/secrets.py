@@ -12,7 +12,6 @@ import base64
 import os
 import re
 import stat
-import subprocess
 import urllib.parse
 
 from .probe import os_name, run
@@ -63,22 +62,32 @@ _WIN_BROAD_PRINCIPALS = (
 )
 
 
-def _windows_world_readable(path):
-    """Return True if Windows NTFS ACLs grant access to broad user groups."""
-    r = subprocess.run(
-        ["icacls", str(path)],
-        capture_output=True,
-        text=True,
-        timeout=5,
-        check=False,
-    )
-    if r.returncode != 0:
+def _icacls_world_readable(output):
+    """Return True if icacls output grants access to broad user groups."""
+    if not output or not output.strip():
         return True
-    for line in r.stdout.splitlines():
+    for line in output.splitlines():
         low = line.strip().lower()
-        if any(p in low for p in _WIN_BROAD_PRINCIPALS) and "(n)" not in low and "(deny)" not in low:
-            return True
+        for principal in _WIN_BROAD_PRINCIPALS:
+            idx = low.find(principal)
+            if idx >= 0:
+                perms = low[idx + len(principal):]
+                if "(n)" not in perms and "(deny)" not in perms:
+                    return True
     return False
+
+
+def _windows_world_readable(path, dirs=None):
+    """Return True if Windows NTFS ACLs grant access to broad user groups."""
+    if dirs is not None:
+        r = run(["icacls", str(path)], timeout=5, dirs=dirs, os_="windows")
+    else:
+        r = run(["icacls", str(path)], timeout=5, dirs=[r"C:\Windows\System32"], os_="windows")
+        if r.missing:
+            r = run(["icacls", str(path)], timeout=5, os_="windows")
+    if not r.ok:
+        return True
+    return _icacls_world_readable(r.out)
 
 
 def _from_file(app_id, name, path=None):

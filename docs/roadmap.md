@@ -39,14 +39,21 @@ Pictures of the new widgets will appear here once they exist in Bolt itself. We 
 
 These are **not** Bolt screens and are **not** shipping in Bolt 0.1.186. These six pictures are prototypes: real d3 code drawn by a prototype of a plot widget in a test browser, with Bolt's colours and invented sample data. A Bolt App cannot draw them today, and no Bolt release has them yet. The idea: you write a small d3 script, hand Bolt your data, and Bolt draws it in the pane with its own keyboard handling, theme and tooltips, so a layout built from the d3 modules Bolt bundles could work without a new Bolt widget for each one. We have not yet proven that the drawing stays contained and responsive in Bolt on macOS and Windows. We give no dates.
 
-| Prototype | Prototype |
-|---|---|
-| ![Prototype: a stacked area chart of monthly spend by service over twelve months, drawn with d3 on sample data.](images/prototype-stacked-area.png) | ![Prototype: a treemap of spend by service, drawn with d3 on sample data.](images/prototype-treemap.png) |
-| Prototype, sample data: monthly spend by service. | Prototype, sample data: spend by service as a treemap. |
-| ![Prototype: a sankey diagram of sales deals flowing from lead source through stages to won or lost, drawn with d3 on sample data.](images/prototype-sankey.png) | ![Prototype: a world map coloured by sales per country, drawn with d3 on sample data.](images/prototype-world-map.png) |
-| Prototype, sample data: where sales deals go, from lead source to won or lost. | Prototype, sample data: sales per country. |
-| ![Prototype: a map of the United States with invented shipping routes between hub cities, drawn with d3 on sample data.](images/prototype-route-arcs.png) | ![Prototype: a waterfall chart from revenue down to net income, drawn with d3 on sample data.](images/prototype-waterfall.png) |
-| Prototype, sample data: invented shipping routes between hub cities. | Prototype, sample data: from revenue down to net income. |
+<table width="100%">
+<tr><th width="50%">Prototype</th><th width="50%">Prototype</th></tr>
+<tr>
+<td width="50%" valign="top"><img src="images/prototype-stacked-area.png" alt="Prototype: a stacked area chart of monthly spend by service over twelve months, drawn with d3 on sample data." width="440"><br>Prototype, sample data: monthly spend by service.</td>
+<td width="50%" valign="top"><img src="images/prototype-treemap.png" alt="Prototype: a treemap of spend by service, drawn with d3 on sample data." width="440"><br>Prototype, sample data: spend by service as a treemap.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="images/prototype-sankey.png" alt="Prototype: a sankey diagram of sales deals flowing from lead source through stages to won or lost, drawn with d3 on sample data." width="440"><br>Prototype, sample data: where sales deals go, from lead source to won or lost.</td>
+<td width="50%" valign="top"><img src="images/prototype-world-map.png" alt="Prototype: a world map coloured by sales per country, drawn with d3 on sample data." width="440"><br>Prototype, sample data: sales per country.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="images/prototype-route-arcs.png" alt="Prototype: a map of the United States with invented shipping routes between hub cities, drawn with d3 on sample data." width="440"><br>Prototype, sample data: invented shipping routes between hub cities.</td>
+<td width="50%" valign="top"><img src="images/prototype-waterfall.png" alt="Prototype: a waterfall chart from revenue down to net income, drawn with d3 on sample data." width="440"><br>Prototype, sample data: from revenue down to net income.</td>
+</tr>
+</table>
 
 ## How we check ourselves
 

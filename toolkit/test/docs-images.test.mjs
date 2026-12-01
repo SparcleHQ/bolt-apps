@@ -15,9 +15,21 @@ const NEW_DOCS = ['docs/anatomy.md', 'docs/gallery.md', 'docs/gallery.json'];
 const IMG_DIR = path.join(REPO, 'docs/images');
 const CAPS = new Set(JSON.parse(read('kit/examples/capabilities.json')).rows.map((r) => r.id));
 
-// ![alt](target) with a local target
-const imageRefs = (file) => [...read(file).matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)].map((m) => ({ file, alt: m[1], target: m[2] }))
-	.filter((r) => !/^https?:/.test(r.target));
+// ![alt](target) and <img src="target" alt="alt" width="..."> with a local target
+function imageRefs(file) {
+	const text = read(file);
+	const out = [];
+	for (const m of text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) {
+		if (!/^https?:/.test(m[2])) out.push({ file, alt: m[1], target: m[2] });
+	}
+	for (const m of text.matchAll(/<img\b[^>]*>/gi)) {
+		const tag = m[0];
+		const src = /\bsrc=["']([^"']+)["']/i.exec(tag)?.[1];
+		const alt = /\balt=["']([^"']*)["']/i.exec(tag)?.[1] ?? '';
+		if (src && !/^https?:/.test(src)) out.push({ file, alt, target: src });
+	}
+	return out;
+}
 
 test('every image referenced in README and docs exists and has alt text', () => {
 	let n = 0;
@@ -61,7 +73,11 @@ test('gallery.md equals what gallery.json says, and every entry is real', () => 
 		for (const i of e.images) {
 			assert.ok(exists(`docs/images/${i.src}`), `image ${i.src}`);
 			assert.ok(i.alt.length >= 20, `alt for ${i.src}`);
-			assert.ok(md.includes(`![${i.alt}](images/${i.src})`), `gallery.md lacks ${i.src}`);
+			const esc = i.alt.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+			assert.ok(
+				md.includes(`![${i.alt}](images/${i.src})`) || md.includes(`src="images/${i.src}" alt="${esc}"`),
+				`gallery.md lacks ${i.src}`,
+			);
 		}
 	}
 });
@@ -121,4 +137,15 @@ test('gallery.json image dimensions match the PNG IHDR and GIF headers on disk',
 		checked++;
 	}
 	assert.ok(checked >= 15, `expected at least 15 dimensioned gallery entries, checked ${checked}`);
+});
+
+test('every HTML img tag in README, gallery, and roadmap specifies a numeric width', () => {
+	let count = 0;
+	for (const f of ['README.md', 'docs/gallery.md', 'docs/roadmap.md']) {
+		for (const m of read(f).matchAll(/<img\b[^>]*>/gi)) {
+			count++;
+			assert.match(m[0], /\bwidth=["']\d+["']/i, `${f}: img tag lacks numeric width attribute: ${m[0]}`);
+		}
+	}
+	assert.ok(count >= 40, `expected uniform HTML img tags across docs, found ${count}`);
 });

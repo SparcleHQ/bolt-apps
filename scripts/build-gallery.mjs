@@ -37,6 +37,10 @@ export const SECTIONS = [
 	},
 ];
 
+function escAttr(s) {
+	return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
 function renderImages(images) {
 	if (!images || images.length === 0) return [];
 	for (const img of images) {
@@ -44,13 +48,14 @@ function renderImages(images) {
 	}
 	if (images.length === 1) {
 		const i = images[0];
-		return [`![${i.alt}](images/${i.src})`];
+		return [`<img src="images/${i.src}" alt="${escAttr(i.alt)}" width="720">`];
 	}
-	const cols = images.length;
-	const header = `|${Array(cols).fill(' ').join('|')}|`;
-	const sep = `|${Array(cols).fill('---').join('|')}|`;
-	const row = `| ${images.map((i) => `![${i.alt}](images/${i.src})`).join(' | ')} |`;
-	return [header, sep, row];
+	const cellPct = images.length === 2 ? '50%' : '33%';
+	const imgWidth = images.length === 2 ? 440 : 290;
+	const cells = images
+		.map((i) => `<td width="${cellPct}" valign="top"><img src="images/${i.src}" alt="${escAttr(i.alt)}" width="${imgWidth}"></td>`)
+		.join('');
+	return [`<table width="100%"><tr>${cells}</tr></table>`];
 }
 
 export function render() {

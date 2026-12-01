@@ -23,8 +23,8 @@
         {
           "src": "inventory-tabs.gif",
           "alt": "Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab.",
-          "w": 480,
-          "h": 382
+          "w": 456,
+          "h": 380
         }
       ],
       "how": "Copy `kit/examples/inventory`; the Floor tab is a `kind: stack` with a `kind: cards` child and a `kind: heatmap` child (0.1.182)."
@@ -608,7 +608,7 @@
           "src": "hermes-live-chat-widgets.gif",
           "alt": "Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart.",
           "w": 480,
-          "h": 435
+          "h": 430
         }
       ],
       "how": "Copy `kit/examples/hermes-live` (SSE chat) or `kit/examples/acp-agent-live` (ACP WebSocket chat)."

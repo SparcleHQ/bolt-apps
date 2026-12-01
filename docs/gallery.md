@@ -19,7 +19,7 @@ Declarative `runtime: live` apps streaming over WebSockets or SSE on Bolt dev bu
 
 ### Live WebSocket dashboard (preview, coming soon)
 
-![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](images/live-pulse-ws-stream.gif)
+<img src="images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="720">
 
 Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.
 
@@ -29,7 +29,7 @@ Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited captu
 
 ### Live ACP and SSE agent chat with interactive widgets (preview, coming soon)
 
-![Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart.](images/hermes-live-chat-widgets.gif)
+<img src="images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="720">
 
 Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.
 
@@ -43,9 +43,7 @@ Multi-tab and stacked dashboards combining KPI tiles, gauges (`0.1.182`+), heatm
 
 ### Tiles over a bin fill heat map
 
-| | |
-|---|---|
-| ![The inventory app, Floor tab: tabs Floor, Reorder 16 and Movement above six tiles (bin fill 70 percent, stock value 85 k, below reorder 16, average cover 21 days, fill rate 97.4 percent, dock to stock 6.2 hours) and a bin fill heat map by aisle and shelf, from Shelf 1 to Shelf 6 of Aisle 1 to Aisle 4, each cell in a blue step.](images/inventory-floor.png) | ![Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab.](images/inventory-tabs.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/inventory-floor.png" alt="The inventory app, Floor tab: tabs Floor, Reorder 16 and Movement above six tiles (bin fill 70 percent, stock value 85 k, below reorder 16, average cover 21 days, fill rate 97.4 percent, dock to stock 6.2 hours) and a bin fill heat map by aisle and shelf, from Shelf 1 to Shelf 6 of Aisle 1 to Aisle 4, each cell in a blue step." width="440"></td><td width="50%" valign="top"><img src="images/inventory-tabs.gif" alt="Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab." width="440"></td></tr></table>
 
 The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, average cover, fill rate, dock to stock) over a bin fill heat map by aisle and shelf, then the Reorder tab as a low stock table with bars and marks. The heat map needs Bolt 0.1.182 or newer, the tile visuals and the table bars 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
@@ -55,9 +53,7 @@ The inventory app, Floor tab: six tiles (bin fill, stock value, below reorder, a
 
 ### A margin ring, a marked trend and the numbers
 
-| | |
-|---|---|
-| ![The finance app, Trend tab: a 20.8 percent operating margin gauge (the gauge pane needs Bolt 0.1.182 or newer) and a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks.](images/finance-pnl-trend.png) | ![Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table.](images/finance-tabs.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/finance-pnl-trend.png" alt="The finance app, Trend tab: a 20.8 percent operating margin gauge (the gauge pane needs Bolt 0.1.182 or newer) and a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks." width="440"></td><td width="50%" valign="top"><img src="images/finance-tabs.gif" alt="Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table." width="440"></td></tr></table>
 
 The finance app, Trend tab: the operating margin as a gauge, then the margin by month as a line against a plan line with the Price, Freeze and FX marks, then the revenue run rate as an area chart. The animation walks the Overview tiles, this Trend tab and the Detail table. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
@@ -67,7 +63,7 @@ The finance app, Trend tab: the operating margin as a gauge, then the margin by 
 
 ### A variance table with bars and marks
 
-![The =finance-pnl Detail tab: a table of the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row.](images/finance-pnl-detail.png)
+<img src="images/finance-pnl-detail.png" alt="The =finance-pnl Detail tab: a table of the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row." width="720">
 
 The finance app, Detail tab: the twelve business units with the revenue of each as a bar, the variance against plan and a tone mark per row. The table bars and the marks need Bolt 0.1.184 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
@@ -77,9 +73,7 @@ The finance app, Detail tab: the twelve business units with the revenue of each 
 
 ### A queue table with bars and marks, then an SLA ring
 
-| | |
-|---|---|
-| ![The support desk app, Queue tab: tiles for the team rating and the oldest open ticket, a filter box, then a table of the open tickets with the age of each as a bar and a tone mark for the SLA state.](images/support-desk-volume.png) | ![The support desk app, SLA tab: a 91 percent SLA gauge (the gauge pane needs Bolt 0.1.182 or newer) over a bar chart of SLA met per day against a 95 percent target line, with the days it slipped marked.](images/support-desk-sla.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/support-desk-volume.png" alt="The support desk app, Queue tab: tiles for the team rating and the oldest open ticket, a filter box, then a table of the open tickets with the age of each as a bar and a tone mark for the SLA state." width="440"></td><td width="50%" valign="top"><img src="images/support-desk-sla.png" alt="The support desk app, SLA tab: a 91 percent SLA gauge (the gauge pane needs Bolt 0.1.182 or newer) over a bar chart of SLA met per day against a 95 percent target line, with the days it slipped marked." width="440"></td></tr></table>
 
 The support desk app, Queue tab: the team rating and the oldest open ticket as tiles, a filter box, then the open tickets with the age of each as a bar and a tone mark for the SLA state. The SLA tab then shows the week at 91 percent as a gauge with the 85 percent floor under it, then SLA met per day as bars against a 95 percent target line with the days it slipped marked. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
@@ -89,7 +83,7 @@ The support desk app, Queue tab: the team rating and the oldest open ticket as t
 
 ### Tiles, a spend chart and tables
 
-![The =marketing-campaigns Overview tab: tabs Overview, Campaigns, Creatives and Watch above six tiles (spend 555 k, ROI 194 percent, conversions 19808, budget used 72 percent, click rate 2.9 percent, cost per sale 28 USD) and a donut chart of spend by channel (the donut chart needs Bolt 0.1.182 or newer).](images/marketing-campaigns-overview.png)
+<img src="images/marketing-campaigns-overview.png" alt="The =marketing-campaigns Overview tab: tabs Overview, Campaigns, Creatives and Watch above six tiles (spend 555 k, ROI 194 percent, conversions 19808, budget used 72 percent, click rate 2.9 percent, cost per sale 28 USD) and a donut chart of spend by channel (the donut chart needs Bolt 0.1.182 or newer)." width="720">
 
 The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used, click rate and cost per sale as tiles, then spend by channel as a donut chart, then weekly spend as a line against the weekly average with the events marked. The donut chart needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
@@ -99,9 +93,7 @@ The marketing campaigns app, Overview tab: spend, ROI, conversions, budget used,
 
 ### A savings ring, a spend chart and a teams table
 
-| | |
-|---|---|
-| ![The cloud cost app, Overview tab: tiles for the anomalies and the cost per order, a 71 percent savings plan coverage gauge (the gauge pane needs Bolt 0.1.182 or newer) over the 60 percent floor, then an area chart of the monthly spend by service with a limit line and the SageMaker launch and savings plan budget marks.](images/cloud-cost-overview.png) | ![The cloud cost app, Teams tab: tiles for the teams that spend the money and a table of the spend of each as a bar, the share of the budget used and a tone mark per team.](images/cloud-cost-teams.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/cloud-cost-overview.png" alt="The cloud cost app, Overview tab: tiles for the anomalies and the cost per order, a 71 percent savings plan coverage gauge (the gauge pane needs Bolt 0.1.182 or newer) over the 60 percent floor, then an area chart of the monthly spend by service with a limit line and the SageMaker launch and savings plan budget marks." width="440"></td><td width="50%" valign="top"><img src="images/cloud-cost-teams.png" alt="The cloud cost app, Teams tab: tiles for the teams that spend the money and a table of the spend of each as a bar, the share of the budget used and a tone mark per team." width="440"></td></tr></table>
 
 The cloud cost app, Overview tab: the anomalies and the cost per order as tiles, the savings plan coverage as a gauge at 71 percent over the 60 percent floor, then the monthly spend by service as an area chart with the limit line and the SageMaker launch and savings plan budget marks. The Teams tab then shows the teams that spend the money, with the spend of each as a bar and a tone mark for the ones over budget. The gauge pane needs Bolt 0.1.182 or newer, the chart limit line and the marks 0.1.184, and the tabs 0.1.185. The pictures are unedited captures of a real Bolt running this example on its sample data.
 
@@ -111,7 +103,7 @@ The cloud cost app, Overview tab: the anomalies and the cost per order as tiles,
 
 ### A fix time ring with a target
 
-![The =security-posture Posture tab: tabs Posture, Findings 24 and Trend above six tiles (open findings 30, critical open 2, past SLA 4, fixed this week 11, fixed within SLA 87 percent, scan coverage 94 percent) and a 20 day median days to fix gauge (the gauge pane needs Bolt 0.1.182 or newer) against a 14 day target.](images/security-posture.png)
+<img src="images/security-posture.png" alt="The =security-posture Posture tab: tabs Posture, Findings 24 and Trend above six tiles (open findings 30, critical open 2, past SLA 4, fixed this week 11, fixed within SLA 87 percent, scan coverage 94 percent) and a 20 day median days to fix gauge (the gauge pane needs Bolt 0.1.182 or newer) against a 14 day target." width="720">
 
 The security posture app, Posture tab: open findings, critical open, past SLA, fixed this week, fixed within SLA and scan coverage as six tiles, then the median days to fix as a gauge at 20 days against the 14 day target. The gauge pane needs Bolt 0.1.182 or newer and the tabs 0.1.185. The picture is an unedited capture of a real Bolt running this example on its sample data.
 
@@ -121,7 +113,7 @@ The security posture app, Posture tab: open findings, critical open, past SLA, f
 
 ### Tabs in the right pane
 
-![The =obs overview: a list of views on the left, tabs Overview, Trend and Alerts above tiles with rings and sparklines on the right.](images/obs-overview-tabs.png)
+<img src="images/obs-overview-tabs.png" alt="The =obs overview: a list of views on the left, tabs Overview, Trend and Alerts above tiles with rings and sparklines on the right." width="720">
 
 =obs with Overview, Trend and Alerts as tabs over one list. Tabs need Bolt 0.1.185 or newer. The picture is an unedited capture of a real Bolt on public demo data.
 
@@ -131,7 +123,7 @@ The security posture app, Posture tab: open findings, critical open, past SLA, f
 
 ### A table with a filter and marks
 
-![The =obs Alerts tab: a filter box above a table of firing alerts with a mark, the alert name and open minutes.](images/obs-alerts-tab.png)
+<img src="images/obs-alerts-tab.png" alt="The =obs Alerts tab: a filter box above a table of firing alerts with a mark, the alert name and open minutes." width="720">
 
 The =obs alerts as a table: a filter box, a mark per row and the open minutes. Public demo data.
 
@@ -141,7 +133,7 @@ The =obs alerts as a table: a filter box, a mark per row and the open minutes. P
 
 ### A trend with a limit line and event marks
 
-![The =obs Trend tab: a line chart of firing alerts with a dashed limit line and event marks along the top.](images/obs-trend-tab.png)
+<img src="images/obs-trend-tab.png" alt="The =obs Trend tab: a line chart of firing alerts with a dashed limit line and event marks along the top." width="720">
 
 Firing alerts over recent runs: a line, a dashed limit and marks where the count went over it. Public demo data.
 
@@ -151,7 +143,7 @@ Firing alerts over recent runs: a line, a dashed limit and marks where the count
 
 ### Four panes in one view
 
-![The =gym right pane: a 94 percent ring marked WATCH 80 percent, four tiles (left this year 38 USD, approved 453 USD, pending 109, per month 62 USD), an area chart of claims against an even pace with a cap line and a Yoga event mark, then a claims table with bars and ok, warn and error marks.](images/gym-benefit-pane.png)
+<img src="images/gym-benefit-pane.png" alt="The =gym right pane: a 94 percent ring marked WATCH 80 percent, four tiles (left this year 38 USD, approved 453 USD, pending 109, per month 62 USD), an area chart of claims against an even pace with a cap line and a Yoga event mark, then a claims table with bars and ok, warn and error marks." width="720">
 
 A wellness benefit on one pane: a ring, four tiles, a trend chart against an even pace, then the claims list. The gauge pane and the area chart need Bolt 0.1.182 or newer, and the stack pane 0.1.184, so this example needs Bolt 0.1.184. The picture is drawn by Bolt's own pane renderer from this example's sample data, not a capture of a running Bolt.
 
@@ -161,7 +153,7 @@ A wellness benefit on one pane: a ring, four tiles, a trend chart against an eve
 
 ### A tile row, then a chart per takeaway
 
-![The =exec-brief right pane: four tiles (revenue Dec 6.2 M, cash 21.9 M, customers 441, churn 1.4 percent), then a line chart of revenue against plan with Price and Launch marks, then a cash area chart with a floor line, then a customers line chart.](images/exec-brief-panes.png)
+<img src="images/exec-brief-panes.png" alt="The =exec-brief right pane: four tiles (revenue Dec 6.2 M, cash 21.9 M, customers 441, churn 1.4 percent), then a line chart of revenue against plan with Price and Launch marks, then a cash area chart with a floor line, then a customers line chart." width="720">
 
 Four tiles, then one chart per takeaway: revenue against plan, cash against a floor, and customers. The stack pane needs Bolt 0.1.184 or newer and the area chart 0.1.182. The picture is drawn by Bolt's own pane renderer from this example's sample data, not a capture of a running Bolt.
 
@@ -171,7 +163,7 @@ Four tiles, then one chart per takeaway: revenue against plan, cash against a fl
 
 ### A pipeline in one pane
 
-![The =sales-pipeline right pane: an area chart of open pipeline 5.5 M against commit 4.4 M with a quota x3 limit line and Webinar and Launch marks, four tiles (open pipeline 5.5 M, coverage 3.2 x, win rate 27 percent, sales cycle 46 d), a stage funnel table with bars, then a top ten deals table with bars, idle days and ok, warn and error flags.](images/sales-pipeline-pane.png)
+<img src="images/sales-pipeline-pane.png" alt="The =sales-pipeline right pane: an area chart of open pipeline 5.5 M against commit 4.4 M with a quota x3 limit line and Webinar and Launch marks, four tiles (open pipeline 5.5 M, coverage 3.2 x, win rate 27 percent, sales cycle 46 d), a stage funnel table with bars, then a top ten deals table with bars, idle days and ok, warn and error flags." width="720">
 
 Open pipeline against commit, the four numbers that matter, the stage funnel and the top ten deals. The stack pane needs Bolt 0.1.184 or newer and the area chart 0.1.182. The picture is drawn by Bolt's own pane renderer from this example's sample data, not a capture of a running Bolt.
 
@@ -185,7 +177,7 @@ Drill-down lists, per-row detail panes, footer actions, live lookup sources, and
 
 ### Tiles with meters, trends and badges
 
-![Bolt launcher with the =acme-dash chip: a list of compliance areas on the left and a grid of tiles on the right, each with a big number, a progress meter and a badge such as ON TRACK.](images/acme-dash-overview.png)
+<img src="images/acme-dash-overview.png" alt="Bolt launcher with the =acme-dash chip: a list of compliance areas on the left and a grid of tiles on the right, each with a big number, a progress meter and a badge such as ON TRACK." width="720">
 
 Compliance posture as tiles: a number, a meter and a status badge for each.
 
@@ -195,9 +187,7 @@ Compliance posture as tiles: a number, a meter and a status badge for each.
 
 ### Drill and Back
 
-| | |
-|---|---|
-| ![Launcher showing =acme-dash with the input "controls C-017": a Back row, then rows of linked tasks, with a detail pane on the right.](images/acme-dash-drill.png) | ![Animation: the =acme-dash list, Enter drills into controls, a detail pane appears, then Back returns to the overview.](images/acme-dash-drill-and-back.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/acme-dash-drill.png" alt="Launcher showing =acme-dash with the input &quot;controls C-017&quot;: a Back row, then rows of linked tasks, with a detail pane on the right." width="440"></td><td width="50%" valign="top"><img src="images/acme-dash-drill-and-back.gif" alt="Animation: the =acme-dash list, Enter drills into controls, a detail pane appears, then Back returns to the overview." width="440"></td></tr></table>
 
 Press Enter on a row to drill in; the first row is always Back.
 
@@ -207,9 +197,7 @@ Press Enter on a row to drill in; the first row is always Back.
 
 ### Per-row detail pane with actions
 
-| | |
-|---|---|
-| ![Launcher showing =pulse-feed: a ranked list of Hacker News stories and, for the selected story, a pane with source, author, age, score and two buttons, Open post and Copy quote.](images/pulse-feed-story-pane.png) | ![Animation: moving down the story list while the pane on the right follows each story, then the Open post and Copy quote buttons.](images/pulse-feed-story-pane-actions.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/pulse-feed-story-pane.png" alt="Launcher showing =pulse-feed: a ranked list of Hacker News stories and, for the selected story, a pane with source, author, age, score and two buttons, Open post and Copy quote." width="440"></td><td width="50%" valign="top"><img src="images/pulse-feed-story-pane-actions.gif" alt="Animation: moving down the story list while the pane on the right follows each story, then the Open post and Copy quote buttons." width="440"></td></tr></table>
 
 Each story gets its own pane, with Open post and Copy quote.
 
@@ -219,9 +207,7 @@ Each story gets its own pane, with Open post and Copy quote.
 
 ### Entity preview with a tile above
 
-| | |
-|---|---|
-| ![Launcher showing =sky-watch with the word paris: a temperature tile (13.6 C, Paris, France) above source, time and wind, with Open source and Copy summary buttons.](images/sky-watch-paris-pane.png) | ![Animation: typing paris after =sky-watch and the weather pane filling in.](images/sky-watch-paris.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/sky-watch-paris-pane.png" alt="Launcher showing =sky-watch with the word paris: a temperature tile (13.6 C, Paris, France) above source, time and wind, with Open source and Copy summary buttons." width="440"></td><td width="50%" valign="top"><img src="images/sky-watch-paris.gif" alt="Animation: typing paris after =sky-watch and the weather pane filling in." width="440"></td></tr></table>
 
 Type a city and get a temperature tile with the facts below.
 
@@ -231,7 +217,7 @@ Type a city and get a temperature tile with the facts below.
 
 ### Several live sources in one list
 
-![Launcher showing =sky-watch: four rows (space station, next launch, earthquakes, weather) with a pane about the selected launch.](images/sky-watch-overview.png)
+<img src="images/sky-watch-overview.png" alt="Launcher showing =sky-watch: four rows (space station, next launch, earthquakes, weather) with a pane about the selected launch." width="720">
 
 One word, four sources: the space station, launches, quakes and weather.
 
@@ -241,7 +227,7 @@ One word, four sources: the space station, launches, quakes and weather.
 
 ### Chart
 
-![Launcher showing =expense-tracker chart: a list of days with amounts and a bar chart on the right with latest 21.8 and peak 188.](images/expense-tracker-chart.png)
+<img src="images/expense-tracker-chart.png" alt="Launcher showing =expense-tracker chart: a list of days with amounts and a bar chart on the right with latest 21.8 and peak 188." width="720">
 
 A bar chart of daily spending next to the numbers.
 
@@ -251,7 +237,7 @@ A bar chart of daily spending next to the numbers.
 
 ### Tiles with a sparkline and a sample label
 
-![Launcher showing =expense-tracker: three menu rows and tiles for money spent (544 USD with a line), expenses logged and the biggest expense.](images/expense-tracker-tiles.png)
+<img src="images/expense-tracker-tiles.png" alt="Launcher showing =expense-tracker: three menu rows and tiles for money spent (544 USD with a line), expenses logged and the biggest expense." width="720">
 
 Spent this month against the budget, labelled as sample data.
 
@@ -261,9 +247,7 @@ Spent this month against the budget, labelled as sample data.
 
 ### Detail pane with Before, After and What changed
 
-| | |
-|---|---|
-| ![Launcher showing =pipeline-board changes: Run 305 selected and a detail pane with Before, After and What changed.](images/pipeline-board-detail-pane.png) | ![Launcher showing =pipeline-board: three menu rows and tiles for runs, passed and failed, labelled as sample data.](images/pipeline-board-overview.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/pipeline-board-detail-pane.png" alt="Launcher showing =pipeline-board changes: Run 305 selected and a detail pane with Before, After and What changed." width="440"></td><td width="50%" valign="top"><img src="images/pipeline-board-overview.png" alt="Launcher showing =pipeline-board: three menu rows and tiles for runs, passed and failed, labelled as sample data." width="440"></td></tr></table>
 
 A change shown as Before and After next to the run list.
 
@@ -273,9 +257,7 @@ A change shown as Before and After next to the run list.
 
 ### Row Open and Copy (a place in Maps)
 
-| | |
-|---|---|
-| ![Launcher showing =places-list: five places and a pane for Lantern Park with kind, distance, coordinates and Open and Copy buttons.](images/places-list-detail-pane.png) | ![Launcher showing =places-list: one Nearby places row and a tile showing 3 of 5 places open now, labelled as sample data.](images/places-list-overview.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/places-list-detail-pane.png" alt="Launcher showing =places-list: five places and a pane for Lantern Park with kind, distance, coordinates and Open and Copy buttons." width="440"></td><td width="50%" valign="top"><img src="images/places-list-overview.png" alt="Launcher showing =places-list: one Nearby places row and a tile showing 3 of 5 places open now, labelled as sample data." width="440"></td></tr></table>
 
 Each place opens in the browser map and copies as text.
 
@@ -285,9 +267,7 @@ Each place opens in the browser map and copies as text.
 
 ### Form app
 
-| | |
-|---|---|
-| ![Launcher showing =unit-convert as a form: Amount 12500, From km, To mi, with Cancel and Convert buttons.](images/unit-convert-form.png) | ![Animation: filling the Amount, From and To fields and pressing Convert.](images/unit-convert-form.gif) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/unit-convert-form.png" alt="Launcher showing =unit-convert as a form: Amount 12500, From km, To mi, with Cancel and Convert buttons." width="440"></td><td width="50%" valign="top"><img src="images/unit-convert-form.gif" alt="Animation: filling the Amount, From and To fields and pressing Convert." width="440"></td></tr></table>
 
 Fill Amount, From and To, press Convert.
 
@@ -297,9 +277,7 @@ Fill Amount, From and To, press Convert.
 
 ### Form result and detail pane
 
-| | |
-|---|---|
-| ![Launcher after Convert: seven rows from 12500 km = 7767.14 mi to yards, with a pane showing Result, Formula, Reverse and Kind.](images/unit-convert-result-detail.png) | ![The same result list with the feet row selected and its Copy button showing at the right of the row.](images/unit-convert-result-row-copy.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/unit-convert-result-detail.png" alt="Launcher after Convert: seven rows from 12500 km = 7767.14 mi to yards, with a pane showing Result, Formula, Reverse and Kind." width="440"></td><td width="50%" valign="top"><img src="images/unit-convert-result-row-copy.png" alt="The same result list with the feet row selected and its Copy button showing at the right of the row." width="440"></td></tr></table>
 
 One row per unit; the pane shows result, formula and reverse.
 
@@ -313,9 +291,7 @@ End-to-end pack install review, first-run approval, and CLI authoring commands.
 
 ### Install flow
 
-| | | |
-|---|---|---|
-| ![Bolt dialog Install utility pack for Acme Dash, listing a HIGH RISK block and the pack files, with Cancel and Accept and install buttons.](images/install-review-card.png) | ![Bolt dialog Run Acme Dash, with the list of files and their hashes and the Review files and Accept and continue buttons.](images/acme-dash-run-approval.png) | ![Animation: the install review card, then the first-run approval dialog.](images/install-flow.gif) |
+<table width="100%"><tr><td width="33%" valign="top"><img src="images/install-review-card.png" alt="Bolt dialog Install utility pack for Acme Dash, listing a HIGH RISK block and the pack files, with Cancel and Accept and install buttons." width="290"></td><td width="33%" valign="top"><img src="images/acme-dash-run-approval.png" alt="Bolt dialog Run Acme Dash, with the list of files and their hashes and the Review files and Accept and continue buttons." width="290"></td><td width="33%" valign="top"><img src="images/install-flow.gif" alt="Animation: the install review card, then the first-run approval dialog." width="290"></td></tr></table>
 
 Review what the pack can do, accept, then approve the first run.
 
@@ -325,9 +301,7 @@ Review what the pack can do, accept, then approve the first run.
 
 ### Terminal flow
 
-| | |
-|---|---|
-| ![Terminal showing ./bolt-apps new script-template my-tool, then ./bolt-apps check my-tool passing ten cases.](images/terminal-new-check.png) | ![Terminal showing the ship output: the pack file name and the five install steps.](images/terminal-ship.png) |
+<table width="100%"><tr><td width="50%" valign="top"><img src="images/terminal-new-check.png" alt="Terminal showing ./bolt-apps new script-template my-tool, then ./bolt-apps check my-tool passing ten cases." width="440"></td><td width="50%" valign="top"><img src="images/terminal-ship.png" alt="Terminal showing the ship output: the pack file name and the five install steps." width="440"></td></tr></table>
 
 `new`, `check`, `ship`: from template to a pack you can install (the app is named my-tool).
 

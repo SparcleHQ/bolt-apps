@@ -63,11 +63,19 @@ packs). The gallery starts with the three above. See
 
 ### Live 0.1.186 preview
 
-| Screen | Walkthrough |
-|---|---|
-| ![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](docs/images/live-pulse-ws-stream.gif) | ![Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart.](docs/images/hermes-live-chat-widgets.gif) |
+<table width="100%">
+<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/channels-live-messaging.gif" alt="Preview animation: opening /channels universal messaging in Bolt, filtering across Channels, and replying inline in #universal-messaging." width="440"></td>
+<td width="50%" valign="top"><strong>Universal Messaging (<code>/channels</code>)</strong><br><br>Browse messages across iMessage, WhatsApp, Signal, Telegram, and Discord from one keyboard-first Bolt view, filter to specific channels or people, and reply inline.<br><br>The streaming dashboard (<code>=live-pulse-ws</code>) and chat agent captures (<code>/acp-agent-live</code>, <code>/hermes-live</code>) run locally against the zero-dependency endpoints in <a href="demo-servers/README.md">demo-servers/README.md</a>.</td>
+</tr>
+</table>
 
-These two captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws` and `hermes-live`). Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. Run all four starters end-to-end locally with [demo-servers/README.md](demo-servers/README.md), and see [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
+These captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws`, `acp-agent-live`, and `hermes-live`), with personal contacts blurred in the `/channels` preview. Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. Run all four starters end-to-end locally with [demo-servers/README.md](demo-servers/README.md), and see [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
 
 ### Rich 0.1.185 dashboards
 
@@ -75,20 +83,43 @@ Six of the nine example apps were dropped into a real Bolt dev build on 2026-11-
 drawn there, alongside `=obs` on public demo data. Every picture below is an unedited capture of a real Bolt run, and each
 app is a folder you can copy from [`kit/examples/`](kit/examples/).
 
-| Screen | Walkthrough |
-|---|---|
-| ![The inventory app, Floor tab: tabs Floor, Reorder and Movement above six tiles and a bin fill heat map by aisle and shelf](docs/images/inventory-floor.png) | ![Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab](docs/images/inventory-tabs.gif) |
-| ![The finance app, Trend tab: an operating margin ring over a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks](docs/images/finance-pnl-trend.png) | ![Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table](docs/images/finance-tabs.gif) |
-| ![The =obs overview: tiles with rings and sparklines on the right, a list of views on the left, tabs Overview, Trend and Alerts above the tiles](docs/images/obs-overview-tabs.png) | ![Animation: the =obs overview, then its Trend tab and its Alerts tab](docs/images/obs-tabs-walkthrough.gif) |
+<table width="100%">
+<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/inventory-floor.png" alt="The inventory app, Floor tab: tabs Floor, Reorder and Movement above six tiles and a bin fill heat map by aisle and shelf" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/inventory-tabs.gif" alt="Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/finance-pnl-trend.png" alt="The finance app, Trend tab: an operating margin ring over a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/finance-tabs.gif" alt="Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/obs-overview-tabs.png" alt="The =obs overview: tiles with rings and sparklines on the right, a list of views on the left, tabs Overview, Trend and Alerts above the tiles" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/obs-tabs-walkthrough.gif" alt="Animation: the =obs overview, then its Trend tab and its Alerts tab" width="440"></td>
+</tr>
+</table>
 
 `=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
 
-| Screen | Screen |
-|---|---|
-| ![The =obs Trend tab: a line chart of firing alerts with a limit line and event marks](docs/images/obs-trend-tab.png) | ![The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes](docs/images/obs-alerts-tab.png) |
-| ![The support desk app, Queue tab: a filter box above a table of open tickets with the age of each as a bar and a tone mark for the SLA state](docs/images/support-desk-volume.png) | ![The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line](docs/images/support-desk-sla.png) |
-| ![The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks](docs/images/cloud-cost-overview.png) | ![The cloud cost app, Teams tab: tiles over a table of the spend of each team as a bar with a tone mark per team](docs/images/cloud-cost-teams.png) |
-| ![The marketing campaigns app, Overview tab: six tiles over a spend by channel chart](docs/images/marketing-campaigns-overview.png) | ![The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target](docs/images/security-posture.png) |
+<table width="100%">
+<tr><th width="50%">Screen</th><th width="50%">Screen</th></tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/obs-trend-tab.png" alt="The =obs Trend tab: a line chart of firing alerts with a limit line and event marks" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/obs-alerts-tab.png" alt="The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/support-desk-volume.png" alt="The support desk app, Queue tab: a filter box above a table of open tickets with the age of each as a bar and a tone mark for the SLA state" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/support-desk-sla.png" alt="The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/cloud-cost-overview.png" alt="The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/cloud-cost-teams.png" alt="The cloud cost app, Teams tab: tiles over a table of the spend of each team as a bar with a tone mark per team" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/marketing-campaigns-overview.png" alt="The marketing campaigns app, Overview tab: six tiles over a spend by channel chart" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/security-posture.png" alt="The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target" width="440"></td>
+</tr>
+</table>
 
 The tiles, rings, charts, heat maps, tables and tabs in these pictures need Bolt 0.1.182, 0.1.184
 or 0.1.185. See which key draws what in
@@ -98,10 +129,17 @@ or 0.1.185. See which key draws what in
 
 These are older captures of the first examples, taken before the tabs work.
 
-| Screen | Walkthrough |
-|---|---|
-| ![Bolt launcher with =acme-dash: compliance areas on the left, tiles with numbers, meters and badges on the right](docs/images/acme-dash-overview.png) | ![Animation: =acme-dash drills into a control, shows its detail pane, then goes Back](docs/images/acme-dash-drill-and-back.gif) |
-| ![Launcher showing =pulse-feed with a pane for the selected story and Open post and Copy quote buttons](docs/images/pulse-feed-story-pane.png) | ![Launcher showing =unit-convert as a form with Amount, From, To and a Convert button](docs/images/unit-convert-form.png) |
+<table width="100%">
+<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/acme-dash-overview.png" alt="Bolt launcher with =acme-dash: compliance areas on the left, tiles with numbers, meters and badges on the right" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/acme-dash-drill-and-back.gif" alt="Animation: =acme-dash drills into a control, shows its detail pane, then goes Back" width="440"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/pulse-feed-story-pane.png" alt="Launcher showing =pulse-feed with a pane for the selected story and Open post and Copy quote buttons" width="440"></td>
+<td width="50%" valign="top"><img src="docs/images/unit-convert-form.png" alt="Launcher showing =unit-convert as a form with Amount, From, To and a Convert button" width="440"></td>
+</tr>
+</table>
 
 What works today and what we are working on: [roadmap](docs/roadmap.md).
 

@@ -19,6 +19,7 @@ that turns pasted CSV into a Markdown table.
 | Area | What you will find |
 |---|---|
 | [Gallery](docs/gallery.md) | All example screens, GIF walkthroughs, and how each app is wired |
+| [Using Bolt Apps](docs/using-bolt-apps.md) | Installing `.boltpack` files, approving, keyboard shortcuts, and Vault grants inside Bolt |
 | [Widget & Feature Index](docs/widgets.md) | Every Bolt pane kind, visual, and capability with its minimum Bolt version |
 | [Live Apps & Agents (0.1.186 preview)](docs/live-apps-and-agents.md) | Declarative `runtime: live` dashboards and SSE/ACP/WS agent starters |
 | [Local Demo Servers](demo-servers/README.md) | One-command local servers to run `live-pulse-ws`, `live-metrics-http`, `hermes-live`, and `acp-agent-live` |

@@ -1395,6 +1395,61 @@
       "older_bolt": "Not read by Bolt: the helpers live in the kit the app vendors (kit 0.3.11 or newer). An older app keeps its own copy and runs unchanged."
     },
     {
+      "id": "live.dashboard_ws",
+      "group": "live",
+      "name": "Live dashboard over WebSocket (runtime: live, transport: ws)",
+      "status": "supported",
+      "example": "kit/examples/live-pulse-ws",
+      "snippet": "runtime: live\nlive:\n  transport: ws\n  endpoint: ws://127.0.0.1:18644/ws\n  surface: dashboard\n  timeout_seconds: 15",
+      "test": "toolkit/test/live-apps.test.mjs",
+      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Refuses scripts, bridge, http, and detect blocks; non-loopback endpoints require wss://.",
+      "since": "0.1.186",
+      "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
+    },
+    {
+      "id": "live.dashboard_http",
+      "group": "live",
+      "name": "Live dashboard polling HTTP JSON (runtime: live, transport: http)",
+      "status": "supported",
+      "example": "kit/examples/live-metrics-http",
+      "snippet": "runtime: live\nlive:\n  transport: http\n  endpoint: http://127.0.0.1:18644/api/metrics\n  surface: dashboard\n  rows_path: services\n  refresh_interval_secs: 5",
+      "test": "toolkit/test/live-apps.test.mjs",
+      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Polls on refresh_interval_secs (5 to 3600 s); non-loopback endpoints require https://.",
+      "since": "0.1.186",
+      "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
+    },
+    {
+      "id": "live.chat_sse",
+      "group": "live",
+      "name": "Streaming chat agent over SSE (runtime: live, transport: sse)",
+      "status": "supported",
+      "example": "kit/examples/hermes-live",
+      "also": [
+        "nemoclaw-nim",
+        "ollama-live"
+      ],
+      "snippet": "runtime: live\nlive:\n  transport: sse\n  endpoint: http://127.0.0.1:18642/v1/chat/completions\n  surface: chat\n  api_mode: chat_completions",
+      "test": "toolkit/test/live-apps.test.mjs",
+      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Remote keys use Bolt Vault via vault_item_hint; static Authorization, Cookie, and Host headers are refused.",
+      "since": "0.1.186",
+      "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
+    },
+    {
+      "id": "live.chat_acp",
+      "group": "live",
+      "name": "Streaming ACP agent over WebSocket (runtime: live, transport: acp)",
+      "status": "supported",
+      "example": "kit/examples/acp-agent-live",
+      "also": [
+        "openclaw-live"
+      ],
+      "snippet": "runtime: live\nlive:\n  transport: acp\n  endpoint: ws://127.0.0.1:18643/acp\n  surface: chat\n  timeout_seconds: 30",
+      "test": "toolkit/test/live-apps.test.mjs",
+      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Zero local scripts; connect to a local ACP or OpenClaw WebSocket agent (wss:// required off-box).",
+      "since": "0.1.186",
+      "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
+    },
+    {
       "id": "reserved.source_http",
       "group": "reserved",
       "name": "Data source kind: http",

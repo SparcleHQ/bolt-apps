@@ -2,6 +2,10 @@
 
 What stays working when Bolt moves from one version to the next, and what an older Bolt does with an app that uses something newer.
 
+## Upgrading apps built before this change
+
+If you built an app before the kit and engine layout change, remove the old app in Bolt (Settings, Desktop App, User Apps, or Settings, Bolt Apps in Bolt 0.1.185 and newer; the Remove button is on the app's row in 181, and newer builds also show it in the expanded panel; see the Remove row in [QUICKSTART.md](../kit/examples/QUICKSTART.md#5-when-bolt-says-no-bolt-01181-to-01185); do not delete files by hand). Then run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, and pack with `./bolt-apps ship`.
+
 ## Older apps keep working in 184
 
 An app that ran on Bolt 0.1.183 keeps running on Bolt 0.1.184 with no change. Checked on 340 real app files (every distinct app file in the bolt-apps history, installed apps and scratch apps) against the 0.1.183 validator and 184 main: nothing accepted by 183 is refused by 184. The validator change is additive (a table column `format` gained `compact`, `bytes` and `duration`). An existing app does not need a new `min_bolt_version`, a rebuild or a new pack.

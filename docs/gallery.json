@@ -3,6 +3,7 @@
   "entries": [
     {
       "id": "inventory-heatmap",
+      "category": "dashboards",
       "title": "Tiles over a bin fill heat map",
       "example": "inventory",
       "caps": [
@@ -22,14 +23,15 @@
         {
           "src": "inventory-tabs.gif",
           "alt": "Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab.",
-          "w": 480,
-          "h": 382
+          "w": 456,
+          "h": 380
         }
       ],
       "how": "Copy `kit/examples/inventory`; the Floor tab is a `kind: stack` with a `kind: cards` child and a `kind: heatmap` child (0.1.182)."
     },
     {
       "id": "finance-trend",
+      "category": "dashboards",
       "title": "A margin ring, a marked trend and the numbers",
       "example": "finance-pnl",
       "caps": [
@@ -57,6 +59,7 @@
     },
     {
       "id": "finance-detail",
+      "category": "dashboards",
       "title": "A variance table with bars and marks",
       "example": "finance-pnl",
       "caps": [
@@ -77,6 +80,7 @@
     },
     {
       "id": "support-sla",
+      "category": "dashboards",
       "title": "A queue table with bars and marks, then an SLA ring",
       "example": "support-desk",
       "caps": [
@@ -104,6 +108,7 @@
     },
     {
       "id": "campaign-spend",
+      "category": "dashboards",
       "title": "Tiles, a spend chart and tables",
       "example": "marketing-campaigns",
       "caps": [
@@ -124,6 +129,7 @@
     },
     {
       "id": "cloud-teams",
+      "category": "dashboards",
       "title": "A savings ring, a spend chart and a teams table",
       "example": "cloud-cost",
       "caps": [
@@ -150,6 +156,7 @@
     },
     {
       "id": "security-posture",
+      "category": "dashboards",
       "title": "A fix time ring with a target",
       "example": "security-posture",
       "caps": [
@@ -171,6 +178,7 @@
     },
     {
       "id": "tiles",
+      "category": "interactive",
       "title": "Tiles with meters, trends and badges",
       "example": "acme-dash",
       "caps": [
@@ -188,6 +196,7 @@
     },
     {
       "id": "drill",
+      "category": "interactive",
       "title": "Drill and Back",
       "example": "acme-dash",
       "caps": [
@@ -211,6 +220,7 @@
     },
     {
       "id": "story-pane",
+      "category": "interactive",
       "title": "Per-row detail pane with actions",
       "example": "pulse-feed",
       "caps": [
@@ -235,6 +245,7 @@
     },
     {
       "id": "entity-tile",
+      "category": "interactive",
       "title": "Entity preview with a tile above",
       "example": "sky-watch",
       "caps": [
@@ -258,6 +269,7 @@
     },
     {
       "id": "sources",
+      "category": "interactive",
       "title": "Several live sources in one list",
       "example": "sky-watch",
       "caps": [
@@ -275,6 +287,7 @@
     },
     {
       "id": "chart",
+      "category": "interactive",
       "title": "Chart",
       "example": "expense-tracker",
       "caps": [
@@ -292,6 +305,7 @@
     },
     {
       "id": "sample-tiles",
+      "category": "interactive",
       "title": "Tiles with a sparkline and a sample label",
       "example": "expense-tracker",
       "caps": [
@@ -309,6 +323,7 @@
     },
     {
       "id": "obs-tabs",
+      "category": "dashboards",
       "title": "Tabs in the right pane",
       "example": "tabs-gallery",
       "caps": [
@@ -325,6 +340,7 @@
     },
     {
       "id": "obs-table",
+      "category": "dashboards",
       "title": "A table with a filter and marks",
       "example": "widget-gallery",
       "caps": [
@@ -342,6 +358,7 @@
     },
     {
       "id": "obs-trend",
+      "category": "dashboards",
       "title": "A trend with a limit line and event marks",
       "example": "widget-gallery",
       "caps": [
@@ -359,6 +376,7 @@
     },
     {
       "id": "before-after",
+      "category": "interactive",
       "title": "Detail pane with Before, After and What changed",
       "example": "pipeline-board",
       "caps": [
@@ -379,6 +397,7 @@
     },
     {
       "id": "maps",
+      "category": "interactive",
       "title": "Row Open and Copy (a place in Maps)",
       "example": "places-list",
       "caps": [
@@ -400,6 +419,7 @@
     },
     {
       "id": "form",
+      "category": "interactive",
       "title": "Form app",
       "example": "unit-convert",
       "caps": [
@@ -422,6 +442,7 @@
     },
     {
       "id": "form-result",
+      "category": "interactive",
       "title": "Form result and detail pane",
       "example": "unit-convert",
       "caps": [
@@ -442,6 +463,7 @@
     },
     {
       "id": "install",
+      "category": "workflow",
       "title": "Install flow",
       "example": "acme-dash",
       "caps": [
@@ -469,6 +491,7 @@
     },
     {
       "id": "terminal",
+      "category": "workflow",
       "title": "Terminal flow",
       "example": "script-template",
       "caps": [],
@@ -487,6 +510,7 @@
     },
     {
       "id": "stack-pane",
+      "category": "dashboards",
       "title": "Four panes in one view",
       "example": "gym",
       "caps": [
@@ -507,6 +531,7 @@
     },
     {
       "id": "story-stack",
+      "category": "dashboards",
       "title": "A tile row, then a chart per takeaway",
       "example": "exec-brief",
       "caps": [
@@ -525,6 +550,7 @@
     },
     {
       "id": "pipeline-stack",
+      "category": "dashboards",
       "title": "A pipeline in one pane",
       "example": "sales-pipeline",
       "caps": [
@@ -545,6 +571,7 @@
     },
     {
       "id": "live-pulse-ws-stream",
+      "category": "live",
       "title": "Live WebSocket dashboard (preview, coming soon)",
       "example": "live-pulse-ws",
       "caps": [
@@ -567,20 +594,21 @@
     },
     {
       "id": "hermes-live-chat-widgets",
-      "title": "Live agent chat with interactive widgets (preview, coming soon)",
+      "category": "live",
+      "title": "Live ACP and SSE agent chat with interactive widgets (preview, coming soon)",
       "example": "hermes-live",
       "caps": [
         "widget.gauge",
         "widget.chart",
         "widget.table"
       ],
-      "caption": "Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build running /hermes-live against a local sample agent, clicking Run Latency Benchmark on the skills table to stream a live utilization gauge and token latency chart updated in place.",
+      "caption": "Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.",
       "images": [
         {
           "src": "hermes-live-chat-widgets.gif",
-          "alt": "Preview animation: launching /hermes-live in Bolt, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart in chat.",
-          "w": 640,
-          "h": 538
+          "alt": "Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart.",
+          "w": 480,
+          "h": 430
         }
       ],
       "how": "Copy `kit/examples/hermes-live` (SSE chat) or `kit/examples/acp-agent-live` (ACP WebSocket chat)."

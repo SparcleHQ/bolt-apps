@@ -10,11 +10,11 @@ One small command, `bolt-apps`, for making a Bolt App on your own machine. No ac
 ./bolt-apps verify my-app.boltpack           # Bolt's install rules, offline
 ```
 
-Then drop the `.boltpack` on the Bolt launcher or on Bolt Apps. Bolt shows the review card (it says the pack is self-signed: expected, install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install). Then open Settings, Desktop App, User Apps, expand the app and click Review and accept. Do not use Admin settings, Utilities, Bundles: that door takes only bundles signed by Sparcle and answers "Bundle rejected" to everything else. Dropping a pack on the launcher installs User Apps and scripts; Bolt skips snippets and search engines in a pack.
+Then drop the `.boltpack` on the Bolt launcher, chat, or Settings -> Bolt Apps. Bolt shows the review card (it says the pack is self-signed: expected, install it), then Bolt's own "Install an unverified Bolt pack?" dialog (click Install). Then open Settings, Bolt Apps (older builds: Settings, Desktop App, User Apps), expand the app and click Review and accept. Do not use Admin settings, Utilities, Bundles: that door takes only bundles signed by Sparcle and answers "Bundle rejected" to everything else. Dropping a pack on the launcher installs User Apps and scripts; Bolt skips snippets and search engines in a pack. See [Using Bolt Apps](../docs/using-bolt-apps.md) for the full user workflow.
 
-## An app for your own use (tier 3, scripts)
+## An app for your own use (tier 3, scripts, and `runtime: live` preview)
 
-The gallery takes tier 1 and 2 only. An app that runs programs or reaches the network (`runtime: bridge` or `http_local`, a `detect` block, a script in `scripts/`) can still be packed for yourself or people who trust you:
+The gallery takes tier 1 and 2 only. An app that runs programs, reaches local HTTP/WS/SSE/ACP endpoints (`runtime: bridge`, `http_local`, or `0.1.186` preview `runtime: live`), uses a `detect` block, or carries a script in `scripts/` can still be packed for yourself or people who trust you (`runtime: live` refuses any files under `scripts/`, `bridge`, `http`, or `detect`, and uses `vault_item_hint` for remote credentials):
 
 ```
 ./bolt-apps lint apps/my-app --personal
@@ -77,6 +77,6 @@ Round trip for every template, tamper refusal, tier and permission rules, key ha
 
 ## For AI agents
 
-Run `new`, edit the files, run `lint --json` until it exits 0, then `pack`. Follow [AGENTS.md](../AGENTS.md).
+Run `new`, edit the files, run `lint --json` until it exits 0, then `pack` (add `--personal` for scripts or `runtime: live` apps; test `runtime: live` locally with [demo-servers/README.md](../demo-servers/README.md)). Follow [AGENTS.md](../AGENTS.md), and see [docs/widgets.md](../docs/widgets.md) and [docs/live-apps-and-agents.md](../docs/live-apps-and-agents.md).
 
-Apps built before script files were named for their app: remove the old app in Bolt (Settings, User Apps, Remove), run `./bolt-apps new <template> <id>`, then copy your own `config.json` and `fixtures.json` over the new ones and re-run `./bolt-apps check`.
+Apps built before script files were named for their app: see [COMPATIBILITY.md](../docs/COMPATIBILITY.md#upgrading-apps-built-before-this-change) for the upgrade steps.

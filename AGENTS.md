@@ -1,12 +1,12 @@
 # AGENTS.md: authoring a Bolt App
 
-> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps; the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
+> **Apps built before the kit migration?** See the upgrade steps in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#upgrading-apps-built-before-this-change).
 
 Instructions for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) that
 create or change an app in this repository. Follow them exactly. Humans: see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> **Building an app for yourself (a rich app, a script, a web API)? Read [kit/examples/QUICKSTART.md](kit/examples/QUICKSTART.md) only: decision tree, four commands, ten rules and the one rules table. [kit/examples/CAPABILITIES.md](kit/examples/CAPABILITIES.md) says what works. The sections below are the reference. Pick the shape first: a typed word that calls the API is `lookup` (rows, no drill, no Back); drill and Back are `views` (its first word is a view, not a query). One app cannot do both: [ENGINE.md](kit/examples/ENGINE.md#two-shapes-of-app-lookup-or-views). An app that only shows sample data is allowed: [recipe](kit/examples/ENGINE.md#an-app-that-only-shows-sample-data-offline-no-api).**
+> **Building an app for yourself (a rich app, a script, a web API, or a `0.1.186` preview `runtime: live` app)? Read [kit/examples/QUICKSTART.md](kit/examples/QUICKSTART.md) first: decision tree, four commands, ten rules and the one rules table. [kit/examples/CAPABILITIES.md](kit/examples/CAPABILITIES.md) and [docs/widgets.md](docs/widgets.md) say what works by version; [docs/live-apps-and-agents.md](docs/live-apps-and-agents.md) and [demo-servers/README.md](demo-servers/README.md) cover `runtime: live` apps and local test servers; [docs/using-bolt-apps.md](docs/using-bolt-apps.md) covers installing and navigating apps inside Bolt. Pick the shape first: a typed word that calls the API is `lookup` (rows, no drill, no Back); drill and Back are `views` (its first word is a view, not a query). One app cannot do both: [ENGINE.md](kit/examples/ENGINE.md#two-shapes-of-app-lookup-or-views). An app that only shows sample data is allowed: [recipe](kit/examples/ENGINE.md#an-app-that-only-shows-sample-data-offline-no-api).**
 
 > **Status: the gallery of community apps is not open yet: app submissions open later.** Do not open a pull request that
 > adds an app to `apps/` unless the person you work for is a Sparcle maintainer. If they are not, you may open a pull
@@ -45,10 +45,12 @@ union the content needs. The checker recomputes both and fails a lower tier
 unused one (`permission_unused`).
 
 **The gallery (this repository) takes tier 1 and 2 only.** Tier 3 is refused here
-(`tier3_not_accepted`): `runtime: bridge` or `http_local` User Apps, a `detect` block, scripts,
+(`tier3_not_accepted`): `runtime: bridge`, `http_local`, or `live` User Apps, a `detect` block, scripts,
 anything that runs commands, reads files, calls the network (`runs_commands`, `files`,
 `network`) or gives an AI agent tools (`agent_tools`). Do not create tier 3 content in this
 repository. Tier 3 apps stay personal today (`pack --personal`); a Sparcle-reviewed route for them may follow, but none exists yet, so do not promise one.
+
+**`runtime: live` (Bolt `0.1.186` preview, personal packs only):** connects Bolt directly to `http`, `sse`, `ws`, or `acp` endpoints (`https://`/`wss://` off-box, `http://`/`ws://` on loopback) with zero local scripts (`scripts/`, `bridge`, `http`, and `detect` blocks are refused). Set `min_bolt_version: "0.1.186"` in `bolt-app.json`, use `vault_item_hint` for Bolt Vault credentials (static `Authorization`, `Cookie`, and `Host` headers are refused), pack with `--personal`, and try locally with `node demo-servers/start-all.mjs`. See [docs/live-apps-and-agents.md](docs/live-apps-and-agents.md) and [demo-servers/README.md](demo-servers/README.md).
 
 **Hand every app over as a Bolt pack (`.boltpack`). That is the main route.** A plain `.yaml` added to Bolt Apps is the secondary route, for the person's own simple apps. The pack is what Bolt shows a review card for, and it carries the scripts.
 
@@ -58,7 +60,7 @@ tar.gz. Build it outside `apps/` and run `bolt-apps lint <folder> --personal`, t
 `bolt-apps pack <folder> --personal`. Rules Bolt enforces on such a pack: scripts are single
 files directly in `scripts/`, each named `<app id>__<name>` (every installed app shares ONE scripts folder, and Bolt refuses a file another app already owns, `owned_by_other`; the kit is the single file `scripts/<app id>__bolt_app_kit.py`; pick a distinctive app id, because Bolt tells apps apart by id and two authors who both ship `weather` still collide), with letters,
 digits, `.`, `_` and `-`; every `{{scripts_dir}}/<name>` in the app file must exist; `runtime`
-is `transform`, `bridge` or `http_local`; action `kind` is `url`, `composer`, `utility` or
+is `transform`, `bridge`, `http_local`, or `live` (`0.1.186` preview, zero scripts); action `kind` is `url`, `composer`, `utility` or
 `run`. Write the app YAML in plain form: bare keys with the colon touching them, values on one line (quoted or plain, `\"` and `\\` the only escapes), block lists and maps indented with spaces, no anchors, aliases, tags, block scalars (`|` `>`), duplicate keys or tabs. The tools read only that form; anything else is reported as `yaml_unreadable_here` and its tier as unknown. The person installs it by dropping the `.boltpack` on the Bolt launcher or Bolt Apps
 (never Admin settings, which accepts only Sparcle-signed bundles and answers "Bundle
 rejected"). Bolt shows what the app can do and asks them to confirm; a device with the
@@ -339,6 +341,9 @@ Leaving out `reads_launcher_input`, or expecting the wrong output, gives
 
 ## 10. More
 
+- Installing and using Bolt Apps inside Bolt: [docs/using-bolt-apps.md](docs/using-bolt-apps.md)
+- Live apps and agents (`runtime: live`, `0.1.186` preview): [docs/live-apps-and-agents.md](docs/live-apps-and-agents.md) and [demo-servers/README.md](demo-servers/README.md)
+- Widget and version reference: [docs/widgets.md](docs/widgets.md) and [kit/examples/CAPABILITIES.md](kit/examples/CAPABILITIES.md)
 - Everything Bolt can load, beyond this gallery: <https://sparcle.app/docs/extend/>
 - The Boltpack format: <https://sparcle.app/docs/extend/boltpack/>
 - Security model: <https://sparcle.app/docs/extend/security/>

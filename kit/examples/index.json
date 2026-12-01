@@ -1321,6 +1321,106 @@
       ],
       "check": "./bolt-apps check kit/examples/sales-pipeline",
       "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "live-pulse-ws",
+      "need": "live streaming telemetry dashboard over WebSocket with no local scripts (Bolt 0.1.186 preview)",
+      "layout": "list rows on the left and a stacked latency bar chart with SLO limit, throughput area chart and live table",
+      "mode": "live",
+      "widgets": [
+        "stack",
+        "chart",
+        "table"
+      ],
+      "techniques": [
+        "runtime: live (transport: ws)",
+        "surface: dashboard",
+        "min_bolt_version 0.1.186"
+      ],
+      "sources": [
+        "local WebSocket endpoint or demo-servers/live-pulse-ws.mjs"
+      ],
+      "edit": [
+        "utilities/live-pulse-ws.yaml",
+        "bolt-app.json",
+        "README.md"
+      ],
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "live-metrics-http",
+      "need": "live polling telemetry dashboard over HTTP JSON with no local scripts (Bolt 0.1.186 preview)",
+      "layout": "list rows with Copy service id action and a stacked chart + table right pane",
+      "mode": "live",
+      "widgets": [
+        "stack",
+        "chart",
+        "table"
+      ],
+      "techniques": [
+        "runtime: live (transport: http)",
+        "refresh_interval_secs polling",
+        "rows_path extraction",
+        "min_bolt_version 0.1.186"
+      ],
+      "sources": [
+        "local HTTP endpoint or demo-servers/live-pulse-ws.mjs"
+      ],
+      "edit": [
+        "utilities/live-metrics-http.yaml",
+        "bolt-app.json",
+        "README.md"
+      ],
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "hermes-live",
+      "need": "streaming chat agent over OpenAI-compatible SSE with no local scripts (Bolt 0.1.186 preview)",
+      "layout": "chat surface connected directly to a local or HTTPS SSE endpoint",
+      "mode": "live",
+      "widgets": [
+        "chart",
+        "table"
+      ],
+      "techniques": [
+        "runtime: live (transport: sse)",
+        "surface: chat",
+        "session_header",
+        "min_bolt_version 0.1.186"
+      ],
+      "sources": [
+        "local SSE endpoint or demo-servers/hermes-sse.mjs"
+      ],
+      "edit": [
+        "utilities/hermes-live.yaml",
+        "bolt-app.json",
+        "README.md"
+      ],
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "acp-agent-live",
+      "need": "streaming interactive ACP coding agent over WebSocket with no local scripts (Bolt 0.1.186 preview)",
+      "layout": "chat surface speaking JSON-RPC ACP over WebSocket",
+      "mode": "live",
+      "widgets": [
+        "table",
+        "chart"
+      ],
+      "techniques": [
+        "runtime: live (transport: acp)",
+        "surface: chat",
+        "min_bolt_version 0.1.186"
+      ],
+      "sources": [
+        "local ACP endpoint or demo-servers/acp-agent.mjs"
+      ],
+      "edit": [
+        "utilities/acp-agent-live.yaml",
+        "bolt-app.json",
+        "README.md"
+      ],
+      "verified": "not verified in real Bolt"
     }
   ],
   "side_by_side": "four kit apps (acme-dash, pulse-feed, expense-tracker, unit-convert) installed side by side with no owned_by_other: maintainer drop test on a main build (same launcher and install code as v0.1.181 for these paths), 2026-11-15; tested on the files before the chip change (chip now equals id), so not re-run on these files; not run on the shipped 181 binary"

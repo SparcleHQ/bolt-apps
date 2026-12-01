@@ -1,6 +1,6 @@
 # Quick path: build a Bolt App
 
-Read this page only. Every command is `./bolt-apps <command>`, run from the root of the clone. Bolt 0.1.185 is the current release (earlier drop notes in [index.json](index.json) record maintainer tests ahead of 0.1.181); Windows is unproven; there is no sandbox (a personal script runs as you). More: [CAPABILITIES.md](CAPABILITIES.md) (what works), [ENGINE.md](ENGINE.md) (every config option).
+Read this page only. Every command runs from the clone root as `./bolt-apps <command>`. Bolt 0.1.185 is current (`0.1.186` adds `runtime: live` preview; earlier drop notes are in [index.json](index.json)); Windows is unproven; there is no sandbox (personal scripts run as you). More: [CAPABILITIES.md](CAPABILITIES.md), [Widgets](../../docs/widgets.md), [ENGINE.md](ENGINE.md), [Using Bolt Apps](../../docs/using-bolt-apps.md).
 
 ## 1. Pick the template
 
@@ -17,6 +17,8 @@ Read this page only. Every command is `./bolt-apps <command>`, run from the root
 | Quick local probes as tiles | `system-glance` | `scripts/<id>__system-glance.py` | itself |
 | Several APIs joined | `repo-radar`, `around` | `scripts/<id>__config.json`, `scripts/<id>__fixtures.json`, the one script | itself |
 | A service on this computer | `local-service-template` | `utilities/<id>.yaml` | itself |
+| Live dashboard (0.1.186 preview, no script) | `live-pulse-ws`, `live-metrics-http` | `utilities/<id>.yaml` | [live-apps-and-agents.md](../../docs/live-apps-and-agents.md) |
+| Live chat agent (0.1.186 preview, no script) | `hermes-live`, `acp-agent-live` | `utilities/<id>.yaml` | [demo-servers/README.md](../../demo-servers/README.md) |
 | An API no engine template fits | `script-template` | `scripts/<id>__config.json`, `scripts/<id>__fixtures.json`, `scripts/<id>__app.py` | itself |
 | Reshape pasted text, no script | `./bolt-apps new <id> --type transform` | its yaml | [AGENTS.md](../../AGENTS.md) |
 

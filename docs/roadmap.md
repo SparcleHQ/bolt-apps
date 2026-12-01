@@ -31,9 +31,41 @@ See [Anatomy of a Bolt App](anatomy.md) for which key draws what, and the [galle
 | Chart extensions | Stacked bars and areas, a forecast band, scatter and bubble | Planned |
 | Better loading | Show the last results at once with "updated 2 min ago, refreshing" | Planned |
 | Forms next to a chart | An input form inside the right pane | Under discussion |
-| Live data | Results that update as a source answers | Later, on a separate streaming design |
+| Live data (`runtime: live`) | Declarative `http`, `sse`, `ws`, and `acp` streams for dashboards and chat agents (`live-pulse-ws`, `live-metrics-http`, `hermes-live`, `acp-agent-live`). See [live-apps-and-agents.md](live-apps-and-agents.md) and [`demo-servers/README.md`](../demo-servers/README.md). | **Preview in Bolt 0.1.186** (dev builds, not in a public release yet) |
 
 Pictures of the new widgets will appear here once they exist in Bolt itself. We will not show hand-drawn pictures as if they were Bolt.
+
+## d3 plot prototypes (design stage, not in Bolt yet)
+
+These are **not** Bolt screens and are **not** shipping in Bolt 0.1.186. These six pictures are prototypes: real d3 code drawn by a prototype of a plot widget in a test browser, with Bolt's colours and invented sample data. A Bolt App cannot draw them today, and no Bolt release has them yet. The idea: you write a small d3 script, hand Bolt your data, and Bolt draws it in the pane with its own keyboard handling, theme and tooltips, so a layout built from the d3 modules Bolt bundles could work without a new Bolt widget for each one. We have not yet proven that the drawing stays contained and responsive in Bolt on macOS and Windows. We give no dates.
+
+<table width="100%">
+<tr><th width="440">Prototype preview</th><th>Concept and sample data</th></tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-stacked-area.png" alt="Prototype: a stacked area chart of monthly spend by service over twelve months, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Stacked area chart (prototype)</strong><br><br>Monthly spend by service over twelve months, drawn with d3 on sample data in a test browser. Not shipped in Bolt yet.</td>
+</tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-treemap.png" alt="Prototype: a treemap of spend by service, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Treemap (prototype)</strong><br><br>Spend breakdown by service as a proportional treemap, drawn with d3 on sample data. Not shipped in Bolt yet.</td>
+</tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-sankey.png" alt="Prototype: a sankey diagram of sales deals flowing from lead source through stages to won or lost, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Sankey flow (prototype)</strong><br><br>Sales deal flow from lead source through pipeline stages to won or lost, drawn with d3 on sample data. Not shipped in Bolt yet.</td>
+</tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-world-map.png" alt="Prototype: a world map coloured by sales per country, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Choropleth world map (prototype)</strong><br><br>World map coloured by sales volume per country, drawn with d3 on sample data. Not shipped in Bolt yet.</td>
+</tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-route-arcs.png" alt="Prototype: a map of the United States with invented shipping routes between hub cities, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Route arc map (prototype)</strong><br><br>Map of shipping routes connecting hub cities, drawn with d3 on sample data. Not shipped in Bolt yet.</td>
+</tr>
+<tr>
+<td width="440" valign="top"><img src="images/prototype-waterfall.png" alt="Prototype: a waterfall chart from revenue down to net income, drawn with d3 on sample data." width="440"></td>
+<td valign="top"><strong>Waterfall chart (prototype)</strong><br><br>Bridge chart walking from gross revenue down to net income, drawn with d3 on sample data. Not shipped in Bolt yet.</td>
+</tr>
+</table>
 
 ## How we check ourselves
 

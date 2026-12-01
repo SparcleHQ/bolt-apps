@@ -90,3 +90,29 @@ Copy any starter with:
 ./bolt-apps lint ~/my-apps/my-hermes-app --personal
 ./bolt-apps ship ~/my-apps/my-hermes-app
 ```
+
+## 5. Try the live starters locally in 30 seconds
+
+Start the local demo endpoints (`hermes-live` SSE on port `18642`, `acp-agent-live` ACP WebSocket on port `18643`, and `live-metrics-http` + `live-pulse-ws` on port `18644`):
+
+```sh
+node demo-servers/start-all.mjs
+```
+
+In a second terminal, pack the starters you want to try:
+
+```sh
+./bolt-apps pack kit/examples/live-pulse-ws --personal
+./bolt-apps pack kit/examples/live-metrics-http --personal
+./bolt-apps pack kit/examples/hermes-live --personal
+./bolt-apps pack kit/examples/acp-agent-live --personal
+```
+
+Drop the generated `.boltpack` files onto Bolt, confirm installation, and launch:
+
+- `=live-pulse-ws` for the live WebSocket latency and throughput dashboard
+- `=live-metrics-http` for the 5-second HTTP polling dashboard
+- `/hermes-live` for streaming SSE agent chat (the live utilization gauge in the demo needs Bolt 0.1.182 or newer)
+- `/acp-agent-live` for ACP WebSocket agent chat
+
+See [`demo-servers/README.md`](../demo-servers/README.md) for endpoint routes, payload schemas, and standalone server commands.

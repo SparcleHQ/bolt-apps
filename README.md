@@ -1,6 +1,6 @@
 # Bolt Apps
 
-> **Apps built before this change:** remove the old app in Bolt (Settings, Desktop App, User Apps (Bolt 0.1.185 and newer: Settings, Bolt Apps); the Remove button is on the app's row on 181, and newer builds also show it in the expanded panel; do not delete files by hand), run `./bolt-apps new <template> <id>`, copy your own `config.json` and `fixtures.json` over the new ones, re-run `./bolt-apps check`, then `./bolt-apps ship`.
+> **Apps built before the kit migration?** See the upgrade steps in [COMPATIBILITY.md](docs/COMPATIBILITY.md#upgrading-apps-built-before-this-change).
 
 Small things people add to [Bolt](https://sparcle.app/bolt/) to do their job faster: a
 snippet that cleans a list, a search prefix for a site you use every day, a launcher key
@@ -13,6 +13,19 @@ that turns pasted CSV into a Markdown table.
 > open later. Fixes to the toolkit, the kit, the examples and the docs are welcome as pull
 > requests under Apache-2.0 with a Developer Certificate of Origin sign-off (`git commit -s`).
 > Pull requests that add a new app to `apps/` are closed until the gallery opens.
+
+## Explore this repository
+
+| Area | What you will find |
+|---|---|
+| [Gallery](docs/gallery.md) | All example screens, GIF walkthroughs, and how each app is wired |
+| [Widget & Feature Index](docs/widgets.md) | Every Bolt pane kind, visual, and capability with its minimum Bolt version |
+| [Live Apps & Agents (0.1.186 preview)](docs/live-apps-and-agents.md) | Declarative `runtime: live` dashboards and SSE/ACP/WS agent starters |
+| [Local Demo Servers](demo-servers/README.md) | One-command local servers to run `live-pulse-ws`, `live-metrics-http`, `hermes-live`, and `acp-agent-live` |
+| [Quickstart & Rules Table](kit/examples/QUICKSTART.md) | Decision tree, four commands, ten hard rules, and platform limits |
+| [Anatomy of a Bolt App](docs/anatomy.md) | Which YAML key draws which part of the Bolt launcher and right pane |
+| [Roadmap](docs/roadmap.md) | What works today, 0.1.186 preview status, and d3 plot prototypes |
+| [Contributing](CONTRIBUTING.md) | How to submit fixes under Apache-2.0 with DCO sign-off |
 
 ## What a Bolt App is
 
@@ -48,20 +61,34 @@ packs). The gallery starts with the three above. See
 
 ## See it in action
 
+### Live 0.1.186 preview
+
+| Screen | Walkthrough |
+|---|---|
+| ![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](docs/images/live-pulse-ws-stream.gif) | ![Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart.](docs/images/hermes-live-chat-widgets.gif) |
+
+These two captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws` and `hermes-live`). Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. Run all four starters end-to-end locally with [demo-servers/README.md](demo-servers/README.md), and see [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
+
+### Rich 0.1.185 dashboards
+
 Six of the nine example apps were dropped into a real Bolt dev build on 2026-11-26 and
-drawn there. Every picture in this first block is an unedited capture of that run, and each
+drawn there, alongside `=obs` on public demo data. Every picture below is an unedited capture of a real Bolt run, and each
 app is a folder you can copy from [`kit/examples/`](kit/examples/).
 
-![The inventory app, Floor tab: tabs Floor, Reorder and Movement above six tiles and a bin fill heat map by aisle and shelf](docs/images/inventory-floor.png)
-![Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab](docs/images/inventory-tabs.gif)
-![The finance app, Trend tab: an operating margin ring over a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks](docs/images/finance-pnl-trend.png)
-![Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table](docs/images/finance-tabs.gif)
-![The support desk app, Queue tab: a filter box above a table of open tickets with the age of each as a bar and a tone mark for the SLA state](docs/images/support-desk-volume.png)
-![The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line](docs/images/support-desk-sla.png)
-![The marketing campaigns app, Overview tab: six tiles over a spend by channel chart](docs/images/marketing-campaigns-overview.png)
-![The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks](docs/images/cloud-cost-overview.png)
-![The cloud cost app, Teams tab: tiles over a table of the spend of each team as a bar with a tone mark per team](docs/images/cloud-cost-teams.png)
-![The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target](docs/images/security-posture.png)
+| Screen | Walkthrough |
+|---|---|
+| ![The inventory app, Floor tab: tabs Floor, Reorder and Movement above six tiles and a bin fill heat map by aisle and shelf](docs/images/inventory-floor.png) | ![Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab](docs/images/inventory-tabs.gif) |
+| ![The finance app, Trend tab: an operating margin ring over a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks](docs/images/finance-pnl-trend.png) | ![Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table](docs/images/finance-tabs.gif) |
+| ![The =obs overview: tiles with rings and sparklines on the right, a list of views on the left, tabs Overview, Trend and Alerts above the tiles](docs/images/obs-overview-tabs.png) | ![Animation: the =obs overview, then its Trend tab and its Alerts tab](docs/images/obs-tabs-walkthrough.gif) |
+
+`=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
+
+| Screen | Screen |
+|---|---|
+| ![The =obs Trend tab: a line chart of firing alerts with a limit line and event marks](docs/images/obs-trend-tab.png) | ![The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes](docs/images/obs-alerts-tab.png) |
+| ![The support desk app, Queue tab: a filter box above a table of open tickets with the age of each as a bar and a tone mark for the SLA state](docs/images/support-desk-volume.png) | ![The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line](docs/images/support-desk-sla.png) |
+| ![The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks](docs/images/cloud-cost-overview.png) | ![The cloud cost app, Teams tab: tiles over a table of the spend of each team as a bar with a tone mark per team](docs/images/cloud-cost-teams.png) |
+| ![The marketing campaigns app, Overview tab: six tiles over a spend by channel chart](docs/images/marketing-campaigns-overview.png) | ![The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target](docs/images/security-posture.png) |
 
 The tiles, rings, charts, heat maps, tables and tabs in these pictures need Bolt 0.1.182, 0.1.184
 or 0.1.185. See which key draws what in
@@ -71,56 +98,16 @@ or 0.1.185. See which key draws what in
 
 These are older captures of the first examples, taken before the tabs work.
 
-![Bolt launcher with =acme-dash: compliance areas on the left, tiles with numbers, meters and badges on the right](docs/images/acme-dash-overview.png)
-![Animation: =acme-dash drills into a control, shows its detail pane, then goes Back](docs/images/acme-dash-drill-and-back.gif)
-![Launcher showing =pulse-feed with a pane for the selected story and Open post and Copy quote buttons](docs/images/pulse-feed-story-pane.png)
-![Launcher showing =unit-convert as a form with Amount, From, To and a Convert button](docs/images/unit-convert-form.png)
+| Screen | Walkthrough |
+|---|---|
+| ![Bolt launcher with =acme-dash: compliance areas on the left, tiles with numbers, meters and badges on the right](docs/images/acme-dash-overview.png) | ![Animation: =acme-dash drills into a control, shows its detail pane, then goes Back](docs/images/acme-dash-drill-and-back.gif) |
+| ![Launcher showing =pulse-feed with a pane for the selected story and Open post and Copy quote buttons](docs/images/pulse-feed-story-pane.png) | ![Launcher showing =unit-convert as a form with Amount, From, To and a Convert button](docs/images/unit-convert-form.png) |
 
 What works today and what we are working on: [roadmap](docs/roadmap.md).
 
-### A real observability app: `=obs`
+### Coming up
 
-![Animation: the =obs overview, then its Trend tab and its Alerts tab](docs/images/obs-tabs-walkthrough.gif)
-![The =obs overview: tiles with rings and sparklines on the right, a list of views on the left, tabs Overview, Trend and Alerts above the tiles](docs/images/obs-overview-tabs.png)
-![The =obs Trend tab: a line chart of firing alerts with a limit line and event marks](docs/images/obs-trend-tab.png)
-![The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes](docs/images/obs-alerts-tab.png)
-
-`=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. These are unedited captures of a real Bolt on public demo data. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
-
-### Coming up: where Bolt Apps are heading
-
-#### Live streaming dashboards and agent apps (preview, coming soon)
-
-![Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge.](docs/images/live-pulse-ws-stream.gif)
-![Preview animation: launching /hermes-live in Bolt, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart in chat.](docs/images/hermes-live-chat-widgets.gif)
-
-These two captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws` and `hermes-live`). Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. See [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
-
-![Prototype: a stacked area chart of monthly spend by service over twelve months, drawn with d3 on sample data.](docs/images/prototype-stacked-area.png)
-
-Prototype, sample data: monthly spend by service.
-
-![Prototype: a treemap of spend by service, drawn with d3 on sample data.](docs/images/prototype-treemap.png)
-
-Prototype, sample data: spend by service as a treemap.
-
-![Prototype: a sankey diagram of sales deals flowing from lead source through stages to won or lost, drawn with d3 on sample data.](docs/images/prototype-sankey.png)
-
-Prototype, sample data: where sales deals go, from lead source to won or lost.
-
-![Prototype: a world map coloured by sales per country, drawn with d3 on sample data.](docs/images/prototype-world-map.png)
-
-Prototype, sample data: sales per country.
-
-![Prototype: a map of the United States with invented shipping routes between hub cities, drawn with d3 on sample data.](docs/images/prototype-route-arcs.png)
-
-Prototype, sample data: invented shipping routes between hub cities.
-
-![Prototype: a waterfall chart from revenue down to net income, drawn with d3 on sample data.](docs/images/prototype-waterfall.png)
-
-Prototype, sample data: from revenue down to net income.
-
-These are not Bolt screens. These six pictures are prototypes: real d3 code drawn by a prototype of a plot widget in a test browser, with Bolt's colours and invented sample data. A Bolt App cannot draw them today, and no Bolt release has them yet. The idea: you write a small d3 script, hand Bolt your data, and Bolt draws it in the pane with its own keyboard handling, theme and tooltips, so a layout built from the d3 modules Bolt bundles could work without a new Bolt widget for each one. We have not yet proven that the drawing stays contained and responsive in Bolt on macOS and Windows. We give no dates. See the [roadmap](docs/roadmap.md) for the rest.
+Custom D3 plot widgets (stacked area, treemap, sankey, world map, route arcs, waterfall) are in design and prototype stage only and are **not** shipping in `0.1.186`. We give no dates. See the [roadmap](docs/roadmap.md#d3-plot-prototypes-design-stage-not-in-bolt-yet) for the prototype captures and details.
 
 ## Safety tiers
 

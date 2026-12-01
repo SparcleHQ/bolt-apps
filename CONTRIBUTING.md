@@ -9,6 +9,13 @@
 AI coding agents: read [AGENTS.md](AGENTS.md) instead; it is the same process in a stricter
 form.
 
+## What are you contributing?
+
+| Contribution | Status | What to run and include |
+|---|---|---|
+| Toolkit, kit, examples, `demo-servers/`, or docs | **Welcome now** | Run `node --test toolkit/test/*.test.mjs` and `(cd kit/python && python3 -m unittest discover -s tests)`. If `kit/python/bolt_app_kit/` changed, re-vendor examples with `./bolt-apps kit vendor --flat <app>`. Sign off every commit (`git commit -s`). |
+| New apps in `apps/` | **Closed for now** | Closed until the community gallery opens. Follow sections 1 to 4 below to prepare an app locally or pack for yourself with `--personal`. |
+
 ## 1. Build it in Bolt
 
 Make the app the way you would for yourself, and use it for a few days.

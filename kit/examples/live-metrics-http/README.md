@@ -4,6 +4,23 @@ Polls a local telemetry server (`GET http://127.0.0.1:18644/api/metrics`, JSON a
 
 See [`docs/live-apps-and-agents.md`](../../../docs/live-apps-and-agents.md) for field documentation and [the rules table](../QUICKSTART.md#4-the-rules-table) for limits.
 
+## Try it end to end locally
+
+1. **Start the demo server** (listens on `127.0.0.1:18644` and serves `GET /api/metrics` alongside the WebSocket feed; or run `node demo-servers/start-all.mjs` to start all three demo servers together):
+
+   ```sh
+   node demo-servers/live-pulse-ws.mjs
+   ```
+
+2. **Pack and install** (run `./bolt-apps keygen` once if you do not have a key yet), then drop the generated `.boltpack` into Bolt (`0.1.186` preview):
+
+   ```sh
+   ./bolt-apps lint kit/examples/live-metrics-http --personal
+   ./bolt-apps pack kit/examples/live-metrics-http --personal
+   ```
+
+3. **Launch the chip:** open the Bolt launcher and run `=live-metrics-http`.
+
 ## Local endpoint setup
 
 Start a local HTTP telemetry server on `127.0.0.1:18644` serving `GET /api/metrics` with a JSON object containing a `services` array before opening `=live-metrics-http` in Bolt:

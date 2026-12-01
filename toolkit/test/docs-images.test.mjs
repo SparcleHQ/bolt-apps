@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(REPO, f));
-const DOC_FILES = ['README.md', 'docs/anatomy.md', 'docs/gallery.md'];
+const DOC_FILES = ['README.md', 'docs/anatomy.md', 'docs/gallery.md', 'docs/roadmap.md'];
 const NEW_DOCS = ['docs/anatomy.md', 'docs/gallery.md', 'docs/gallery.json'];
 const IMG_DIR = path.join(REPO, 'docs/images');
 const CAPS = new Set(JSON.parse(read('kit/examples/capabilities.json')).rows.map((r) => r.id));
@@ -92,4 +92,33 @@ test('anatomy.md: dotted keys named in the tables exist in the example file or t
 	for (const [, cell] of md.matchAll(/^\| \d \|[^|]*\| ([^|]*) \|[^|]*\|$/gm))
 		for (const [, tok] of cell.matchAll(/`([a-z_][a-z_.]*)(?::[^`]*)?`/g))
 			for (const part of tok.split('.')) assert.ok(haystack.includes(part), `key ${part} (from ${tok}) not found in the example files or schemas`);
+});
+
+function imageDimensions(buf, fileName) {
+	if (fileName.endsWith('.png')) {
+		assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${fileName}: invalid PNG signature`);
+		assert.equal(buf.toString('ascii', 12, 16), 'IHDR', `${fileName}: missing IHDR chunk`);
+		return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+	}
+	if (fileName.endsWith('.gif')) {
+		const hdr = buf.toString('ascii', 0, 6);
+		assert.ok(hdr === 'GIF87a' || hdr === 'GIF89a', `${fileName}: invalid GIF header`);
+		return { w: buf.readUInt16LE(6), h: buf.readUInt16LE(8) };
+	}
+	assert.fail(`${fileName}: unsupported image format for dimension check`);
+}
+
+test('gallery.json image dimensions match the PNG IHDR and GIF headers on disk', () => {
+	const g = JSON.parse(read('docs/gallery.json'));
+	const images = [...g.entries.flatMap((e) => e.images), ...g.anatomy];
+	let checked = 0;
+	for (const i of images) {
+		if (i.w === undefined && i.h === undefined) continue;
+		assert.ok(Number.isInteger(i.w) && Number.isInteger(i.h), `${i.src}: both w and h must be integers`);
+		const actual = imageDimensions(fs.readFileSync(path.join(IMG_DIR, i.src)), i.src);
+		assert.equal(i.w, actual.w, `${i.src}: width ${i.w} does not match disk ${actual.w}`);
+		assert.equal(i.h, actual.h, `${i.src}: height ${i.h} does not match disk ${actual.h}`);
+		checked++;
+	}
+	assert.ok(checked >= 15, `expected at least 15 dimensioned gallery entries, checked ${checked}`);
 });

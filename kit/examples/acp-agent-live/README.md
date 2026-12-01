@@ -6,6 +6,18 @@ Connects Bolt chat to a local ACP WebSocket agent using declarative `runtime: li
 
 See [`docs/live-apps-and-agents.md`](../../../docs/live-apps-and-agents.md) for field documentation and [the rules table](../QUICKSTART.md#4-the-rules-table) for limits.
 
+## Local endpoint setup
+
+Start your local ACP WebSocket agent (or ACP-over-WebSocket bridge) listening on `ws://127.0.0.1:18643/acp` before opening `=acp-agent-live` in Bolt:
+
+```sh
+# needs-network
+# Start your ACP WebSocket server on 127.0.0.1:18643 (path /acp), for example:
+acp-ws-bridge --host 127.0.0.1 --port 18643 --path /acp
+```
+
+If your ACP WebSocket agent runs on a different loopback port or path, update `live.endpoint` in `utilities/acp-agent-live.yaml` (keeping `ws://` on loopback or `wss://` for remote endpoints, and avoiding Bolt's reserved ports `13017-13027` and `15432-15441`).
+
 ## Commands
 
 Run `./bolt-apps keygen` once before packing.

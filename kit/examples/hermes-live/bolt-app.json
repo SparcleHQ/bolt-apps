@@ -5,6 +5,7 @@
   "role": "Anyone connecting a local Hermes OpenAI-compatible SSE server to Bolt chat",
   "saves": "Streaming Hermes responses in Bolt without local wrapper scripts",
   "summary": "Type =hermes-live to open a live streaming SSE chat session with a local Hermes endpoint.",
+  "min_bolt_version": "0.1.186",
   "author": {
     "name": "Bolt Apps examples",
     "link": "https://github.com/SparcleHQ/bolt-apps"
@@ -13,5 +14,13 @@
   "permissions": [
     "network"
   ],
-  "tests": []
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "declares live Hermes SSE chat app target",
+      "target": "hermes-live",
+      "input": "",
+      "expect": ""
+    }
+  ]
 }

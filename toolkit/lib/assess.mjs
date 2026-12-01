@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseYaml, Unreadable, get, str } from './yamlsubset.mjs';
-import { RULES, gateProblem, featureGate, exactRowRef, whereMaps, structureProblems, bindProblems, envProblems, timeoutProblems, httpProblems, actionProblems, paneNavProblems, activateProblems } from './boltrules.mjs';
+import { RULES, gateProblem, featureGate, exactRowRef, whereMaps, structureProblems, bindProblems, envProblems, timeoutProblems, httpProblems, liveProblems, actionProblems, paneNavProblems, activateProblems } from './boltrules.mjs';
 export function httpsLiteralHost(t) {
 	const rest = String(t).trim();
 	if (!rest.startsWith('https://')) return null;
@@ -84,6 +84,11 @@ export function assessYaml(yaml, name = 'the app', opts = {}) {
 		try { host = new URL(endpoint).hostname.toLowerCase() || 'remote'; } catch {}
 		perms.add(`network:${host}`);
 		reasons.push(`${id} connects to ${host} over ${transport} (no local scripts)`);
+		const vaultHint = (str(get(lv, 'vault_item_hint')?.value) || '').trim();
+		if (vaultHint) {
+			perms.add('vault_grant');
+			reasons.push(`${id} uses a Bolt Vault secret (${vaultHint}) with an app-bound grant`);
+		}
 	} else { tier = 3; if (runtime !== undefined) problems.push({ code: 'runtime_not_allowed', message: `runtime "${runtime}" is not one Bolt accepts (${ALLOWED_RUNTIME.join(', ')}). Bolt would refuse the whole pack.` }); }
 	const detect = get(root, 'detect');
 	if (detect) { tier = 3; perms.add('runs_commands'); reasons.push(`${id} checks for a program on your computer (${str(get(detect.value, 'binary')?.value) || '?'})`); }
@@ -256,8 +261,8 @@ export function launcherRules(root, opts = {}) {
 		const cm = get(get(root, 'bridge')?.value, 'command')?.value;
 		if (cm && cm.t === 'm' && cm.entries.length) for (const o of OS3) if (!cm.entries.some((e) => e.key === o) && !opts.platformsUnknown && (!Array.isArray(opts.platforms) || opts.platforms.includes(o))) W('command_os_missing', `bridge.command has no ${o} entry, so the app has nothing to run on ${o}${Array.isArray(opts.platforms) ? '' : '. Add one, or list only the systems it supports in "platforms" in bolt-app.json'}`);
 	}
-	// The launcher's structure, env, timeout, loopback, action and nav rules (schema/bolt-rules.json). Each is an error because the launcher refuses the file.
-	for (const f of [structureProblems, envProblems, timeoutProblems, httpProblems, actionProblems, paneNavProblems, activateProblems]) for (const pr of f(root)) (pr.level === 'warning' ? W : E)(pr.code, pr.message);
+	// The launcher's structure, env, timeout, loopback, live, action and nav rules (schema/bolt-rules.json). Each is an error because the launcher refuses the file.
+	for (const f of [structureProblems, envProblems, timeoutProblems, httpProblems, liveProblems, actionProblems, paneNavProblems, activateProblems]) for (const pr of f(root)) (pr.level === 'warning' ? W : E)(pr.code, pr.message);
 	out.push(...transformProblems(root));   // these carry the line of the step or pattern they are about
 	return out;
 }
@@ -289,10 +294,11 @@ export function transformProblems(root) {
 	return out;
 }
 // Codes assessYaml can return as problems: verify takes these from checkManifests, so the folder view drops lint's copy.
-export const ASSESS_CODES = new Set(['transform_pipe_count', 'transform_step_unknown', 'recognize_patterns_count', 'recognize_regex_too_long', 'unknown_field', 'missing_field', 'bind_invalid', 'env_passthrough_max', 'env_name', 'env_secret_name', 'env_not_allowed', 'env_inline_value', 'timeout_default', 'timeout_out_of_range', 'http_port', 'http_port_reserved', 'http_host_not_loopback', 'http_method_not_allowed', 'http_parse', 'action_id', 'action_kind', 'action_field', 'run_action_template', 'action_primary', 'action_icon', 'action_label_reserved', 'action_url', 'action_url_internal', 'action_url_port', 'action_admin_only', 'input_type', 'bridge_cwd', 'env_passthrough_duplicate', 'http_header', 'view_arg_index', 'scripts_dir_form', 'runtime_not_allowed', 'action_not_allowed', 'views_too_many', 'view_name_invalid', 'view_arg_missing', 'view_arg_unknown', 'view_arg_not_query_word', 'view_arg_lead_default', 'view_arg_without_views', 'command_os_missing', 'right_widget_no_data', 'right_widget_kind_invalid', 'right_widget_bind_unread', 'run_action_template', 'bind_needs_newer_bolt', 'bind_locale_chars', 'bind_too_many_refs', 'hero_src_not_picture']);
+export const ASSESS_CODES = new Set(['transform_pipe_count', 'transform_step_unknown', 'recognize_patterns_count', 'recognize_regex_too_long', 'unknown_field', 'missing_field', 'bind_invalid', 'env_passthrough_max', 'env_name', 'env_secret_name', 'env_not_allowed', 'env_inline_value', 'timeout_default', 'timeout_out_of_range', 'http_port', 'http_port_reserved', 'http_host_not_loopback', 'http_method_not_allowed', 'http_parse', 'live_transport_not_allowed', 'live_surface_not_allowed', 'live_endpoint_invalid', 'live_port_reserved', 'live_refresh_interval', 'live_method_not_allowed', 'live_parse_not_allowed', 'live_api_mode_not_allowed', 'live_pii_floor_not_allowed', 'live_spec_digest_invalid', 'live_header', 'live_scripts_not_allowed', 'action_id', 'action_kind', 'action_field', 'run_action_template', 'action_primary', 'action_icon', 'action_label_reserved', 'action_url', 'action_url_internal', 'action_url_port', 'action_admin_only', 'input_type', 'bridge_cwd', 'env_passthrough_duplicate', 'http_header', 'view_arg_index', 'scripts_dir_form', 'runtime_not_allowed', 'action_not_allowed', 'views_too_many', 'view_name_invalid', 'view_arg_missing', 'view_arg_unknown', 'view_arg_not_query_word', 'view_arg_lead_default', 'view_arg_without_views', 'command_os_missing', 'right_widget_no_data', 'right_widget_kind_invalid', 'right_widget_bind_unread', 'run_action_template', 'bind_needs_newer_bolt', 'bind_locale_chars', 'bind_too_many_refs', 'hero_src_not_picture']);
 export const MAX_HASHED_FILE_BYTES = 2 * 1024 * 1024;         // the launcher MAX_HASHED_FILE_BYTES
 const WORDS = [
 	[/^runs_commands$/, 'run programs on your computer'], [/^network:localhost:(\d+)$/, 'talk to a service on this computer (port $1)'],
+	[/^network:(.+)$/, 'connect to $1 over the network'], [/^vault_grant$/, 'use a secret from Bolt Vault with an app-bound grant'],
 	[/^opens_links:(.+)$/, 'open links to $1'], [/^opens_any_link$/, 'open links to addresses it does not fix in advance'],
 	[/^reads_launcher_input$/, 'read what you type or paste in the launcher'], [/^copies_to_clipboard$/, 'copy results to your clipboard'],
 	[/^inserts_text$/, 'insert text where you are typing'], [/^runs_own_command_on_press$/, 'run its own command when you press a button'],
@@ -305,7 +311,8 @@ export function listingPermissions(perms) {
 	for (const p of perms) {
 		if (p.startsWith('opens_links:') || p === 'opens_links') out.add(p);
 		else if (p === 'opens_any_link') out.add('opens_links');
-		else if (p.startsWith('network:')) out.add('network');
+		else if (p === 'network' || p.startsWith('network:')) out.add('network');
+		else if (p === 'vault_grant' || p.startsWith('vault_grant:')) out.add('vault_grant');
 		else if (['reads_clipboard', 'reads_launcher_input', 'copies_to_clipboard', 'runs_commands', 'files', 'agent_tools'].includes(p)) out.add(p);
 	}
 	return [...out].sort();

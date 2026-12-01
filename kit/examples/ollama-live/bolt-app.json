@@ -5,6 +5,7 @@
   "role": "Anyone monitoring a local Ollama model catalog on a live Bolt dashboard",
   "saves": "Checking local Ollama models with automatic dashboard refresh and no scripts",
   "summary": "Type =ollama-live to inspect local Ollama models over runtime: live HTTP polling every 15 seconds.",
+  "min_bolt_version": "0.1.186",
   "author": {
     "name": "Bolt Apps examples",
     "link": "https://github.com/SparcleHQ/bolt-apps"
@@ -13,5 +14,13 @@
   "permissions": [
     "network"
   ],
-  "tests": []
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "declares live Ollama dashboard app target",
+      "target": "ollama-live",
+      "input": "",
+      "expect": ""
+    }
+  ]
 }

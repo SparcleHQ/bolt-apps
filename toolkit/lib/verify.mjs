@@ -130,6 +130,18 @@ export const FIXES = {
 	script_too_large: 'Bolt hashes a script only up to 2 MB and will not run an app that names a larger file. Keep scripts small; put big data outside the app.',
 	helper_not_hashed: 'Name the file in the command (for example python3 {{scripts_dir}}/my-app__engine.py {{scripts_dir}}/my-app__config.json). Bolt\'s approval hash covers only the manifest and the scripts named as {{scripts_dir}}/<file>, so an unnamed helper can change without asking again.',
 	pack_duplicate_entry: 'The archive lists the same file name twice. Build the pack again with ./bolt-apps pack.',
+	live_transport_not_allowed: 'Set live.transport to one of: http, sse, ws, acp.',
+	live_surface_not_allowed: 'Set live.surface to one of: card, chat, dashboard, channel.',
+	live_endpoint_invalid: 'Use a public https:// or wss:// URL, or http:// or ws:// on loopback only (127.0.0.1, localhost, ::1), with no embedded credentials or private/metadata hosts.',
+	live_port_reserved: 'Pick a live.endpoint port outside Bolt\'s reserved ports 13017-13027 and 15432-15441.',
+	live_refresh_interval: 'Set live.refresh_interval_secs to a whole number from 5 to 3600.',
+	live_method_not_allowed: 'Set live.method to GET or POST.',
+	live_parse_not_allowed: 'Set live.parse to json, lines, or raw.',
+	live_api_mode_not_allowed: 'Set live.api_mode to chat_completions, responses, json, or ws_rpc.',
+	live_pii_floor_not_allowed: 'Set live.pii_floor to masked, strict, or unmasked.',
+	live_spec_digest_invalid: 'Set live.spec_digest to a 64-character SHA-256 hex digest.',
+	live_header: 'Use letters, digits, and - in live.headers names, ${env:NAME} only for a benign-list variable, and remove forbidden auth or hop-by-hop headers (use live.vault_item_hint for secrets).',
+	live_scripts_not_allowed: 'Remove all files under scripts/ from a runtime: live pack; live apps run zero local scripts.',
 };
 const fixFor = (code) => FIXES[code] || 'See the message.';
 const mk = (level, code, message, file, line) => ({ level, code, message, file, ...(line ? { line } : {}), fix: fixFor(code) });
@@ -219,6 +231,7 @@ export function checkManifests(files, opts = {}) {
 		} else if (rt === 'live') {
 			if (!live) E('block_missing', 'runtime: live needs a live: block', ln(root, 'runtime'));
 			if (bridge || http || get(root, 'detect')) E('block_not_allowed', 'runtime: live runs zero local code and must not have a bridge:, http:, or detect: block', ln(root, bridge ? 'bridge' : http ? 'http' : 'detect'));
+			if (scripts.size > 0) E('live_scripts_not_allowed', 'runtime: live packs run zero local code and cannot bundle scripts/* files', ln(root, 'runtime'));
 		}
 		if (bridge) {
 			const bl = ln(root, 'bridge'), cm = val(bridge, 'command'), cmds = ['macos', 'linux', 'windows'].filter((o) => S(cm, o) !== undefined);

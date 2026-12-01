@@ -57,19 +57,15 @@ test('docs/gallery.json and docs/gallery.md cover all four categories and use si
 	const md = read('docs/gallery.md');
 
 	const seen = new Set();
-	const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+	const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 	for (const e of gallery.entries) {
 		assert.ok(VALID_CATEGORIES.includes(e.category), `${e.id} has invalid category ${e.category}`);
 		seen.add(e.category);
-		if (e.images.length >= 2) {
-			const cellPct = e.images.length === 2 ? '50%' : '33%';
-			const imgWidth = e.images.length === 2 ? 440 : 290;
-			const expectedCells = e.images.map((i) => `<td width="${cellPct}" valign="top"><img src="images/${i.src}" alt="${esc(i.alt)}" width="${imgWidth}"></td>`).join('');
-			assert.ok(md.includes(`<table width="100%"><tr>${expectedCells}</tr></table>`), `${e.id}: expected side-by-side HTML table row in docs/gallery.md`);
-		} else if (e.images.length === 1) {
-			const i = e.images[0];
-			assert.ok(md.includes(`<img src="images/${i.src}" alt="${esc(i.alt)}" width="720">`), `${e.id}: expected uniform width="720" img tag in docs/gallery.md`);
-		}
+		const expectedImgs = e.images.map((i) => `<img src="images/${i.src}" alt="${esc(i.alt)}" width="480">`).join('<br><br>');
+		assert.ok(
+			md.includes(`<td width="480" valign="top">${expectedImgs}</td><td valign="top">`),
+			`${e.id}: expected image-left width="480" and details-right HTML table row in docs/gallery.md`,
+		);
 	}
 	assert.deepEqual([...seen].sort(), [...VALID_CATEGORIES].sort());
 	for (const heading of SECTION_HEADINGS) {

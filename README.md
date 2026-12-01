@@ -64,14 +64,18 @@ packs). The gallery starts with the three above. See
 ### Live 0.1.186 preview
 
 <table width="100%">
-<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr><th width="480">Preview</th><th>Details</th></tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="440"></td>
+<td width="480" valign="top"><img src="docs/images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="480"></td>
+<td valign="top"><strong>Live Pulse WS (<code>=live-pulse-ws</code>)</strong><br><br><strong>0.1.186 preview</strong> | <code>runtime: live</code> (<code>transport: ws</code>)<br><br>Streams WebSocket service latency telemetry into a stacked bar chart with an SLO limit line, a throughput area chart, and a live table with no local scripts.<br><br><a href="kit/examples/live-pulse-ws">kit/examples/live-pulse-ws</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/channels-live-messaging.gif" alt="Preview animation: opening /channels universal messaging in Bolt, filtering across Channels, and replying inline in #universal-messaging." width="440"></td>
-<td width="50%" valign="top"><strong>Universal Messaging (<code>/channels</code>)</strong><br><br>Browse messages across iMessage, WhatsApp, Signal, Telegram, and Discord from one keyboard-first Bolt view, filter to specific channels or people, and reply inline.<br><br>The streaming dashboard (<code>=live-pulse-ws</code>) and chat agent captures (<code>/acp-agent-live</code>, <code>/hermes-live</code>) run locally against the zero-dependency endpoints in <a href="demo-servers/README.md">demo-servers/README.md</a>.</td>
+<td width="480" valign="top"><img src="docs/images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="480"></td>
+<td valign="top"><strong>ACP &amp; Hermes Live Chat (<code>/acp-agent-live</code>, <code>/hermes-live</code>)</strong><br><br><strong>0.1.186 preview</strong> | <code>runtime: live</code> (<code>acp</code> and <code>sse</code>)<br><br>Connects Bolt chat directly to a local ACP WebSocket agent or OpenAI-compatible SSE server, rendering interactive tables, charts, and a live gauge (needs Bolt 0.1.182 or newer) inline.<br><br><a href="kit/examples/hermes-live">hermes-live</a> | <a href="kit/examples/acp-agent-live">acp-agent-live</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
+</tr>
+<tr>
+<td width="480" valign="top"><img src="docs/images/channels-live-messaging.gif" alt="Preview animation: opening /channels universal messaging in Bolt, filtering across Channels, and replying inline in #universal-messaging." width="480"></td>
+<td valign="top"><strong>Universal Messaging (<code>/channels</code>)</strong><br><br><strong>0.1.186 preview</strong> | Built-in unified inbox<br><br>Browse messages across iMessage, WhatsApp, Signal, Telegram, and Discord from one keyboard-first Bolt view, filter to channels or people, and reply inline (personal contacts blurred in capture).<br><br><a href="docs/live-apps-and-agents.md">docs/live-apps-and-agents.md</a></td>
 </tr>
 </table>
 
@@ -79,45 +83,39 @@ These captures are unedited recordings from a Bolt 0.1.186 dev build running aga
 
 ### Rich 0.1.185 dashboards
 
-Six of the nine example apps were dropped into a real Bolt dev build on 2026-11-26 and
+Six example apps were dropped into a real Bolt dev build on 2026-11-26 and
 drawn there, alongside `=obs` on public demo data. Every picture below is an unedited capture of a real Bolt run, and each
 app is a folder you can copy from [`kit/examples/`](kit/examples/).
 
 <table width="100%">
-<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr><th width="480">Preview</th><th>Details</th></tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/inventory-floor.png" alt="The inventory app, Floor tab: tabs Floor, Reorder and Movement above six tiles and a bin fill heat map by aisle and shelf" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/inventory-tabs.gif" alt="Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/obs-tabs-walkthrough.gif" alt="Animation: the =obs overview, then its Trend tab and its Alerts tab" width="480"></td>
+<td valign="top"><strong>Observability (<code>=obs</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>stack</code>, <code>cards</code>, <code>chart</code>, <code>table</code><br><br>Joins alerts and service health from eight public demo monitoring sources across Overview tiles, a marked Trend chart with limit line, and a filterable Alerts table. See also <a href="kit/examples/tabs-gallery">tabs-gallery</a> and <a href="kit/examples/row-stack-gallery">row-stack-gallery</a>.<br><br><a href="kit/examples/obs">kit/examples/obs</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/finance-pnl-trend.png" alt="The finance app, Trend tab: an operating margin ring over a line chart of operating margin by month with a plan line and the Price, Freeze and FX marks" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/finance-tabs.gif" alt="Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/inventory-tabs.gif" alt="Animation: the inventory app, Floor tab with its tiles and heat map, then the Reorder tab with the low stock table, then the Movement tab" width="480"></td>
+<td valign="top"><strong>Inventory (<code>=inventory</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>cards</code>, <code>heatmap</code> (0.1.182+), <code>table</code> (0.1.184+)<br><br>Floor tab pairs six KPI tiles (ring, meters, sparkline, bullet) with an aisle-by-shelf heat map (0.1.182+), followed by Reorder and Movement tabs.<br><br><a href="kit/examples/inventory">kit/examples/inventory</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/obs-overview-tabs.png" alt="The =obs overview: tiles with rings and sparklines on the right, a list of views on the left, tabs Overview, Trend and Alerts above the tiles" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/obs-tabs-walkthrough.gif" alt="Animation: the =obs overview, then its Trend tab and its Alerts tab" width="440"></td>
-</tr>
-</table>
-
-`=obs` joins alerts and service health from eight public demo monitoring sources into one view: tiles and rings, a trend chart with a limit line and marks, and an alerts table with marks and a filter. Tabs and per-row `stack`/`tabs` detail panes shipped in Bolt 0.1.185. The [`obs` example](kit/examples/obs/) has the same views without tabs, and [`row-stack-gallery`](kit/examples/row-stack-gallery/) demonstrates rich per-row detail panes.
-
-<table width="100%">
-<tr><th width="50%">Screen</th><th width="50%">Screen</th></tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/obs-trend-tab.png" alt="The =obs Trend tab: a line chart of firing alerts with a limit line and event marks" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/obs-alerts-tab.png" alt="The =obs Alerts tab: a filterable table of firing alerts with a count and open minutes" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/finance-tabs.gif" alt="Animation: the finance app, Overview tab with its tiles, then the Trend tab with the margin ring and the marked line chart, then the Detail tab with the variance table" width="480"></td>
+<td valign="top"><strong>Finance P&amp;L (<code>=finance-pnl</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>gauge</code> (0.1.182+), <code>chart</code>, <code>table</code><br><br>Walks Overview tiles, a Trend tab with an operating margin gauge (0.1.182+) and event-marked line charts, and a Detail variance table with bars and tone marks.<br><br><a href="kit/examples/finance-pnl">kit/examples/finance-pnl</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/support-desk-volume.png" alt="The support desk app, Queue tab: a filter box above a table of open tickets with the age of each as a bar and a tone mark for the SLA state" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/support-desk-sla.png" alt="The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/cloud-cost-overview.png" alt="The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks" width="480"></td>
+<td valign="top"><strong>Cloud Cost (<code>=cloud-cost</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>cards</code>, <code>gauge</code> (0.1.182+), <code>chart</code>, <code>table</code><br><br>Tiles for anomalies and cost per order over a savings plan gauge (0.1.182+), marked monthly spend area chart, and per-team spend table.<br><br><a href="kit/examples/cloud-cost">kit/examples/cloud-cost</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/cloud-cost-overview.png" alt="The cloud cost app, Overview tab: tiles over a savings plan coverage ring and an area chart of the monthly spend by service with a limit line and event marks" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/cloud-cost-teams.png" alt="The cloud cost app, Teams tab: tiles over a table of the spend of each team as a bar with a tone mark per team" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/security-posture.png" alt="The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target" width="480"></td>
+<td valign="top"><strong>Security Posture (<code>=security-posture</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>cards</code>, <code>gauge</code> (0.1.182+), <code>stack</code><br><br>Posture tab combines six vulnerability and SLA tiles with a 20-day median time-to-fix gauge (0.1.182+) against a 14-day target.<br><br><a href="kit/examples/security-posture">kit/examples/security-posture</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/marketing-campaigns-overview.png" alt="The marketing campaigns app, Overview tab: six tiles over a spend by channel chart" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/security-posture.png" alt="The security posture app, Posture tab: six tiles over a 20 day median days to fix ring against a 14 day target" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/support-desk-sla.png" alt="The support desk app, SLA tab: a 91 percent SLA ring over a bar chart of SLA met per day against a 95 percent target line" width="480"></td>
+<td valign="top"><strong>Support Desk (<code>=support-desk</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>gauge</code> (0.1.182+), <code>chart</code>, <code>table</code><br><br>SLA tab shows a 91 percent compliance gauge (0.1.182+) above a daily SLA bar chart with a 95 percent target line, alongside a filterable open queue table.<br><br><a href="kit/examples/support-desk">kit/examples/support-desk</a></td>
+</tr>
+<tr>
+<td width="480" valign="top"><img src="docs/images/marketing-campaigns-overview.png" alt="The marketing campaigns app, Overview tab: six tiles over a spend by channel chart" width="480"></td>
+<td valign="top"><strong>Marketing Campaigns (<code>=marketing-campaigns</code>)</strong><br><br><strong>0.1.185+</strong> | <code>tabs</code>, <code>cards</code>, <code>chart</code> (<code>donut</code>, 0.1.182+)<br><br>Six campaign KPI tiles above a channel spend donut chart (0.1.182+) and weekly ROI trend line.<br><br><a href="kit/examples/marketing-campaigns">kit/examples/marketing-campaigns</a></td>
 </tr>
 </table>
 
@@ -130,14 +128,14 @@ or 0.1.185. See which key draws what in
 These are older captures of the first examples, taken before the tabs work.
 
 <table width="100%">
-<tr><th width="50%">Screen</th><th width="50%">Walkthrough</th></tr>
+<tr><th width="480">Preview</th><th>Details</th></tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/acme-dash-overview.png" alt="Bolt launcher with =acme-dash: compliance areas on the left, tiles with numbers, meters and badges on the right" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/acme-dash-drill-and-back.gif" alt="Animation: =acme-dash drills into a control, shows its detail pane, then goes Back" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/acme-dash-drill-and-back.gif" alt="Animation: =acme-dash drills into a control, shows its detail pane, then goes Back" width="480"></td>
+<td valign="top"><strong>Compliance Portal (<code>=acme-dash</code>)</strong><br><br><strong>0.1.181+</strong> | <code>cards</code> (<code>tiles</code>), <code>detail</code>, <code>nav</code><br><br>Drills from overview KPI tiles into individual controls with a detail pane and a one-Enter Back row.<br><br><a href="kit/examples/acme-dash">kit/examples/acme-dash</a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/pulse-feed-story-pane.png" alt="Launcher showing =pulse-feed with a pane for the selected story and Open post and Copy quote buttons" width="440"></td>
-<td width="50%" valign="top"><img src="docs/images/unit-convert-form.png" alt="Launcher showing =unit-convert as a form with Amount, From, To and a Convert button" width="440"></td>
+<td width="480" valign="top"><img src="docs/images/unit-convert-form.png" alt="Launcher showing =unit-convert as a form with Amount, From, To and a Convert button" width="480"></td>
+<td valign="top"><strong>Unit Convert (<code>=unit-convert</code>)</strong><br><br><strong>0.1.181+</strong> | Typed form input, <code>detail</code>, copy action<br><br>Accepts structured Amount, From, and To inputs and computes formatted conversions with copyable result rows.<br><br><a href="kit/examples/unit-convert">kit/examples/unit-convert</a></td>
 </tr>
 </table>
 

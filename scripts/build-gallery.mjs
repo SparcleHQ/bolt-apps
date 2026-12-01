@@ -37,25 +37,37 @@ export const SECTIONS = [
 	},
 ];
 
-function escAttr(s) {
-	return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+function escHtml(s) {
+	return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function renderImages(images) {
-	if (!images || images.length === 0) return [];
-	for (const img of images) {
-		if (img.alt.includes('|')) throw new Error(`build-gallery: alt text for ${img.src} contains "|"`);
-	}
-	if (images.length === 1) {
-		const i = images[0];
-		return [`<img src="images/${i.src}" alt="${escAttr(i.alt)}" width="720">`];
-	}
-	const cellPct = images.length === 2 ? '50%' : '33%';
-	const imgWidth = images.length === 2 ? 440 : 290;
-	const cells = images
-		.map((i) => `<td width="${cellPct}" valign="top"><img src="images/${i.src}" alt="${escAttr(i.alt)}" width="${imgWidth}"></td>`)
-		.join('');
-	return [`<table width="100%"><tr>${cells}</tr></table>`];
+function inlineCodeToHtml(s) {
+	return escHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function renderEntryTable(e) {
+	const imgs = (e.images || [])
+		.map((i) => `<img src="images/${i.src}" alt="${escHtml(i.alt)}" width="480">`)
+		.join('<br><br>');
+	const capHtml = e.caps && e.caps.length
+		? e.caps.map((id) => {
+			const c = capById.get(id);
+			if (!c) throw new Error(`build-gallery: unknown capability id "${id}" in entry ${e.id}`);
+			return `<code>${escHtml(c.id)}</code> (${escHtml(c.since)})`;
+		}).join(', ')
+		: 'none';
+	const details = [
+		inlineCodeToHtml(e.caption),
+		`<strong>Example:</strong> <a href="../kit/examples/${escHtml(e.example)}"><code>${escHtml(e.example)}</code></a>`,
+		`<strong>Capability row:</strong> ${capHtml}`,
+		`<strong>How to get this:</strong> ${inlineCodeToHtml(e.how)}`,
+	].join('<br><br>');
+	return [
+		'<table width="100%">',
+		'<tr><th width="480">Preview</th><th>Details</th></tr>',
+		`<tr><td width="480" valign="top">${imgs}</td><td valign="top">${details}</td></tr>`,
+		'</table>',
+	];
 }
 
 export function render() {
@@ -91,19 +103,7 @@ export function render() {
 		out.push('', `## ${s.heading}`, '', s.intro);
 
 		for (const e of entries) {
-			out.push('', `### ${e.title}`, '', ...renderImages(e.images), '', e.caption, '');
-			out.push(`- Example: [\`${e.example}\`](../kit/examples/${e.example})`);
-			if (e.caps && e.caps.length) {
-				const capList = e.caps.map((id) => {
-					const c = capById.get(id);
-					if (!c) throw new Error(`build-gallery: unknown capability id "${id}" in entry ${e.id}`);
-					return `\`${c.id}\` (${c.since})`;
-				}).join(', ');
-				out.push(`- Capability row: ${capList}`);
-			} else {
-				out.push('- Capability row: none');
-			}
-			out.push(`- How to get this: ${e.how}`);
+			out.push('', `### ${e.title}`, '', ...renderEntryTable(e));
 		}
 	}
 

@@ -34,7 +34,11 @@ def fake_msvcrt(fail_first=0, err=errno.EDEADLK, always=False):
 class WindowsBranch(unittest.TestCase):
     def setUp(self):
         self.eng = load_engine()
-        self.fm = {"store": {"file": os.path.join(tempfile.mkdtemp(), "log.jsonl"), "max_rows": 50}}
+        self.home = tempfile.mkdtemp()
+        self._env = mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+        self.fm = {"store": {"file": os.path.join(self.home, ".bolt-apps", "win-test", "log.jsonl"), "max_rows": 50}}
         self.sleep = mock.patch.object(self.eng.time, "sleep")
         self.sleep.start()
         self.addCleanup(self.sleep.stop)

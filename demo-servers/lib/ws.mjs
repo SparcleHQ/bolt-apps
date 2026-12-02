@@ -9,7 +9,23 @@ const OPCODE_BINARY = 0x2;
 const OPCODE_CLOSE = 0x8;
 const OPCODE_PING = 0x9;
 const OPCODE_PONG = 0xa;
-const MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
+export const MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
+const ALLOWED_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
+
+function isAllowedOrigin(origin) {
+	if (origin === undefined) return true;
+	if (typeof origin !== 'string') return false;
+	const trimmed = origin.trim();
+	if (!ALLOWED_ORIGIN_RE.test(trimmed)) return false;
+	try {
+		const url = new URL(trimmed);
+		return (url.protocol === 'http:' || url.protocol === 'https:')
+			&& !url.username && !url.password
+			&& (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]');
+	} catch {
+		return false;
+	}
+}
 
 /** Compute the RFC 6455 Sec-WebSocket-Accept header value for a client key. */
 export function computeAcceptKey(secWebSocketKey) {
@@ -106,6 +122,7 @@ export class WebSocketConnection extends EventEmitter {
 	#buffer = Buffer.alloc(0);
 	#fragOpcode = null;
 	#fragChunks = [];
+	#fragBytes = 0;
 	#closeSent = false;
 	#closed = false;
 
@@ -116,7 +133,10 @@ export class WebSocketConnection extends EventEmitter {
 
 		socket.on('data', (chunk) => this.#onData(chunk));
 		socket.on('close', () => this.#markClosed());
-		socket.on('end', () => this.#markClosed());
+		socket.on('end', () => {
+			if (!socket.destroyed) socket.end();
+			this.#markClosed();
+		});
 		socket.on('error', (err) => {
 			if (this.listenerCount('error') > 0) this.emit('error', err);
 			this.#markClosed();
@@ -165,6 +185,9 @@ export class WebSocketConnection extends EventEmitter {
 	#markClosed() {
 		if (this.#closed) return;
 		this.#closed = true;
+		this.#fragOpcode = null;
+		this.#fragChunks = [];
+		this.#fragBytes = 0;
 		this.emit('close');
 	}
 
@@ -215,11 +238,19 @@ export class WebSocketConnection extends EventEmitter {
 		}
 
 		if (opcode === OPCODE_TEXT || opcode === OPCODE_BINARY) {
+			if (this.#fragOpcode !== null) {
+				this.#fragOpcode = null;
+				this.#fragChunks = [];
+				this.#fragBytes = 0;
+				this.close(1002, 'Unexpected data frame during fragmented message');
+				return;
+			}
 			if (fin) {
 				this.emit('message', opcode === OPCODE_TEXT ? payload.toString('utf8') : payload, opcode);
 			} else {
 				this.#fragOpcode = opcode;
 				this.#fragChunks = [payload];
+				this.#fragBytes = payload.length;
 			}
 			return;
 		}
@@ -229,12 +260,21 @@ export class WebSocketConnection extends EventEmitter {
 				this.close(1002, 'Unexpected continuation frame');
 				return;
 			}
+			if (this.#fragBytes + payload.length > MAX_PAYLOAD_BYTES) {
+				this.#fragOpcode = null;
+				this.#fragChunks = [];
+				this.#fragBytes = 0;
+				this.close(1009, 'Message too big');
+				return;
+			}
 			this.#fragChunks.push(payload);
+			this.#fragBytes += payload.length;
 			if (fin) {
-				const full = Buffer.concat(this.#fragChunks);
+				const full = Buffer.concat(this.#fragChunks, this.#fragBytes);
 				const op = this.#fragOpcode;
 				this.#fragOpcode = null;
 				this.#fragChunks = [];
+				this.#fragBytes = 0;
 				this.emit('message', op === OPCODE_TEXT ? full.toString('utf8') : full, op);
 			}
 			return;
@@ -249,6 +289,12 @@ export function createWebSocketServer({ onConnection } = {}) {
 	const connections = new Set();
 
 	function handleUpgrade(req, socket, head) {
+		if (!isAllowedOrigin(req.headers.origin)) {
+			socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n', () => {
+				if (!socket.destroyed) socket.destroy();
+			});
+			return null;
+		}
 		const upgrade = String(req.headers.upgrade || '').toLowerCase();
 		const key = req.headers['sec-websocket-key'];
 		if (upgrade !== 'websocket' || typeof key !== 'string' || !key.trim()) {

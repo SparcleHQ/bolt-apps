@@ -274,13 +274,13 @@ def make_tile(spec, item, glob):
 
 # ---------------------------------------------------------------- config
 
-def load_config(path):
+def load_config(path, check_paths=True):
     try:
         with open(path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
     except (OSError, ValueError) as e:
         raise ConfigError("Could not read %s (%s)" % (os.path.basename(path), e.__class__.__name__))
-    problems = validate_config(cfg)
+    problems = validate_config(cfg, check_paths=check_paths)
     if problems:
         raise ConfigError("config.json: " + "; ".join(problems[:3]))
     return cfg
@@ -298,7 +298,7 @@ def icon_problems(o, path, out):
             icon_problems(v, "%s[%d]" % (path, i), out)
 
 
-def validate_config(cfg):
+def validate_config(cfg, check_paths=True):
     p = []
     if not isinstance(cfg, dict):
         return ["must be an object"]
@@ -310,6 +310,8 @@ def validate_config(cfg):
     for k in ("id", "chip", "title"):
         if not isinstance(app.get(k), str) or not app.get(k):
             p.append("app.%s is required" % k)
+    if isinstance(app.get("id"), str) and app.get("id") and not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z", app.get("id")):
+        p.append("app.id must be 1 to 64 letters, digits, _ or -")
     if mode == "form":
         fm = cfg.get("form") or {}
         if not fm.get("inputs") or not isinstance((fm.get("submit") or {}).get("label"), str):
@@ -319,10 +321,20 @@ def validate_config(cfg):
                 p.append("form.%s is required" % k)
         if isinstance(fm.get("store"), dict) and not isinstance(fm["store"].get("file"), str):
             p.append("form.store.file is required")
+        elif check_paths and isinstance(fm.get("store"), dict) and isinstance(fm["store"].get("file"), str) and isinstance(app.get("id"), str) and app.get("id"):
+            try:
+                store_path(fm, app["id"])
+            except ConfigError as e:
+                p.append(str(e))
         for f in fm.get("inputs") or []:
             if f.get("type") not in ("text", "number", "date", "select", "toggle") or not re.match(r"^[a-z][a-z0-9_]{0,31}\Z", str(f.get("name", ""))):
                 p.append("each form input needs a lowercase name and a type of text, number, date, select or toggle")
         return p
+    if check_paths and isinstance(api.get("env_file"), str) and isinstance(app.get("id"), str) and app.get("id"):
+        try:
+            _env_file_path(app, api)
+        except ConfigError as e:
+            p.append(str(e))
     if not isinstance(api.get("base_url"), str) and api and api.get("fixture_default") is not True:
         p.append("api.base_url is required (an app that only shows sample data may leave out api, or set api.fixture_default to true)")
     eps = cfg.get("endpoints")
@@ -455,17 +467,68 @@ def compute_stats(cfg, data):
 
 # ---------------------------------------------------------------- keys and the network
 
+def _safe_app_id(app_id):
+    if not isinstance(app_id, str) or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z", app_id):
+        raise ConfigError("app.id is invalid for file path confinement")
+    return app_id
+
+
+def _confine_path(raw_path, allowed_bases, label, allow_leaf_symlink=False):
+    if not isinstance(raw_path, str) or not raw_path.strip() or "\x00" in raw_path:
+        raise ConfigError("%s must be a non-empty file path" % label)
+    parts = re.split(r"[\\/]+", raw_path.strip())
+    if ".." in parts:
+        raise ConfigError("%s must not contain '..' path segments" % label)
+    expanded = os.path.expanduser(raw_path.strip())
+    abs_path = os.path.abspath(expanded)
+    home_abs = os.path.abspath(os.path.expanduser("~"))
+    norm = os.path.normcase
+    matched_base = None
+    for base in allowed_bases:
+        abs_base = os.path.abspath(base)
+        if norm(abs_path) != norm(abs_base) and norm(abs_path).startswith(norm(abs_base) + os.sep):
+            matched_base = abs_base
+            break
+    if matched_base is None:
+        raise ConfigError("%s must stay inside the app directory" % label)
+    check_root = home_abs if norm(matched_base).startswith(norm(home_abs) + os.sep) else matched_base
+    rel = os.path.relpath(abs_path, check_root)
+    cur = check_root
+    segs = rel.split(os.sep)
+    for idx, seg in enumerate(segs):
+        cur = os.path.join(cur, seg)
+        if os.path.islink(cur):
+            if idx == len(segs) - 1 and allow_leaf_symlink:
+                continue
+            raise ConfigError("%s must not traverse a symlink (%s)" % (label, seg))
+    real_base = os.path.realpath(matched_base)
+    real_parent = os.path.realpath(os.path.dirname(abs_path))
+    if norm(real_parent) != norm(real_base) and not norm(real_parent).startswith(norm(real_base) + os.sep):
+        raise ConfigError("%s resolves outside the app directory" % label)
+    if not allow_leaf_symlink:
+        real_path = os.path.realpath(abs_path)
+        if norm(real_path) == norm(real_base) or not norm(real_path).startswith(norm(real_base) + os.sep):
+            raise ConfigError("%s resolves outside the app directory" % label)
+    return abs_path
+
+
+def _env_file_path(app, api):
+    app_id = _safe_app_id(app.get("id"))
+    base = os.path.join(os.path.expanduser("~"), ".config", app_id)
+    return _confine_path(api["env_file"], [base], "api.env_file", allow_leaf_symlink=True)
+
+
 def find_key(app, api):
     """(key, problem). Lookup order and rules are the kit's (secrets.py): environment, then the system keychain, then
     ~/.config/<app id>/.env (owner-only). The key is never printed, logged, cached or put in a row. problem is the kit's
     reason a key it found was refused, or ""."""
-    env_file = os.path.expanduser(api["env_file"]) if api.get("env_file") else None
+    env_file = _env_file_path(app, api) if api.get("env_file") else None
     s = kit.get_secret(app["id"], api.get("key_env", "API_KEY"), env_file=env_file)
     return (s.value or ""), (s.problem or "")
 
 
 def key_file(app, api):
-    return os.path.expanduser(api["env_file"]) if api.get("env_file") else kit.env_file_path(app["id"])
+    return _env_file_path(app, api) if api.get("env_file") else kit.env_file_path(app["id"])
 
 
 # (words in the kit's reason, row title, fix) for a key the kit found and refused (secrets.py words them)
@@ -1526,12 +1589,26 @@ def form_values(fm, args):
     return vals, bad
 
 
-def store_path(fm):
-    return os.path.expanduser(fm["store"]["file"])
+def store_path(fm, app_id=None):
+    home = os.path.expanduser("~")
+    if app_id is not None:
+        aid = _safe_app_id(app_id)
+        bases = [
+            os.path.join(home, ".bolt-apps", "data", aid),
+            os.path.join(home, ".bolt-apps", aid),
+            os.path.join(home, ".config", aid),
+        ]
+        return _confine_path(fm["store"]["file"], bases, "form.store.file", allow_leaf_symlink=False)
+    bases = [os.path.join(home, ".bolt-apps"), os.path.join(home, ".config")]
+    p = _confine_path(fm["store"]["file"], bases, "form.store.file", allow_leaf_symlink=False)
+    parent = os.path.abspath(os.path.dirname(p))
+    if any(os.path.normcase(parent) == os.path.normcase(os.path.abspath(b)) for b in bases):
+        raise ConfigError("form.store.file must sit inside an app subfolder under ~/.bolt-apps/ or ~/.config/")
+    return p
 
 
-def store_read(fm):
-    p = store_path(fm)
+def store_read(fm, app_id=None):
+    p = store_path(fm, app_id=app_id)
     out = []
     try:
         if os.path.islink(p):
@@ -1570,10 +1647,12 @@ def _win_lock(fd):
             time.sleep(0.05 * (attempt + 1))
 
 
-def store_append(fm, rec):
+def store_append(fm, rec, app_id=None):
     """Append one record to the local log (folder 0700, file 0600, never through a link); keep the newest max_rows."""
-    p = store_path(fm)
+    p = store_path(fm, app_id=app_id)
     d = os.path.dirname(p)
+    if os.path.islink(p) or os.path.islink(d) or os.path.islink(p + ".lock"):
+        raise ConfigError("%s is a link, so nothing was saved" % os.path.basename(p))
     os.makedirs(d, 0o700, exist_ok=True)
     if os.path.islink(p) or os.path.islink(d):
         raise ConfigError("%s is a link, so nothing was saved" % os.path.basename(p))
@@ -1591,7 +1670,7 @@ def store_append(fm, rec):
                 fcntl.flock(lock, fcntl.LOCK_EX)   # two submits at once must not lose a row
             except ImportError:
                 win_locked = _win_lock(lock)
-            rows = store_read(fm) + [rec]
+            rows = store_read(fm, app_id=app_id) + [rec]
             rows = rows[-int(fm["store"].get("max_rows", 200)):]
             tmp = "%s.tmp%d.%d" % (p, os.getpid(), threading.get_ident())
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
@@ -1623,8 +1702,9 @@ def run_form(cfg, args, fx, fixtures):
     if bad:
         kit.emit([kit.error_row("; ".join(bad[:3]), title="Not saved")])
     rec = dict((k, render(t, vals, {}, blank="")) for k, t in fm["record"].items())   # an empty input is saved as "", never as the word unknown
-    store_append(fm, rec)
-    saved = list(reversed(store_read(fm)))
+    app_id = cfg["app"]["id"]
+    store_append(fm, rec, app_id=app_id)
+    saved = list(reversed(store_read(fm, app_id=app_id)))
     seeds = list(fixtures.get("seed") or []) if fx else []
     items = saved + seeds
     view = {"id": "form", "pane_id": None, "icon": fm.get("icon", "list"), "item": fm["item"]}
@@ -1634,8 +1714,9 @@ def run_form(cfg, args, fx, fixtures):
 
 def run(argv):
     cfg_path, args = split_args(argv)
-    cfg = load_config(cfg_path)
-    if "--emit-yaml" in argv:
+    emit_only = "--emit-yaml" in argv
+    cfg = load_config(cfg_path, check_paths=not emit_only)
+    if emit_only:
         sys.stdout.write(emit_yaml(cfg))
         sys.exit(0)
     fx = fixture_mode(cfg)

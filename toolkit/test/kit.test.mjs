@@ -380,3 +380,97 @@ test('check takes the script app path when check.json is present but cannot be r
 	assert.equal(locked.status, 2, locked.stdout + locked.stderr);
 	assert.match(locked.stderr, /check\.json could not be read \(EACCES\)/);
 });
+
+test('security: check.mjs rejects kase.golden traversal, symlinks, and non-.json paths on read and --update-golden', async (t) => {
+	const out = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-golden-out-'));
+	t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+	const target = path.join(out, 'secret.json');
+	fs.writeFileSync(target, '[{"title":"outside"}]\n');
+
+	const runWithGolden = async (golden, setup, updateGolden = false) => {
+		const d = tmpCopy();
+		t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+		const cfg = JSON.parse(fs.readFileSync(path.join(d, 'check.json'), 'utf8'));
+		cfg.cases = [{ ...cfg.cases.find((c) => c.os === 'macos' && !c.hang && c.name.includes('disk')), golden }];
+		fs.writeFileSync(path.join(d, 'check.json'), JSON.stringify(cfg, null, 2));
+		if (setup) setup(d);
+		return checkApp(d, { os: 'macos', updateGolden });
+	};
+
+	const relTraverse = path.relative(os.tmpdir(), target);
+	for (const bad of [`../../${path.basename(out)}/secret.json`, target, '../evil.json']) {
+		const r1 = await runWithGolden(bad, null, false);
+		assert.ok(codes(r1.cases[0].findings).includes('path_outside_app'), bad);
+		const r2 = await runWithGolden(bad, null, true);
+		assert.ok(codes(r2.cases[0].findings).includes('path_outside_app'), `updateGolden ${bad}`);
+	}
+	assert.equal(fs.readFileSync(target, 'utf8'), '[{"title":"outside"}]\n');
+
+	for (const nonJson of ['golden/evil.txt', 'golden/.json', 'scripts/evil.py']) {
+		const r1 = await runWithGolden(nonJson, null, false);
+		assert.ok(codes(r1.cases[0].findings).includes('golden_invalid'), nonJson);
+		const r2 = await runWithGolden(nonJson, null, true);
+		assert.ok(codes(r2.cases[0].findings).includes('golden_invalid'), `updateGolden ${nonJson}`);
+	}
+
+	if (process.platform !== 'win32') {
+		const rSym = await runWithGolden('golden/link.json', (d) => {
+			fs.symlinkSync(target, path.join(d, 'golden', 'link.json'));
+		}, true);
+		assert.ok(codes(rSym.cases[0].findings).includes('path_outside_app'));
+		assert.equal(fs.readFileSync(target, 'utf8'), '[{"title":"outside"}]\n');
+		assert.ok(relTraverse.length > 0);
+	}
+});
+
+test('security: check.mjs allowlists cfg.interpreter and strips dangerous kase.env variables', async (t) => {
+	for (const badInterp of ['/bin/sh', '/usr/bin/env', 'bash', 'ruby', '../evil']) {
+		const d = tmpCopy();
+		t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+		const cfg = JSON.parse(fs.readFileSync(path.join(d, 'check.json'), 'utf8'));
+		cfg.interpreter = badInterp;
+		fs.writeFileSync(path.join(d, 'check.json'), JSON.stringify(cfg, null, 2));
+		const r = await checkApp(d, { os: 'macos', only: 'macos disk' });
+		assert.ok(codes(r.findings).includes('interpreter_not_allowed'), badInterp);
+	}
+
+	const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-env-'));
+	t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+	fs.mkdirSync(path.join(d, 'scripts'));
+	fs.writeFileSync(path.join(d, 'scripts', 'probe.py'), [
+		'import json, os',
+		'keys = sorted(k for k in os.environ if k.startswith(("PYTHON", "LD_", "DYLD_", "NODE_", "RUBY", "PERL", "GIT_SSH", "SSH_", "BOLT_APP_", "MY_")) or k in ("BASH_ENV", "ENV", "IFS", "_JAVA_OPTIONS"))',
+		'print(json.dumps([{"title": "env", "subtitle": ",".join(keys)}]))',
+	].join('\n'));
+	fs.writeFileSync(path.join(d, 'check.json'), JSON.stringify({
+		interpreter: 'python3',
+		script: 'scripts/probe.py',
+		cases: [{
+			name: 'env filter',
+			os: 'macos',
+			env: {
+				PYTHONPATH: '/tmp/evil',
+				PYTHONSTARTUP: '/tmp/evil.py',
+				LD_PRELOAD: '/tmp/evil.so',
+				DYLD_INSERT_LIBRARIES: '/tmp/evil.dylib',
+				NODE_OPTIONS: '--require=/tmp/evil.js',
+				RUBYOPT: '-r/tmp/evil',
+				PERL5OPT: '-Mevil',
+				BASH_ENV: '/tmp/evil.sh',
+				ENV: '/tmp/evil.sh',
+				IFS: ':',
+				GIT_SSH_COMMAND: 'evil',
+				SSH_ASKPASS: 'evil',
+				_JAVA_OPTIONS: '-Xevil',
+				MY_SAFE_VAR: 'ok',
+				BOLT_APP_CUSTOM: 'ok',
+			},
+			expect: {
+				text_present: ['MY_SAFE_VAR', 'BOLT_APP_CUSTOM'],
+				text_absent: ['PYTHONPATH', 'PYTHONSTARTUP', 'LD_PRELOAD', 'DYLD_INSERT_LIBRARIES', 'NODE_OPTIONS', 'RUBYOPT', 'PERL5OPT', 'BASH_ENV', 'IFS', 'GIT_SSH_COMMAND', 'SSH_ASKPASS', '_JAVA_OPTIONS'],
+			},
+		}],
+	}));
+	const r = await checkApp(d);
+	assert.equal(r.cases[0].ok, true, JSON.stringify(r.cases[0].findings));
+});

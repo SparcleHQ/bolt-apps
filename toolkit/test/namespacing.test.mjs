@@ -464,7 +464,7 @@ test('on_missing_key: a loose key file keeps its setup row, an unknown value is 
 	const run = (args, env = {}) => spawnPython(['-X', 'utf8', '-I', path.join(app, 'scripts', 'omkapp__engine.py'), ...args], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, ...env } });
 	let rows;
 	if (process.platform !== 'win32') {
-		const envf = path.join(home, 'loose.env'); fs.writeFileSync(envf, `${cfg.api.key_env}=abc\n`, { mode: 0o644 }); fs.chmodSync(envf, 0o644);
+		const envf = path.join(home, '.config', 'omkapp', 'loose.env'); fs.mkdirSync(path.dirname(envf), { recursive: true }); fs.writeFileSync(envf, `${cfg.api.key_env}=abc\n`, { mode: 0o644 }); fs.chmodSync(envf, 0o644);
 		cfg.api.env_file = envf; fs.writeFileSync(cfgp, JSON.stringify(cfg, null, 2) + '\n');
 		rows = JSON.parse(run(['overview']).stdout);
 		assert.match(rows[0].title, /Tighten the permissions/); assert.ok(!rows.some((r) => /SAMPLE DATA/.test(r.title)));

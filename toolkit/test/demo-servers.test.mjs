@@ -391,3 +391,143 @@ test('startAll starts and closes all three demo servers cleanly', async () => {
 		await all.close();
 	}
 });
+
+function rawUpgradeAttempt(wsUrl, extraHeaders = []) {
+	const u = new URL(wsUrl);
+	const key = crypto.randomBytes(16).toString('base64');
+	return new Promise((resolve, reject) => {
+		const socket = net.createConnection({ host: u.hostname, port: Number(u.port) });
+		let buf = '';
+		let settled = false;
+		const finish = (val) => {
+			if (settled) return;
+			settled = true;
+			socket.destroy();
+			resolve(val);
+		};
+		socket.on('error', (err) => { if (!settled) reject(err); });
+		socket.on('connect', () => {
+			socket.write([
+				`GET ${u.pathname}${u.search} HTTP/1.1`,
+				`Host: ${u.host}`,
+				'Upgrade: websocket',
+				'Connection: Upgrade',
+				`Sec-WebSocket-Key: ${key}`,
+				'Sec-WebSocket-Version: 13',
+				...extraHeaders,
+				'',
+				'',
+			].join('\r\n'));
+		});
+		socket.on('data', (chunk) => {
+			buf += chunk.toString('utf8');
+			if (buf.includes('\r\n\r\n')) {
+				finish(buf.split('\r\n')[0]);
+			}
+		});
+		socket.on('close', () => finish(buf.split('\r\n')[0] || ''));
+	});
+}
+
+function encodeClientFrameWithFin(fin, opcode, payload) {
+	const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload), 'utf8');
+	const len = data.length;
+	const mask = crypto.randomBytes(4);
+	let header;
+	const b0 = (fin ? 0x80 : 0x00) | (opcode & 0x0f);
+	if (len < 126) {
+		header = Buffer.allocUnsafe(2);
+		header[0] = b0;
+		header[1] = 0x80 | len;
+	} else if (len < 65536) {
+		header = Buffer.allocUnsafe(4);
+		header[0] = b0;
+		header[1] = 0x80 | 126;
+		header.writeUInt16BE(len, 2);
+	} else {
+		header = Buffer.allocUnsafe(10);
+		header[0] = b0;
+		header[1] = 0x80 | 127;
+		header.writeBigUInt64BE(BigInt(len), 2);
+	}
+	const masked = Buffer.allocUnsafe(len);
+	for (let i = 0; i < len; i++) masked[i] = data[i] ^ mask[i & 3];
+	return Buffer.concat([header, mask, masked]);
+}
+
+test('ws upgrade allows absent or loopback Origin and rejects non-loopback Origins with 403', async () => {
+	const pulse = await startLivePulseWs({ port: 0, intervalMs: 500 });
+	try {
+		for (const okOrigin of [null, 'http://localhost', 'http://localhost:3000', 'https://127.0.0.1:8443', 'http://[::1]:5173']) {
+			const hdrs = okOrigin === null ? [] : [`Origin: ${okOrigin}`];
+			const status = await rawUpgradeAttempt(pulse.wsUrl, hdrs);
+			assert.match(status, /^HTTP\/1\.1 101 /, `expected 101 for ${okOrigin}`);
+		}
+		for (const badOrigin of ['https://evil.example', 'http://localhost.evil.example', 'http://127.0.0.1.evil.example', 'null', 'file://', 'ws://localhost:8080', '']) {
+			const status = await rawUpgradeAttempt(pulse.wsUrl, [`Origin: ${badOrigin}`]);
+			assert.match(status, /^HTTP\/1\.1 403 /, `expected 403 for ${JSON.stringify(badOrigin)}`);
+		}
+	} finally {
+		await pulse.close();
+	}
+});
+
+test('ws enforces cumulative MAX_PAYLOAD_BYTES across continuation frames and closes with 1009', async () => {
+	const { createWebSocketServer, MAX_PAYLOAD_BYTES } = await import('../../demo-servers/lib/ws.mjs');
+	const messages = [];
+	const server = http.createServer();
+	const wss = createWebSocketServer({
+		onConnection(ws) {
+			ws.on('message', (m) => messages.push(m));
+		},
+	});
+	server.on('upgrade', (req, socket, head) => wss.handleUpgrade(req, socket, head));
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const { port } = server.address();
+	const key = crypto.randomBytes(16).toString('base64');
+	const socket = net.createConnection({ host: '127.0.0.1', port });
+
+	try {
+		const closeFrame = await new Promise((resolve, reject) => {
+			let raw = Buffer.alloc(0);
+			let upgraded = false;
+			socket.on('error', reject);
+			socket.on('connect', () => {
+				socket.write([
+					'GET /ws HTTP/1.1',
+					`Host: 127.0.0.1:${port}`,
+					'Upgrade: websocket',
+					'Connection: Upgrade',
+					`Sec-WebSocket-Key: ${key}`,
+					'Sec-WebSocket-Version: 13',
+					'',
+					'',
+				].join('\r\n'));
+			});
+			socket.on('data', (chunk) => {
+				raw = Buffer.concat([raw, chunk]);
+				if (!upgraded) {
+					const sep = raw.indexOf('\r\n\r\n');
+					if (sep === -1) return;
+					raw = raw.subarray(sep + 4);
+					upgraded = true;
+					const halfPlus = Math.floor(MAX_PAYLOAD_BYTES / 2) + 1024;
+					socket.write(encodeClientFrameWithFin(false, 0x1, Buffer.alloc(halfPlus, 0x61)));
+					socket.write(encodeClientFrameWithFin(true, 0x0, Buffer.alloc(halfPlus, 0x62)));
+				}
+				const f = tryReadServerFrame(raw);
+				if (f) {
+					raw = raw.subarray(f.bytesConsumed);
+					if (f.opcode === 0x8) resolve(f);
+				}
+			});
+		});
+		assert.equal(closeFrame.opcode, 0x8);
+		assert.equal(closeFrame.payload.readUInt16BE(0), 1009);
+		assert.equal(messages.length, 0);
+	} finally {
+		socket.destroy();
+		wss.closeAll();
+		await new Promise((resolve) => server.close(resolve));
+	}
+});

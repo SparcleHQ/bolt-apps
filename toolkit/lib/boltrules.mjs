@@ -390,7 +390,15 @@ export function actionProblems(root) {
 		const icon = g('icon'); if (icon !== undefined && !A.icons.includes(icon)) out.push({ code: 'action_icon', message: `${w}.icon "${icon}" is not one of the ${A.icons.length} names the launcher allows for footer buttons: ${A.icons.join(', ')}` });
 		if (label !== undefined && A.reserved_label_words.includes(label.trim().toLowerCase())) out.push({ code: 'action_label_reserved', level: 'warning', message: `${w}.label "${label}" is a word the launcher reserves for its own prompts; it shows "App: ${label}" instead. Use a more specific label` });
 		const u = g('url_template');
-		if (u !== undefined && kind === 'url' && /^https?:\/\//i.test(u)) { const hp = hostProblem(u); if (hp) out.push({ code: hp.code, level: hp.level, message: `${w}.url_template ${hp.message}` }); }
+		if (u !== undefined && u !== '' && kind === 'url') {
+			const trimmed = u.trim();
+			if (/^https?:\/\//i.test(trimmed)) {
+				const hp = hostProblem(trimmed);
+				if (hp) out.push({ code: hp.code, level: hp.level, message: `${w}.url_template ${hp.message}` });
+			} else if (!/^\{\{[^}]+\}\}$/.test(trimmed)) {
+				out.push({ code: 'action_url', message: `${w}.url_template must start with https:// (non-HTTP(S) schemes are not allowed)` });
+			}
+		}
 	});
 	if (primary > 1) out.push({ code: 'action_primary', message: 'at most one action may be primary' });
 	return out;

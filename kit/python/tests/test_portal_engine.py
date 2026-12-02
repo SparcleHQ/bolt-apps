@@ -78,7 +78,7 @@ class EngineLive(unittest.TestCase):
         cfg["api"]["base_url"] = "http://127.0.0.1:%d" % self.srv.server_port
         cfg["api"]["fixture_default"] = False
         cfg["api"]["on_missing_key"] = "setup"   # these tests are about the real-app path: a missing key is one setup row
-        cfg["api"]["env_file"] = os.path.join(self.home, "key.env")
+        cfg["api"]["env_file"] = os.path.join(self.home, ".config", "portal-template", "key.env")
         self.cfg_path = os.path.join(self.home, "config.json")
         with open(self.cfg_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
@@ -104,7 +104,8 @@ class EngineLive(unittest.TestCase):
         return json.dumps(rows)
 
     def write_env(self, mode=0o600):
-        p = os.path.join(self.home, "key.env")
+        p = os.path.join(self.home, ".config", "portal-template", "key.env")
+        os.makedirs(os.path.dirname(p), 0o700, exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             f.write("EXAMPLE_API_KEY=sekret-value-123\n")
         os.chmod(p, mode)

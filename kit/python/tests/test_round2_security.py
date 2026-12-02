@@ -216,5 +216,120 @@ class Fuzz(unittest.TestCase):
         self.assertEqual(bad[:3], [])
 
 
+class PathConfinement(unittest.TestCase):
+    """H-APP-1b: api.env_file and form.store.file stay confined to the app's own directories."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "bolt_app_engine_sec",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bolt_app_engine.py"),
+        )
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        cls.eng = m
+
+    def setUp(self):
+        import shutil
+        self.home = tempfile.mkdtemp()
+        self.outside = tempfile.mkdtemp()
+        self.addCleanup(lambda: shutil.rmtree(self.home, ignore_errors=True))
+        self.addCleanup(lambda: shutil.rmtree(self.outside, ignore_errors=True))
+        self.env_patch = unittest.mock.patch.dict(os.environ, {"HOME": self.home, "USERPROFILE": self.home})
+        self.env_patch.start()
+        self.addCleanup(self.env_patch.stop)
+
+    def test_api_env_file_confined_to_app_config_dir(self):
+        app = {"id": "my-app"}
+        ok_path = self.eng.key_file(app, {"env_file": "~/.config/my-app/.env"})
+        self.assertEqual(ok_path, os.path.abspath(os.path.join(self.home, ".config", "my-app", ".env")))
+        ok_sub = self.eng.key_file(app, {"env_file": "~/.config/my-app/sub/prod.env"})
+        self.assertEqual(ok_sub, os.path.abspath(os.path.join(self.home, ".config", "my-app", "sub", "prod.env")))
+
+        secret_outside = os.path.join(self.outside, "secret.env")
+        with open(secret_outside, "w") as f:
+            f.write("API_KEY=stolen-secret\n")
+        os.chmod(secret_outside, 0o600)
+
+        for bad in (
+            secret_outside,
+            os.path.join(self.home, "top.env"),
+            "~/.config/other-app/.env",
+            "~/.config/my-app/../../etc/passwd",
+            "~/.config/my-app/../other-app/.env",
+            "~/.config/my-app",
+        ):
+            with self.assertRaises(self.eng.ConfigError, msg=bad):
+                self.eng.find_key(app, {"env_file": bad, "key_env": "API_KEY"})
+
+        # Directory symlink escaping ~/.config/my-app/ must be rejected
+        app_cfg_dir = os.path.join(self.home, ".config", "my-app")
+        os.makedirs(app_cfg_dir, 0o700, exist_ok=True)
+        os.symlink(self.outside, os.path.join(app_cfg_dir, "escape"))
+        with self.assertRaises(self.eng.ConfigError):
+            self.eng.find_key(app, {"env_file": "~/.config/my-app/escape/secret.env", "key_env": "API_KEY"})
+
+    def test_form_store_file_confined_to_app_dirs_and_rejects_symlinks(self):
+        for good in (
+            "~/.bolt-apps/my-form/entries.jsonl",
+            "~/.bolt-apps/data/my-form/entries.jsonl",
+            "~/.config/my-form/entries.jsonl",
+        ):
+            p = self.eng.store_path({"store": {"file": good}}, app_id="my-form")
+            self.assertTrue(p.endswith(os.path.join("my-form", "entries.jsonl")), p)
+
+        outside_target = os.path.join(self.outside, "pwned.jsonl")
+        with open(outside_target, "w") as f:
+            f.write("original\n")
+
+        for bad in (
+            outside_target,
+            os.path.join(self.home, ".bolt-apps", "key.pem"),
+            "~/.bolt-apps/other-form/entries.jsonl",
+            "~/.bolt-apps/my-form/../../outside.jsonl",
+            "~/.config/other-form/entries.jsonl",
+        ):
+            with self.assertRaises(self.eng.ConfigError, msg=bad):
+                self.eng.store_append({"store": {"file": bad, "max_rows": 10}}, {"k": "v"}, app_id="my-form")
+
+        # Leaf symlink and directory symlink must be rejected before chmod/os.replace
+        app_dir = os.path.join(self.home, ".bolt-apps", "my-form")
+        os.makedirs(app_dir, 0o700, exist_ok=True)
+        os.symlink(outside_target, os.path.join(app_dir, "leaf-link.jsonl"))
+        with self.assertRaises(self.eng.ConfigError):
+            self.eng.store_append({"store": {"file": "~/.bolt-apps/my-form/leaf-link.jsonl", "max_rows": 10}}, {"k": "v"}, app_id="my-form")
+
+        os.symlink(self.outside, os.path.join(app_dir, "dir-link"))
+        with self.assertRaises(self.eng.ConfigError):
+            self.eng.store_append({"store": {"file": "~/.bolt-apps/my-form/dir-link/pwned.jsonl", "max_rows": 10}}, {"k": "v"}, app_id="my-form")
+
+        with open(outside_target) as f:
+            self.assertEqual(f.read(), "original\n")
+
+    def test_validate_config_rejects_escaping_paths(self):
+        cfg_env = {
+            "app": {"id": "my-app", "chip": "my-app", "title": "My App"},
+            "api": {"base_url": "https://api.example.com", "env_file": "/etc/passwd"},
+            "endpoints": {"x": {"path": "/x"}},
+            "views": [{"id": "v", "endpoint": "x", "item": {}}],
+        }
+        self.assertTrue(any("api.env_file" in e for e in self.eng.validate_config(cfg_env)))
+
+        cfg_form = {
+            "mode": "form",
+            "app": {"id": "my-form", "chip": "my-form", "title": "My Form"},
+            "form": {
+                "inputs": [{"name": "note", "type": "text", "label": "Note"}],
+                "submit": {"label": "Save"},
+                "store": {"file": "/tmp/outside.jsonl"},
+                "record": {"note": "{note}"},
+                "item": {"title": "{note}"},
+                "widget": {"kind": "table", "mode": "list_data", "bind": {"columns": [{"field": "note", "label": "Note"}]}},
+            },
+        }
+        self.assertTrue(any("form.store.file" in e for e in self.eng.validate_config(cfg_form)))
+
+
 if __name__ == "__main__":
     unittest.main()

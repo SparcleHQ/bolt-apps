@@ -122,14 +122,17 @@ class ConfigSwitch(unittest.TestCase):
 class Log(unittest.TestCase):
     def test_existing_loose_directory_is_tightened_and_appends_do_not_lose_rows(self):
         eng = load_engine()
-        d = tempfile.mkdtemp()
+        home = tempfile.mkdtemp()
+        d = os.path.join(home, ".bolt-apps", "review-log")
+        os.makedirs(d, 0o755)
         os.chmod(d, 0o755)
         fm = {"store": {"file": os.path.join(d, "log.jsonl"), "max_rows": 500}}
-        ts = [threading.Thread(target=eng.store_append, args=(fm, {"i": i})) for i in range(20)]
-        [t.start() for t in ts]
-        [t.join() for t in ts]
-        self.assertEqual(oct(os.stat(d).st_mode & 0o777), "0o700")
-        self.assertEqual(len(eng.store_read(fm)), 20)
+        with unittest.mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+            ts = [threading.Thread(target=eng.store_append, args=(fm, {"i": i})) for i in range(20)]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+            self.assertEqual(oct(os.stat(d).st_mode & 0o777), "0o700")
+            self.assertEqual(len(eng.store_read(fm)), 20)
 
 
 class Filters(unittest.TestCase):

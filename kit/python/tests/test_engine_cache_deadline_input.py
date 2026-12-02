@@ -355,12 +355,12 @@ class KeyAdviceWords(unittest.TestCase):
         cls.m = load_engine()   # any copy: they are the same file
 
     def advice(self, problem):
-        return self.m.key_advice({"id": "demo-app"}, {"key_env": "DEMO_KEY", "env_file": "/nowhere/demo.env.test"}, problem)
+        return self.m.key_advice({"id": "demo-app"}, {"key_env": "DEMO_KEY", "env_file": "~/.config/demo-app/demo.env.test"}, problem)
 
     def test_every_kit_reason_has_its_fix(self):
-        self.assertEqual(self.advice("/nowhere/demo.env.test is not owned by you")[0], "The key file belongs to another user")
-        self.assertEqual(self.advice("/nowhere/demo.env.test is a link, which is not followed")[0], "The key file is a link")
-        self.assertEqual(self.advice("/nowhere/demo.env.test can be read by other users")[0], "Tighten the permissions on the key file")
+        self.assertEqual(self.advice("~/.config/demo-app/demo.env.test is not owned by you")[0], "The key file belongs to another user")
+        self.assertEqual(self.advice("~/.config/demo-app/demo.env.test is a link, which is not followed")[0], "The key file is a link")
+        self.assertEqual(self.advice("~/.config/demo-app/demo.env.test can be read by other users")[0], "Tighten the permissions on the key file")
         self.assertEqual(self.advice("the key DEMO_KEY is shorter than 3 characters, so it cannot be hidden from API answers; use a real key")[0],
                          "The DEMO_KEY key is too short")
 
@@ -378,7 +378,7 @@ class KeyAdviceWords(unittest.TestCase):
             with patch.object(self.m.os, "name", "posix"), patch.object(self.m.os, "path", posixpath), patch.object(self.m.os, "sep", "/"), \
                     patch.object(self.m.os, "lstat", side_effect=PermissionError()):
                 self.assertEqual(self.advice(""), ("The key file cannot be read",
-                                                  "/nowhere/demo.env.test is there but you cannot read it: run chmod 600 on it, then press Enter"))
+                                                  "~/.config/demo-app/demo.env.test is there but you cannot read it: run chmod 600 on it, then press Enter"))
 
     def test_the_kit_reasons_are_the_ones_matched(self):
         """If the kit rewords a reason, this fails before a person sees the general row."""

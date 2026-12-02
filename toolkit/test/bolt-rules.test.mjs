@@ -160,3 +160,12 @@ test('IPv6 literals that carry a private IPv4 address or are site-local are refu
 	for (const u of ['https://[fec0::1]/x', 'https://[::ffff:0:7f00:1]/x', 'https://[::7f00:1]/x', 'https://[::ffff:7f00:1]/x', 'https://[::ffff:c0a8:101]/x']) assert.equal(hostProblem(u)?.code, 'action_url_internal', u);
 	for (const u of ['https://[::808:808]/x', 'https://[::ffff:808:808]/x', 'https://[2001:4860:4860::8888]/x']) assert.equal(hostProblem(u), null, u);
 });
+
+test('actions: non-HTTP(S) url_template schemes are explicitly rejected', () => {
+	const a = (u) => codes(actionProblems(root(app(`actions:\n  - { id: u, kind: url, label: Open, url_template: ${JSON.stringify(u)} }\n`))));
+	for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)', '  javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,<script>alert(1)</script>', 'smb://evil.example/share', 'vbscript:msgbox(1)', 'ftp://example.com/a', '//evil.example/a', 'http://example.com/a']) {
+		assert.deepEqual(a(bad), ['action_url'], bad);
+	}
+	assert.deepEqual(a('https://example.com/a'), []);
+	assert.deepEqual(a('{{row.open_url}}'), []);
+});

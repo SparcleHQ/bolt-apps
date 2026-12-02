@@ -575,6 +575,33 @@ function readCheckConfig(appDir) {
 	return { cfg };
 }
 
+const ALLOWED_INTERPRETERS = new Set(['python3', 'python', 'node', 'sh', 'powershell', 'pwsh']);
+const DANGEROUS_CASE_ENV_EXACT = new Set([
+	'PATH', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH',
+	'BASH_ENV', 'ENV', 'IFS', 'CDPATH', 'SHELL', 'SHELLOPTS', 'BASHOPTS', 'ZDOTDIR', 'FPATH',
+	'COMSPEC', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'TMPDIR', 'TEMP', 'TMP', 'USER', 'LOGNAME',
+	'GCONV_PATH', 'HOSTALIASES', 'LOCPATH', 'NLSPATH', 'LOCALDOMAIN', 'RES_OPTIONS',
+	'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE',
+	'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
+]);
+const DANGEROUS_CASE_ENV_PREFIXES = [
+	'PYTHON', 'LD_', 'DYLD_', 'NODE_', 'RUBY', 'PERL', 'GIT_', 'SSH_',
+	'BASH_', 'JAVA_', '_JAVA_', 'MALLOC_', 'GLIBC_', 'XDG_', 'PS1', 'PS2', 'PS4', 'PROMPT_',
+];
+function isAllowedCaseEnv(name) {
+	if (!/^[A-Z][A-Z0-9_]*$/.test(name)) return false;
+	if (DANGEROUS_CASE_ENV_EXACT.has(name)) return false;
+	return !DANGEROUS_CASE_ENV_PREFIXES.some((p) => name.startsWith(p));
+}
+function resolveGolden(appDir, rel) {
+	if (typeof rel !== 'string' || path.extname(rel) !== '.json') {
+		const err = new Error(`"${rel}" in check.json must be a .json path inside the app folder`);
+		err.code = 'golden_invalid';
+		throw err;
+	}
+	return inside(appDir, rel);
+}
+
 // opts.shared: run every case as Bolt 182+ would, with BOLT_APP_SHARED_DIR naming a fresh export of THIS repo's kit. The rows must still match the
 // golden files and the expectations, so a shared kit and an app's own copy are proven to give the same answer.
 export async function checkApp(appDir, opts = {}) {
@@ -605,10 +632,15 @@ async function checkAppRun(appDir, cfg, report, opts) {
 	// lookup.rows (a chained lookup) are drawn like overview rows: a row's own `copy` is not read, so Copy puts the row text on the clipboard. Only an `item` (single endpoint) honours `copy`.
 	try { const sd = path.join(appDir, 'scripts'), cf = fs.readdirSync(sd).find((f) => f.endsWith('__config.json')); const ec = cf ? JSON.parse(fs.readFileSync(path.join(sd, cf), 'utf8')) : null; const ig = ec && ec.mode === 'lookup' && ec.lookup && Array.isArray(ec.lookup.rows) ? ec.lookup.rows.map((r, i) => (r && typeof r === 'object' && 'copy' in r ? `lookup.rows[${i}]` : null)).filter(Boolean) : []; if (ig.length) top('warning', 'config_copy_ignored', `${ig.join(', ')} in scripts/${cf} declare "copy", which lookup rows ignore: Copy puts the row's own text on the clipboard. Remove it, or use a lookup with a single endpoint and an "item", where "copy" works (ENGINE.md, "Buttons in lookup mode")`, `scripts/${cf}`); } catch { /* no engine config: nothing to say */ }
 	try { const ud = path.join(appDir, 'utilities'); for (const y of fs.existsSync(ud) ? fs.readdirSync(ud).filter((f) => /\.ya?ml$/.test(f)) : []) { const txt = fs.readFileSync(path.join(ud, y), 'utf8'); try { parseYaml(txt); } catch (e) { top('error', 'app_file_not_yaml', `utilities/${y} cannot be read as YAML (${String(e.message).slice(0, 100)}). ${notYamlHint(txt, thinAppDir(appDir)) || 'Write plain YAML (AGENTS.md section 2), or regenerate it: python3 scripts/<id>__engine.py --emit-yaml > utilities/<id>.yaml'}`, `utilities/${y}`); } } } catch { /* no utilities folder: other checks say so */ }
-	const pyc = /^python3?$/.test(cfg.interpreter || '') ? pythonCmd({ skip: [appDir] }) : null;
+	if (!cfg.interpreter) { top('error', 'interpreter_missing', 'interpreter was not found on this machine', 'check.json'); return report; }
+	if (typeof cfg.interpreter !== 'string' || !ALLOWED_INTERPRETERS.has(cfg.interpreter)) {
+		top('error', 'interpreter_not_allowed', `check.json: interpreter ${JSON.stringify(cfg.interpreter)} is not allowed (allowed: ${[...ALLOWED_INTERPRETERS].join(', ')})`, 'check.json');
+		return report;
+	}
+	const pyc = /^python3?$/.test(cfg.interpreter) ? pythonCmd({ skip: [appDir] }) : null;
 	// pyc.cmd is an absolute path: the case runs with a stubbed PATH, and the child must never search its own cwd (the app folder) for python
-	const py = pyc ? [pyc.cmd, ...pyc.args] : (cfg.interpreter ? whichSync(cfg.interpreter) : null);
-	if (!py) { top('error', 'interpreter_missing', `${cfg.interpreter || 'interpreter'} was not found on this machine`, 'check.json'); return report; }
+	const py = pyc ? [pyc.cmd, ...pyc.args] : whichSync(cfg.interpreter);
+	if (!py) { top('error', 'interpreter_missing', `${cfg.interpreter} was not found on this machine`, 'check.json'); return report; }
 	let script; try { script = inside(appDir, cfg.script); } catch (e) { top('error', 'path_outside_app', e.message, 'check.json'); return report; }
 	if (!fs.existsSync(script)) { top('error', 'script_missing', `${cfg.script} does not exist`, 'check.json'); return report; }
 	let cases = cfg.cases || [];
@@ -633,8 +665,8 @@ async function checkAppRun(appDir, cfg, report, opts) {
 			makeStubs(stubDir, appDir, osName, kase, files, py);
 			// Sample mode: a case (or check.json as a whole) sets "fixture": true, so the script runs on its recorded answers while the shipped app stays live.
 			const sample = kase.fixture ?? cfg.fixture;
-			const blocked = new Set(['PATH', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH']);
-			const fromCase = Object.fromEntries(Object.entries(kase.env || {}).filter(([k]) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !blocked.has(k)).map(([k, v]) => [k, String(v)]));
+			const rawEnv = kase.env && typeof kase.env === 'object' && !Array.isArray(kase.env) ? kase.env : {};
+			const fromCase = Object.fromEntries(Object.entries(rawEnv).filter(([k]) => isAllowedCaseEnv(k)).map(([k, v]) => [k, String(v)]));
 			const winRoot = process.platform === 'win32' ? (process.env.SYSTEMROOT || 'C:\\Windows') : '';
 			const homeDrive = process.platform === 'win32' && /^[A-Za-z]:/.test(home) ? home.slice(0, 2) : 'C:';
 			const winEnv = process.platform === 'win32' ? { USERPROFILE: home, HOMEDRIVE: homeDrive, HOMEPATH: home.slice(homeDrive.length), SYSTEMDRIVE: homeDrive, LOGONSERVER: '\\\\BOLT', USERNAME: 'bolt', USERDOMAIN: 'BOLT', SYSTEMROOT: winRoot, WINDIR: winRoot, COMSPEC: process.env.COMSPEC || 'C:\\Windows\\System32\\cmd.exe', PATHEXT: '.COM;.EXE;.BAT;.CMD', TEMP: tmp, TMP: tmp, PYTHONUTF8: '1' } : {};
@@ -671,11 +703,18 @@ async function checkAppRun(appDir, cfg, report, opts) {
 				// home_absent: text that must not be on disk after the run (a key echoed by the API must never reach the cache). HOME is the temporary folder of this case.
 				if ((ex.home_absent || []).length) { const hits = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.isFile()) { const b = fs.readFileSync(f, 'utf8'); for (const t of ex.home_absent) if (b.includes(t)) hits.push(`${path.relative(home, f)} holds "${t}"`); } } }; walk(home); for (const h of hits) E('text_on_disk', `${h}. The kit strips a secret from an API answer before it is cached: call kit.redact_tree on the parsed answer`); }
 				if (kase.golden) {
-					const gp = path.join(appDir, kase.golden);
-					if (opts.updateGolden && f.some((x) => x.level === 'error')) E('golden_not_written', 'not writing a golden from a failing run');
-					else if (opts.updateGolden) { fs.mkdirSync(path.dirname(gp), { recursive: true }); fs.writeFileSync(gp, JSON.stringify(rows, null, 2) + '\n'); }
-					else if (!fs.existsSync(gp)) E('golden_missing', `${kase.golden} does not exist (run with --update-golden once, then review it)`);
-					else if (!deepEq(JSON.parse(fs.readFileSync(gp, 'utf8')), rows)) E('golden_mismatch', `check.json, case "${kase.name}": output differs from ${kase.golden}. If you changed the app's data or text on purpose, run: ./bolt-apps check <app-folder> --update-golden (it rewrites the goldens; read the change first)`);
+					let gp = null;
+					try {
+						gp = resolveGolden(appDir, kase.golden);
+					} catch (e) {
+						E(e.code === 'golden_invalid' ? 'golden_invalid' : 'path_outside_app', e.message);
+					}
+					if (gp) {
+						if (opts.updateGolden && f.some((x) => x.level === 'error')) E('golden_not_written', 'not writing a golden from a failing run');
+						else if (opts.updateGolden) { fs.mkdirSync(path.dirname(gp), { recursive: true }); fs.writeFileSync(gp, JSON.stringify(rows, null, 2) + '\n'); }
+						else if (!fs.existsSync(gp)) E('golden_missing', `${kase.golden} does not exist (run with --update-golden once, then review it)`);
+						else if (!deepEq(JSON.parse(fs.readFileSync(gp, 'utf8')), rows)) E('golden_mismatch', `check.json, case "${kase.name}": output differs from ${kase.golden}. If you changed the app's data or text on purpose, run: ./bolt-apps check <app-folder> --update-golden (it rewrites the goldens; read the change first)`);
+					}
 				}
 			}
 		} catch (e) { E('check_error', String(e.message || e)); }
@@ -696,7 +735,7 @@ async function checkAppRun(appDir, cfg, report, opts) {
 }
 
 function whichSync(name) {
-	if (path.isAbsolute(name)) { try { return fs.statSync(name).isFile() ? name : null; } catch { return null; } }
+	if (!ALLOWED_INTERPRETERS.has(name) || name.includes('/') || name.includes('\\')) return null;
 	const win = process.platform === 'win32';
 	const exts = win ? ['', '.exe', '.com'] : [''];
 	for (const d of (process.env.PATH || '').split(path.delimiter)) {

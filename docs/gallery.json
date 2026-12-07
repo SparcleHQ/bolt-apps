@@ -572,7 +572,7 @@
     {
       "id": "live-pulse-ws-stream",
       "category": "live",
-      "title": "Live WebSocket dashboard (preview, coming soon)",
+      "title": "Live WebSocket dashboard",
       "example": "live-pulse-ws",
       "caps": [
         "pane.stack",
@@ -581,7 +581,7 @@
         "pane.chart_limit_marker",
         "pane.table_bars_mark"
       ],
-      "caption": "Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.",
+      "caption": "Requires Bolt 0.1.186 or newer (`min_bolt_version: \"0.1.186\"`): an unedited capture of Bolt streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.",
       "images": [
         {
           "src": "live-pulse-ws-stream.gif",
@@ -595,14 +595,14 @@
     {
       "id": "hermes-live-chat-widgets",
       "category": "live",
-      "title": "Live ACP and SSE agent chat with interactive widgets (preview, coming soon)",
+      "title": "Live ACP and SSE agent chat with interactive widgets",
       "example": "hermes-live",
       "caps": [
         "widget.gauge",
         "widget.chart",
         "widget.table"
       ],
-      "caption": "Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.",
+      "caption": "Requires Bolt 0.1.186 or newer (`min_bolt_version: \"0.1.186\"`): an unedited capture of Bolt streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.",
       "images": [
         {
           "src": "hermes-live-chat-widgets.gif",

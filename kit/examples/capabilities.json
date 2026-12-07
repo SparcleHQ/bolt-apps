@@ -1402,7 +1402,7 @@
       "example": "kit/examples/live-pulse-ws",
       "snippet": "runtime: live\nlive:\n  transport: ws\n  endpoint: ws://127.0.0.1:18644/ws\n  surface: dashboard\n  timeout_seconds: 15",
       "test": "toolkit/test/live-apps.test.mjs",
-      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Refuses scripts, bridge, http, and detect blocks; non-loopback endpoints require wss://.",
+      "limit": "Available in Bolt 0.1.186+: set min_bolt_version 0.1.186 in bolt-app.json. Refuses scripts, bridge, http, and detect blocks; non-loopback endpoints require wss://.",
       "since": "0.1.186",
       "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
     },
@@ -1414,7 +1414,7 @@
       "example": "kit/examples/live-metrics-http",
       "snippet": "runtime: live\nlive:\n  transport: http\n  endpoint: http://127.0.0.1:18644/api/metrics\n  surface: dashboard\n  rows_path: services\n  refresh_interval_secs: 5",
       "test": "toolkit/test/live-apps.test.mjs",
-      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Polls on refresh_interval_secs (5 to 3600 s); non-loopback endpoints require https://.",
+      "limit": "Available in Bolt 0.1.186+: set min_bolt_version 0.1.186 in bolt-app.json. Polls on refresh_interval_secs (5 to 3600 s); non-loopback endpoints require https://.",
       "since": "0.1.186",
       "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
     },
@@ -1430,7 +1430,7 @@
       ],
       "snippet": "runtime: live\nlive:\n  transport: sse\n  endpoint: http://127.0.0.1:18642/v1/chat/completions\n  surface: chat\n  api_mode: chat_completions",
       "test": "toolkit/test/live-apps.test.mjs",
-      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Remote keys use Bolt Vault via vault_item_hint; static Authorization, Cookie, and Host headers are refused.",
+      "limit": "Available in Bolt 0.1.186+: set min_bolt_version 0.1.186 in bolt-app.json. Remote keys use Bolt Vault via vault_item_hint; static Authorization, Cookie, and Host headers are refused.",
       "since": "0.1.186",
       "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
     },
@@ -1445,7 +1445,7 @@
       ],
       "snippet": "runtime: live\nlive:\n  transport: acp\n  endpoint: ws://127.0.0.1:18643/acp\n  surface: chat\n  timeout_seconds: 30",
       "test": "toolkit/test/live-apps.test.mjs",
-      "limit": "Preview in Bolt 0.1.186 dev builds (not in a public release yet): set min_bolt_version 0.1.186 in bolt-app.json. Zero local scripts; connect to a local ACP or OpenClaw WebSocket agent (wss:// required off-box).",
+      "limit": "Available in Bolt 0.1.186+: set min_bolt_version 0.1.186 in bolt-app.json. Zero local scripts; connect to a local ACP or OpenClaw WebSocket agent (wss:// required off-box).",
       "since": "0.1.186",
       "older_bolt": "Bolt before 0.1.186 refuses runtime: live packs (min_bolt_version 0.1.186)."
     },

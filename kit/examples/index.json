@@ -1324,7 +1324,7 @@
     },
     {
       "id": "live-pulse-ws",
-      "need": "live streaming telemetry dashboard over WebSocket with no local scripts (Bolt 0.1.186 preview)",
+      "need": "live streaming telemetry dashboard over WebSocket with no local scripts (Bolt 0.1.186+)",
       "layout": "list rows on the left and a stacked latency bar chart with SLO limit, throughput area chart and live table",
       "mode": "live",
       "widgets": [
@@ -1349,7 +1349,7 @@
     },
     {
       "id": "live-metrics-http",
-      "need": "live polling telemetry dashboard over HTTP JSON with no local scripts (Bolt 0.1.186 preview)",
+      "need": "live polling telemetry dashboard over HTTP JSON with no local scripts (Bolt 0.1.186+)",
       "layout": "list rows with Copy service id action and a stacked chart + table right pane",
       "mode": "live",
       "widgets": [
@@ -1375,7 +1375,7 @@
     },
     {
       "id": "hermes-live",
-      "need": "streaming chat agent over OpenAI-compatible SSE with no local scripts (Bolt 0.1.186 preview)",
+      "need": "streaming chat agent over OpenAI-compatible SSE with no local scripts (Bolt 0.1.186+)",
       "layout": "chat surface connected directly to a local or HTTPS SSE endpoint",
       "mode": "live",
       "widgets": [
@@ -1400,7 +1400,7 @@
     },
     {
       "id": "acp-agent-live",
-      "need": "streaming interactive ACP coding agent over WebSocket with no local scripts (Bolt 0.1.186 preview)",
+      "need": "streaming interactive ACP coding agent over WebSocket with no local scripts (Bolt 0.1.186+)",
       "layout": "chat surface speaking JSON-RPC ACP over WebSocket",
       "mode": "live",
       "widgets": [

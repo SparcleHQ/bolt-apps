@@ -311,7 +311,22 @@ test('hermes-sse serves /v1/models and streams OpenAI SSE with echoed session he
 		const widget = extractBoltWidget(content);
 		assert.equal(widget.kind, 'chart');
 		assert.equal(widget.bind.type, 'bar');
-		assert.ok(Array.isArray(widget.data) && widget.data.length >= 2);
+		assert.ok(Array.isArray(widget.rows) && widget.rows.length >= 2);
+
+		const preamble = 'You are acting as a collaborator inside Bolt, the user\'s launcher app. Here is their message:\n\nhi';
+		const strippedRes = await httpRequest(`${hermes.url}/v1/chat/completions`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				model: 'hermes-3-demo',
+				stream: false,
+				messages: [{ role: 'user', content: preamble }],
+			}),
+		});
+		assert.equal(strippedRes.status, 200);
+		const strippedMsg = JSON.parse(strippedRes.body).choices[0].message.content;
+		assert.match(strippedMsg, /Telemetry summary for "hi":/);
+		assert.doesNotMatch(strippedMsg, /collaborator inside Bolt/);
 	} finally {
 		await hermes.close();
 	}
@@ -369,7 +384,25 @@ test('acp-agent handles initialize, session/new, and session/prompt streaming on
 		const widget = extractBoltWidget(assembled);
 		assert.equal(widget.kind, 'table');
 		assert.ok(Array.isArray(widget.bind.columns) && widget.bind.columns.length >= 2);
-		assert.ok(Array.isArray(widget.data) && widget.data.length >= 2);
+		assert.ok(Array.isArray(widget.rows) && widget.rows.length >= 2);
+
+		ws.sendJson({
+			jsonrpc: '2.0',
+			id: 4,
+			method: 'session/prompt',
+			params: {
+				sessionId,
+				prompt: [{ type: 'text', text: 'You are acting as a collaborator inside Bolt. Here is their message:\n\nHello' }],
+			},
+		});
+		let stripped = '';
+		while (true) {
+			const msg = await ws.nextJson();
+			if (msg.method === 'session/update') stripped += msg.params.update.content.text;
+			else if (msg.id === 4) break;
+		}
+		assert.match(stripped, /ACP agent check for "Hello":/);
+		assert.doesNotMatch(stripped, /collaborator inside Bolt/);
 	} finally {
 		if (ws) ws.close();
 		await acp.close();

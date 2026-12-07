@@ -4,6 +4,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { createWebSocketServer } from './lib/ws.mjs';
+import { stripCollaboratorPreamble } from './lib/prompt.mjs';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18643;
@@ -20,13 +21,13 @@ function sendJson(res, statusCode, body) {
 }
 
 function extractPromptText(prompt) {
-	if (typeof prompt === 'string') return prompt.trim();
+	if (typeof prompt === 'string') return stripCollaboratorPreamble(prompt);
 	if (Array.isArray(prompt)) {
-		return prompt
+		const joined = prompt
 			.filter((part) => part && part.type === 'text' && typeof part.text === 'string')
 			.map((part) => part.text)
-			.join(' ')
-			.trim();
+			.join(' ');
+		return stripCollaboratorPreamble(joined);
 	}
 	return '';
 }
@@ -42,7 +43,7 @@ function buildAgentChunks(promptText) {
 				{ field: 'status', label: 'Status' },
 			],
 		},
-		data: [
+		rows: [
 			{ service: 'api-gw', latency_ms: 22, rps: 430, status: 'ok' },
 			{ service: 'auth-svc', latency_ms: 14, rps: 218, status: 'ok' },
 			{ service: 'search-idx', latency_ms: 52, rps: 128, status: 'degraded' },

@@ -21,11 +21,11 @@ that turns pasted CSV into a Markdown table.
 | [Gallery](docs/gallery.md) | All example screens, GIF walkthroughs, and how each app is wired |
 | [Using Bolt Apps](docs/using-bolt-apps.md) | Installing `.boltpack` files, approving, keyboard shortcuts, and Vault grants inside Bolt |
 | [Widget & Feature Index](docs/widgets.md) | Every Bolt pane kind, visual, and capability with its minimum Bolt version |
-| [Live Apps & Agents (0.1.186 preview)](docs/live-apps-and-agents.md) | Declarative `runtime: live` dashboards and SSE/ACP/WS agent starters |
+| [Live Apps & Agents (0.1.186+)](docs/live-apps-and-agents.md) | Declarative `runtime: live` dashboards and SSE/ACP/WS agent starters |
 | [Local Demo Servers](demo-servers/README.md) | One-command local servers to run `live-pulse-ws`, `live-metrics-http`, `hermes-live`, and `acp-agent-live` |
 | [Quickstart & Rules Table](kit/examples/QUICKSTART.md) | Decision tree, four commands, ten hard rules, and platform limits |
 | [Anatomy of a Bolt App](docs/anatomy.md) | Which YAML key draws which part of the Bolt launcher and right pane |
-| [Roadmap](docs/roadmap.md) | What works today, 0.1.186 preview status, and d3 plot prototypes |
+| [Roadmap](docs/roadmap.md) | What works today, 0.1.186+ live support, and d3 plot prototypes |
 | [Contributing](CONTRIBUTING.md) | How to submit fixes under Apache-2.0 with DCO sign-off |
 
 ## What a Bolt App is
@@ -62,25 +62,25 @@ packs). The gallery starts with the three above. See
 
 ## See it in action
 
-### Live 0.1.186 preview
+### Live apps & agents (0.1.186+)
 
 <table width="100%">
 <tr><th width="480">Preview</th><th>Details</th></tr>
 <tr>
 <td width="480" valign="top"><img src="docs/images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="480"></td>
-<td valign="top"><strong>Live Pulse WS (<code>=live-pulse-ws</code>)</strong><br><br><strong>0.1.186 preview</strong> | <code>runtime: live</code> (<code>transport: ws</code>)<br><br>Streams WebSocket service latency telemetry into a stacked bar chart with an SLO limit line, a throughput area chart, and a live table with no local scripts.<br><br><a href="kit/examples/live-pulse-ws">kit/examples/live-pulse-ws</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
+<td valign="top"><strong>Live Pulse WS (<code>=live-pulse-ws</code>)</strong><br><br><strong>0.1.186+</strong> | <code>runtime: live</code> (<code>transport: ws</code>)<br><br>Streams WebSocket service latency telemetry into a stacked bar chart with an SLO limit line, a throughput area chart, and a live table with no local scripts.<br><br><a href="kit/examples/live-pulse-ws">kit/examples/live-pulse-ws</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
 </tr>
 <tr>
 <td width="480" valign="top"><img src="docs/images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="480"></td>
-<td valign="top"><strong>ACP &amp; Hermes Live Chat (<code>/acp-agent-live</code>, <code>/hermes-live</code>)</strong><br><br><strong>0.1.186 preview</strong> | <code>runtime: live</code> (<code>acp</code> and <code>sse</code>)<br><br>Connects Bolt chat directly to a local ACP WebSocket agent or OpenAI-compatible SSE server, rendering interactive tables, charts, and a live gauge (needs Bolt 0.1.182 or newer) inline.<br><br><a href="kit/examples/hermes-live">hermes-live</a> | <a href="kit/examples/acp-agent-live">acp-agent-live</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
+<td valign="top"><strong>ACP &amp; Hermes Live Chat (<code>/acp-agent-live</code>, <code>/hermes-live</code>)</strong><br><br><strong>0.1.186+</strong> | <code>runtime: live</code> (<code>acp</code> and <code>sse</code>)<br><br>Connects Bolt chat directly to a local ACP WebSocket agent or OpenAI-compatible SSE server, rendering interactive tables, charts, and a live gauge (needs Bolt 0.1.182 or newer) inline.<br><br><a href="kit/examples/hermes-live">hermes-live</a> | <a href="kit/examples/acp-agent-live">acp-agent-live</a> | <a href="demo-servers/README.md">demo-servers/README.md</a></td>
 </tr>
 <tr>
 <td width="480" valign="top"><img src="docs/images/channels-live-messaging.gif" alt="Preview animation: opening /channels universal messaging in Bolt, filtering across Channels, and replying inline in #universal-messaging." width="480"></td>
-<td valign="top"><strong>Universal Messaging (<code>/channels</code>)</strong><br><br><strong>0.1.186 preview</strong> | Built-in unified inbox<br><br>Browse messages across iMessage, WhatsApp, Signal, Telegram, and Discord from one keyboard-first Bolt view, filter to channels or people, and reply inline (personal contacts blurred in capture).<br><br><a href="docs/live-apps-and-agents.md">docs/live-apps-and-agents.md</a></td>
+<td valign="top"><strong>Universal Messaging (<code>/channels</code>)</strong><br><br><strong>0.1.186+</strong> | Built-in unified inbox<br><br>Browse messages across iMessage, WhatsApp, Signal, Telegram, and Discord from one keyboard-first Bolt view, filter to channels or people, and reply inline (personal contacts blurred in capture).<br><br><a href="docs/live-apps-and-agents.md">docs/live-apps-and-agents.md</a></td>
 </tr>
 </table>
 
-These captures are unedited recordings from a Bolt 0.1.186 dev build running against local sample endpoints (`live-pulse-ws`, `acp-agent-live`, and `hermes-live`), with personal contacts blurred in the `/channels` preview. Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) are in active development for an upcoming Bolt release and are not in a public release yet. We give no dates. Run all four starters end-to-end locally with [demo-servers/README.md](demo-servers/README.md), and see [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
+These captures are unedited recordings from Bolt 0.1.186 running against local sample endpoints (`live-pulse-ws`, `acp-agent-live`, and `hermes-live`), with personal contacts blurred in `/channels`. Declarative `runtime: live` dashboards (`live-pulse-ws`, `live-metrics-http`) and streaming agent apps (`hermes-live`, `acp-agent-live`) require Bolt `0.1.186` or newer (`min_bolt_version: "0.1.186"`). Run all four starters end-to-end locally with [demo-servers/README.md](demo-servers/README.md), and see [Live Apps and Agents](docs/live-apps-and-agents.md) and the [gallery](docs/gallery.md) for the starter folders.
 
 ### Rich 0.1.185 dashboards
 

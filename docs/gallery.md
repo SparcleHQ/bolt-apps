@@ -8,27 +8,27 @@ Bolt screens for each example app. Most of the pictures are unedited captures of
 
 ## Contents
 
-1. [Live streaming and agent apps (0.1.186 preview)](#live-streaming-and-agent-apps-01186-preview) (2)
+1. [Live streaming and agent apps (0.1.186)](#live-streaming-and-agent-apps-01186) (2)
 2. [Rich multi-tab dashboards (0.1.185)](#rich-multi-tab-dashboards-01185) (13)
 3. [Interactive panes, drilling and forms](#interactive-panes-drilling-and-forms) (11)
 4. [Install and authoring flow](#install-and-authoring-flow) (2)
 
-## Live streaming and agent apps (0.1.186 preview)
+## Live streaming and agent apps (0.1.186)
 
-Declarative `runtime: live` apps streaming over WebSockets or SSE on Bolt dev builds (preview, not in a public Bolt release yet).
+Declarative `runtime: live` apps streaming over WebSockets or SSE in Bolt `0.1.186` and newer (`min_bolt_version: "0.1.186"`).
 
-### Live WebSocket dashboard (preview, coming soon)
+### Live WebSocket dashboard
 
 <table width="100%">
 <tr><th width="480">Preview</th><th>Details</th></tr>
-<tr><td width="480" valign="top"><img src="images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="480"></td><td valign="top">Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.<br><br><strong>Example:</strong> <a href="../kit/examples/live-pulse-ws"><code>live-pulse-ws</code></a><br><br><strong>Capability row:</strong> <code>pane.stack</code> (0.1.184), <code>widget.chart</code> (0.1.181), <code>widget.table</code> (0.1.181), <code>pane.chart_limit_marker</code> (0.1.184), <code>pane.table_bars_mark</code> (0.1.184)<br><br><strong>How to get this:</strong> Copy <code>kit/examples/live-pulse-ws</code>; uses <code>runtime: live</code> with <code>transport: ws</code> and <code>kind: stack</code>.</td></tr>
+<tr><td width="480" valign="top"><img src="images/live-pulse-ws-stream.gif" alt="Preview animation: Bolt launcher running =live-pulse-ws, streaming live WebSocket service latency bars against an SLO line and a throughput area chart with a green Live badge." width="480"></td><td valign="top">Requires Bolt 0.1.186 or newer (<code>min_bolt_version: &quot;0.1.186&quot;</code>): an unedited capture of Bolt streaming live WebSocket telemetry from a local sample server into a stacked latency bar chart with an SLO limit line, a throughput area chart and a live table, with no scripts.<br><br><strong>Example:</strong> <a href="../kit/examples/live-pulse-ws"><code>live-pulse-ws</code></a><br><br><strong>Capability row:</strong> <code>pane.stack</code> (0.1.184), <code>widget.chart</code> (0.1.181), <code>widget.table</code> (0.1.181), <code>pane.chart_limit_marker</code> (0.1.184), <code>pane.table_bars_mark</code> (0.1.184)<br><br><strong>How to get this:</strong> Copy <code>kit/examples/live-pulse-ws</code>; uses <code>runtime: live</code> with <code>transport: ws</code> and <code>kind: stack</code>.</td></tr>
 </table>
 
-### Live ACP and SSE agent chat with interactive widgets (preview, coming soon)
+### Live ACP and SSE agent chat with interactive widgets
 
 <table width="100%">
 <tr><th width="480">Preview</th><th>Details</th></tr>
-<tr><td width="480" valign="top"><img src="images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="480"></td><td valign="top">Preview (coming in Bolt 0.1.186, not in a public release yet): an unedited capture of a Bolt dev build streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.<br><br><strong>Example:</strong> <a href="../kit/examples/hermes-live"><code>hermes-live</code></a><br><br><strong>Capability row:</strong> <code>widget.gauge</code> (0.1.182), <code>widget.chart</code> (0.1.181), <code>widget.table</code> (0.1.181)<br><br><strong>How to get this:</strong> Copy <code>kit/examples/hermes-live</code> (SSE chat) or <code>kit/examples/acp-agent-live</code> (ACP WebSocket chat).</td></tr>
+<tr><td width="480" valign="top"><img src="images/hermes-live-chat-widgets.gif" alt="Preview animation: streaming replies from a local ACP WebSocket agent in Bolt chat, then launching Hermes SSE, clicking Run Latency Benchmark on the skills table, and streaming a live utilization gauge (the gauge needs Bolt 0.1.182 or newer) and token latency chart." width="480"></td><td valign="top">Requires Bolt 0.1.186 or newer (<code>min_bolt_version: &quot;0.1.186&quot;</code>): an unedited capture of Bolt streaming replies from a local ACP WebSocket agent and switching to /hermes-live over SSE, then clicking Run Latency Benchmark on the skills table to stream a live utilization gauge (needs Bolt 0.1.182 or newer) and token latency chart in chat.<br><br><strong>Example:</strong> <a href="../kit/examples/hermes-live"><code>hermes-live</code></a><br><br><strong>Capability row:</strong> <code>widget.gauge</code> (0.1.182), <code>widget.chart</code> (0.1.181), <code>widget.table</code> (0.1.181)<br><br><strong>How to get this:</strong> Copy <code>kit/examples/hermes-live</code> (SSE chat) or <code>kit/examples/acp-agent-live</code> (ACP WebSocket chat).</td></tr>
 </table>
 
 ## Rich multi-tab dashboards (0.1.185)

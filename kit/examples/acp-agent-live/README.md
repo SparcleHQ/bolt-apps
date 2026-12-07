@@ -1,6 +1,6 @@
 # acp-agent-live
 
-> **Preview (coming in Bolt 0.1.186):** declarative `runtime: live` ACP agents are in active development on dev builds and are not in a public Bolt release yet. Schema fields and behavior may change before release.
+> **Requires Bolt 0.1.186 or newer (`min_bolt_version: "0.1.186"`):** declarative `runtime: live` ACP agents connect directly with zero local scripts.
 
 Connects Bolt chat to a local ACP WebSocket agent using declarative `runtime: live` configuration with no scripts.
 
@@ -14,7 +14,7 @@ See [`docs/live-apps-and-agents.md`](../../../docs/live-apps-and-agents.md) for 
    node demo-servers/acp-agent.mjs
    ```
 
-2. **Pack and install** (run `./bolt-apps keygen` once if you do not have a key yet), then drop the generated `.boltpack` into Bolt (`0.1.186` preview):
+2. **Pack and install** (run `./bolt-apps keygen` once if you do not have a key yet), then drop the generated `.boltpack` into Bolt (`0.1.186` or newer):
 
    ```sh
    ./bolt-apps lint kit/examples/acp-agent-live --personal

@@ -1,13 +1,14 @@
 # Bolt Apps: what works today and what is coming
 
-Last updated 2026-11-29. This page says what you can build with Bolt Apps now, and what we are working on. We do not give dates. If a thing is under "coming", it is not available yet.
+Last updated 2026-12-07. This page says what you can build with Bolt Apps now, and what we are working on. We do not give dates. If a thing is under "coming", it is not available yet.
 
 ## What works today
 
-Each row below is covered by this repository's tests; check the version note on each row. Bolt 0.1.185 enforces `min_bolt_version` on `.boltpack` install; set `min_bolt_version` to match the newest feature your app uses (the checker tells you).
+Each row below is covered by this repository's tests; check the version note on each row. Bolt 0.1.185+ enforces `min_bolt_version` on `.boltpack` install (0.1.186 adds `runtime: live` streams and agents); set `min_bolt_version` to match the newest feature your app uses (the checker tells you).
 
 | You want | What you write | Notes |
 |---|---|---|
+| Live dashboards and streaming agents | `runtime: live` with `http`, `sse`, `ws`, or `acp` (`live-pulse-ws`, `live-metrics-http`, `hermes-live`, `acp-agent-live`) | Needs `min_bolt_version` 0.1.186. See [live-apps-and-agents.md](live-apps-and-agents.md) and [`demo-servers/README.md`](../demo-servers/README.md) |
 | Numbers that stand out | `cards` with `layout: tiles`: a value, a unit, a trend line, a target, a limit | Rings, meters and bullet bars |
 | Text in a tile | `cards` with `layout: tiles`: short words up to 24 characters | Clean text tile without a meter or unit (`0.1.185`) |
 | A table you can scan | `table` with columns, number formats, bars, tone marks and totals | Sorting and filtering are built in |
@@ -31,7 +32,6 @@ See [Anatomy of a Bolt App](anatomy.md) for which key draws what, and the [galle
 | Chart extensions | Stacked bars and areas, a forecast band, scatter and bubble | Planned |
 | Better loading | Show the last results at once with "updated 2 min ago, refreshing" | Planned |
 | Forms next to a chart | An input form inside the right pane | Under discussion |
-| Live data (`runtime: live`) | Declarative `http`, `sse`, `ws`, and `acp` streams for dashboards and chat agents (`live-pulse-ws`, `live-metrics-http`, `hermes-live`, `acp-agent-live`). See [live-apps-and-agents.md](live-apps-and-agents.md) and [`demo-servers/README.md`](../demo-servers/README.md). | **Preview in Bolt 0.1.186** (dev builds, not in a public release yet) |
 
 Pictures of the new widgets will appear here once they exist in Bolt itself. We will not show hand-drawn pictures as if they were Bolt.
 

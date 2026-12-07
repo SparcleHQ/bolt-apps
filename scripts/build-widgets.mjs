@@ -71,28 +71,28 @@ const FEATURE_ROWS = [
 const LIVE_TRANSPORTS = [
 	{
 		transport: 'http',
-		since: '0.1.186 (preview)',
+		since: '0.1.186',
 		example: 'kit/examples/live-metrics-http',
 		also: 'kit/examples/ollama-live',
 		notes: 'Declarative HTTP `GET`/`POST` polling (`refresh_interval_secs`) for `surface: dashboard` with zero local scripts.',
 	},
 	{
 		transport: 'sse',
-		since: '0.1.186 (preview)',
+		since: '0.1.186',
 		example: 'kit/examples/hermes-live',
 		also: 'kit/examples/nemoclaw-nim',
 		notes: 'Streaming Server-Sent Events for `surface: chat`, supporting OpenAI-compatible streams, Vault grants, and in-chat widgets (`chart`, `table`, and `0.1.182`+ `gauge`).',
 	},
 	{
 		transport: 'ws',
-		since: '0.1.186 (preview)',
+		since: '0.1.186',
 		example: 'kit/examples/live-pulse-ws',
 		also: 'kit/examples/openclaw-live',
 		notes: 'WebSocket streaming for real-time `surface: dashboard` telemetry or JSON-RPC `surface: chat`.',
 	},
 	{
 		transport: 'acp',
-		since: '0.1.186 (preview)',
+		since: '0.1.186',
 		example: 'kit/examples/acp-agent-live',
 		notes: 'Agent Client Protocol (ACP) over WebSocket for interactive `surface: chat` agents.',
 	},
@@ -150,7 +150,7 @@ export function render() {
 		'- **0.1.182**: `heatmap` (`0.1.182`), `gauge` (`0.1.182`), `chart` types `pie`, `donut`, `area`, and multi-series `series` (`0.1.182`), plus `entity_preview` `hero` (`0.1.182`).',
 		'- **0.1.184**: `stack`, `graph`, `cards` tile `visual` modes (`ring`, `bullet`, `number`, `spark`, `strip`, `stack`, `visual_from`, `target`, `limit`), `chart` `limit` and `marker`, `table` column `bars`, `mark`, and `activate`, `from` row sets, and `format` / `digits` / `locale`.',
 		'- **0.1.185**: `tabs` (`count_from`, `status`), per-row `stack` and `tabs` (`mode: selected_row` with `where` row references), non-numeric text KPI tiles in `cards`, and install-time `min_bolt_version` enforcement.',
-		'- **0.1.186 (preview)**: `runtime: live` apps with `http`, `sse`, `ws`, and `acp` transports (`surface`: `card`, `chat`, `dashboard`, `channel`) and zero local scripts. Preview feature in active development on dev builds, not in a public Bolt release yet; see [Live Apps and Agents](live-apps-and-agents.md).',
+		'- **0.1.186**: `runtime: live` apps with `http`, `sse`, `ws`, and `acp` transports (`surface`: `card`, `chat`, `dashboard`, `channel`) and zero local scripts; see [Live Apps and Agents](live-apps-and-agents.md).',
 		'',
 	);
 

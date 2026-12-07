@@ -13,7 +13,7 @@ const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
 
 const VALID_CATEGORIES = ['live', 'dashboards', 'interactive', 'workflow'];
 const SECTION_HEADINGS = [
-	'## Live streaming and agent apps (0.1.186 preview)',
+	'## Live streaming and agent apps (0.1.186)',
 	'## Rich multi-tab dashboards (0.1.185)',
 	'## Interactive panes, drilling and forms',
 	'## Install and authoring flow',
@@ -47,7 +47,7 @@ test('docs/widgets.md covers all app-data widget kinds, live transports, and ver
 		assert.ok(md.includes(`\`transport: ${transport}\``), `docs/widgets.md missing live transport ${transport}`);
 	}
 	assert.match(md, /## Pick your Bolt version/);
-	for (const ver of ['**0.1.181**', '**0.1.182**', '**0.1.184**', '**0.1.185**', '**0.1.186 (preview)**']) {
+	for (const ver of ['**0.1.181**', '**0.1.182**', '**0.1.184**', '**0.1.185**', '**0.1.186**']) {
 		assert.ok(md.includes(ver), `docs/widgets.md missing version summary ${ver}`);
 	}
 });

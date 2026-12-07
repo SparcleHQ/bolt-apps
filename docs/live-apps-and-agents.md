@@ -1,6 +1,6 @@
 # Live Apps and Agents (`runtime: live`)
 
-> **Preview (coming in Bolt 0.1.186):** declarative `runtime: live` dashboards and ACP/SSE agent apps are in active development on dev builds and are not in a public Bolt release yet. Schema fields and behavior may change before release.
+> **Requires Bolt 0.1.186 or newer (`min_bolt_version: "0.1.186"`):** declarative `runtime: live` dashboards and ACP/SSE agent apps stream directly without local scripts.
 
 `runtime: live` connects Bolt directly to remote or loopback services over HTTP, SSE, WebSockets, or ACP without running any local shell command or script.
 

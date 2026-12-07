@@ -3,6 +3,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { stripCollaboratorPreamble } from './lib/prompt.mjs';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18642;
@@ -50,7 +51,7 @@ function lastUserPrompt(messages) {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const msg = messages[i];
 		if (msg && msg.role === 'user' && typeof msg.content === 'string') {
-			return msg.content.trim();
+			return stripCollaboratorPreamble(msg.content);
 		}
 	}
 	return '';
@@ -68,7 +69,7 @@ function buildReplyChunks(prompt) {
 			limit: 50,
 			limit_label: 'SLO',
 		},
-		data: [
+		rows: [
 			{ service: 'api-gw', latency_ms: 24, rps: 440 },
 			{ service: 'auth-svc', latency_ms: 15, rps: 225 },
 			{ service: 'search-idx', latency_ms: 54, rps: 130 },

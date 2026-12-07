@@ -13,9 +13,9 @@ const capById = new Map(caps.rows.map((r) => [r.id, r]));
 export const SECTIONS = [
 	{
 		category: 'live',
-		heading: 'Live streaming and agent apps (0.1.186 preview)',
-		anchor: 'live-streaming-and-agent-apps-01186-preview',
-		intro: 'Declarative `runtime: live` apps streaming over WebSockets or SSE on Bolt dev builds (preview, not in a public Bolt release yet).',
+		heading: 'Live streaming and agent apps (0.1.186)',
+		anchor: 'live-streaming-and-agent-apps-01186',
+		intro: 'Declarative `runtime: live` apps streaming over WebSockets or SSE in Bolt `0.1.186` and newer (`min_bolt_version: "0.1.186"`).',
 	},
 	{
 		category: 'dashboards',

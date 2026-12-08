@@ -1,0 +1,25 @@
+[
+  {
+    "title": "tanstack/query - packages/query-core/src/retryer.ts:42",
+    "subtitle": "typescript - grep.app - main",
+    "icon": "Code2",
+    "body": "```typescript\nconst controller = new AbortController();\nconst signal = controller.signal;\n```\n\nOpen in repo: [`tanstack/query` · `packages/query-core/src/retryer.ts:42`](https://github.com/tanstack/query)",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "TYPESCRIPT",
+    "copy_text": "const controller new AbortController[] const signal controller.signal",
+    "open_url": "https://github.com/tanstack/query",
+    "repo": "tanstack/query",
+    "file": "packages/query-core/src/retryer.ts",
+    "line": "42",
+    "lang": "typescript",
+    "provider": "grep.app",
+    "branch": "main",
+    "meta_bar": "packages/query-core/src/retryer.ts:42 | typescript | grep.app (main)"
+  }
+]

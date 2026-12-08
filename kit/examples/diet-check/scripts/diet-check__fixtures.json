@@ -1,0 +1,23 @@
+{
+  "foods": {
+    "products": [
+      {
+        "code": "0011110856029",
+        "product_name": "Organic Whole Grain Rolled Oats",
+        "brands": "Simple Truth Organic",
+        "nutriscore_grade": "a",
+        "nova_group": 1,
+        "quantity": "907 g",
+        "nutriments": {
+          "energy-kcal_100g": 375,
+          "proteins_100g": 12.5,
+          "carbohydrates_100g": 67.5,
+          "sugars_100g": 2.5,
+          "fat_100g": 6.25
+        },
+        "ingredients_text": "100% organic whole grain rolled oats.",
+        "url": "https://world.openfoodfacts.org/product/0011110856029"
+      }
+    ]
+  }
+}

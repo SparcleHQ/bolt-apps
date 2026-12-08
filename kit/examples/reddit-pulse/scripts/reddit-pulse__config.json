@@ -1,0 +1,19 @@
+{
+  "app": {
+    "id": "reddit-pulse",
+    "chip": "reddit-pulse",
+    "title": "Community Thread Pulse",
+    "icon": "MessageSquare",
+    "description": "Live Lemmy community search (plus optional REDDIT_ACCESS_TOKEN for Reddit OAuth) with scores, comments, and Markdown reader."
+  },
+  "hosts": [
+    "lemmy.world",
+    "oauth.reddit.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-reddit-pulse/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

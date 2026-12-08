@@ -1,0 +1,15 @@
+{
+  "posts": [
+    {
+      "src": "Lemmy",
+      "community": "c/python (lemmy.world)",
+      "author": "py_perf",
+      "title": "Benchmarking Python 3.13 free-threaded builds in production",
+      "score": 640,
+      "comments": 112,
+      "published": "2026-12-07T16:10",
+      "body": "Sharing real workload latency numbers across CPU-bound services after disabling the GIL in staging.",
+      "url": "https://lemmy.world/post/55349570"
+    }
+  ]
+}

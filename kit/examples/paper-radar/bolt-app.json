@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "paper-radar",
+  "title": "Paper Radar",
+  "role": "Researchers, students, and R&D teams surveying peer-reviewed literature",
+  "saves": "Switching between Scholar tabs just to grab citation counts and DOIs",
+  "summary": "Live OpenAlex scholarly works search returning publication year, citations, venue, open-access URL, and copyable DOI.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

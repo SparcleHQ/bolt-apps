@@ -1,0 +1,19 @@
+{
+  "app": {
+    "id": "med-lookup",
+    "chip": "med-lookup",
+    "title": "Med & Trial Lookup",
+    "icon": "Activity",
+    "description": "Live openFDA drug labels, FAERS adverse-event counts, and ClinicalTrials.gov v2 studies. Optional OPENFDA_API_KEY."
+  },
+  "hosts": [
+    "api.fda.gov",
+    "clinicaltrials.gov"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-med-lookup/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

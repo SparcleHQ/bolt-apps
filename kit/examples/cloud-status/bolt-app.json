@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "cloud-status",
+  "title": "Cloud Status",
+  "role": "On-call SREs and platform engineers checking upstream SaaS health in parallel",
+  "saves": "Opening seven different Statuspage browser tabs during an incident",
+  "summary": "Live parallel polling across GitHub, Cloudflare, OpenAI, Datadog, Vercel, Linear, and Atlassian Statuspage APIs with tabs and dependency graph.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": [],
+  "min_bolt_version": "0.1.185"
+}

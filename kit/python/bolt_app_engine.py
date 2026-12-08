@@ -874,7 +874,7 @@ def load(cfg, names, refresh, demo, fixture_mode, fixtures, pvars=None, deadline
         return L
     tag = _hash(json.dumps(cfg, sort_keys=True))   # a copy made under another config.json is a miss: its rows were mapped and cut for that one
     fields, paths = cache_reads(cfg)
-    lookup_step = pvars is not None
+    lookup_step = bool(pvars and (cfg.get("lookup") or {}).get("steps"))
 
     def doc_ok(d):   # see cache_doc
         return isinstance(d, list) and len(d) == 5 and d[0] == CACHE_FORM and d[1] == tag and (isinstance(d[2], (list, dict)) or d[3] == "too large")
@@ -1503,12 +1503,14 @@ def run_views(cfg, args, fx, fixtures):
     kit.emit(sample_banner(cfg, rows, fx, quiet=view_id != "overview" and (vs[view_id].get("widget") or {}).get("kind") in ("chart", "table"), view_id=view_id))
 
 
-def lookup_rows(cfg, items, query, glob):
+def lookup_rows(cfg, items, query, glob, server_search=False):
     lk = cfg["lookup"]
     view = {"id": "lookup", "pane_id": None, "icon": lk.get("icon", "list"), "item": lk["item"], "id_field": lk.get("id_field", "id")}
     q = query.lower()
     exact = [x for x in items if any(str(get_path(x, f)).lower() == q for f in lk["match"])]
     hits = exact or [x for x in items if any(q in str(get_path(x, f) or "").lower() for f in lk["match"])]
+    if not hits and server_search and items:
+        hits = items
     if not hits:
         return [kit.row(lk.get("none_title", "No match"), 'Nothing found for "%s"' % query, icon="Search", copy=False)]
     return [item_row(cfg, view, x, glob, None) for x in hits[:10]]
@@ -1521,7 +1523,8 @@ def run_lookup(cfg, args, fx, fixtures):
     query = " ".join(words) or ("demo" if demo else "")
     refresh = query == "refresh"
     if not query or refresh:
-        kit.emit([kit.row(lk.get("prompt_title", "Type what to look up"), lk.get("prompt_subtitle", "One word, then Enter"), icon="Search", copy=False)])
+        ex_line = ("\n\n**Examples:** " + ", ".join("`%s`" % e for e in (lk.get("examples") or [])[:6])) if lk.get("examples") else ""
+        kit.emit([kit.row(lk.get("prompt_title", "Type what to look up"), lk.get("prompt_subtitle", "One word, then Enter"), icon="Search", copy=False, body=lk.get("prompt_subtitle", "Type a query and press Enter") + ex_line)])
     if lk.get("steps"):
         # a chain: each step's path may use {query} and {earlier_step.field} (the first result of an earlier step)
         pvars, glob, notices = {"query": query}, {}, []
@@ -1541,11 +1544,12 @@ def run_lookup(cfg, args, fx, fixtures):
             pvars[step] = first
         rows = notices + overview_rows({"overview": {"rows": lk["rows"]}}, glob)
         kit.emit(sample_banner(cfg, rows, fx))
-    L = load(cfg, [lk["endpoint"]] + [n for n, e in cfg["endpoints"].items() if e.get("kind") == "object" and n != lk["endpoint"]], False, demo, fx, fixtures)
+    L = load(cfg, [lk["endpoint"]] + [n for n, e in cfg["endpoints"].items() if e.get("kind") == "object" and n != lk["endpoint"]], False, demo, fx, fixtures, {"query": query})
     if L.stop:
         kit.emit(stop_rows(L, "overview", "refresh"))
     glob = dict(L.data)
-    rows = notice_rows(L, "overview", "refresh", 45) + lookup_rows(cfg, L.data.get(lk["endpoint"]) or [], query, glob)
+    ep_path = (cfg["endpoints"].get(lk["endpoint"]) or {}).get("path", "")
+    rows = notice_rows(L, "overview", "refresh", 45) + lookup_rows(cfg, L.data.get(lk["endpoint"]) or [], query, glob, server_search=(not fx) and ("{query}" in ep_path))
     kit.emit(sample_banner(cfg, rows, fx))
 
 

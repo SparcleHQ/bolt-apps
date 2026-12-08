@@ -1,0 +1,22 @@
+{
+  "app": {
+    "id": "star-watch",
+    "chip": "star-watch",
+    "title": "Star Watch",
+    "icon": "Sparkles",
+    "description": "Live all-sky star planisphere PNG, constellations, Moon phase, visible planets, cloud seeing and ISS telemetry for any city (needs Bolt 182). No API key needed."
+  },
+  "hosts": [
+    "geocoding-api.open-meteo.com",
+    "api.open-meteo.com",
+    "api.wheretheiss.at"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-star-watch/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 524288,
+    "cache_ttl_s": 120
+  },
+  "default_city": "San Francisco"
+}

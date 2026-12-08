@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Benchmarking Python 3.13 free-threaded builds in production",
+    "subtitle": "Lemmy - c/python (lemmy.world) - 640 pts - 112 comments",
+    "icon": "MessageSquare",
+    "body": "**c/python (lemmy.world)** (Lemmy) by `py_perf` | Score: 640 | Comments: 112\n\nSharing real workload latency numbers across CPU-bound services after disabling the GIL in staging.\n\n**Thread:** https://lemmy.world/post/55349570\n\n_Lemmy live (optional: set REDDIT_ACCESS_TOKEN in ~/.config/reddit-pulse/.env to blend Reddit threads)._",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "640 PT",
+    "copy_text": "Benchmarking Python 3.13 free-threaded builds in production - https://lemmy.world/post/55349570",
+    "open_url": "https://lemmy.world/post/55349570"
+  }
+]

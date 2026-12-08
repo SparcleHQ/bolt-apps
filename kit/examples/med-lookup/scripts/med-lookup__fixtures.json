@@ -1,0 +1,50 @@
+{
+  "query": "ibuprofen",
+  "labels": [
+    {
+      "openfda": {
+        "brand_name": [
+          "ADVIL"
+        ],
+        "generic_name": [
+          "IBUPROFEN"
+        ],
+        "route": [
+          "ORAL"
+        ]
+      },
+      "indications_and_usage": [
+        "Temporarily relieves minor aches and pains due to headache, toothache, backache, or minor pain of arthritis."
+      ],
+      "dosage_and_administration": [
+        "Adults and children 12 years and over: take 1 tablet every 4 to 6 hours while symptoms persist."
+      ],
+      "warnings": [
+        "NSAIDs may cause an increased risk of serious cardiovascular thrombotic events and GI bleeding."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "term": "NAUSEA",
+      "count": 4210
+    },
+    {
+      "term": "HEADACHE",
+      "count": 3180
+    }
+  ],
+  "studies": [
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT05551234",
+          "briefTitle": "Postoperative Analgesia Comparison Study"
+        },
+        "statusModule": {
+          "overallStatus": "RECRUITING"
+        }
+      }
+    }
+  ]
+}

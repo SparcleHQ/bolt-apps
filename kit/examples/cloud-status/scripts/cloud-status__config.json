@@ -1,0 +1,24 @@
+{
+  "app": {
+    "id": "cloud-status",
+    "chip": "cloud-status",
+    "title": "Cloud Status",
+    "icon": "Wifi",
+    "description": "Live parallel status monitor across 7 cloud vendors (GitHub, Cloudflare, OpenAI, Datadog, Vercel, Linear, Atlassian). Needs Bolt 0.1.185+."
+  },
+  "hosts": [
+    "www.githubstatus.com",
+    "www.cloudflarestatus.com",
+    "status.openai.com",
+    "status.datadoghq.com",
+    "www.vercel-status.com",
+    "linearstatus.com",
+    "status.atlassian.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-cloud-status/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 524288
+  }
+}

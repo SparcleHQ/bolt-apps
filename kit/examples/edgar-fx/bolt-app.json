@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "edgar-fx",
+  "title": "EDGAR & FX Brief",
+  "role": "Analysts, founders, and finance teams checking SEC filings and FX rates",
+  "saves": "Downloading multi-tab filings on EDGAR and cross-checking currency converters",
+  "summary": "Live SEC EDGAR XBRL company facts paired with Frankfurter ECB exchange rates in a collapsible JSON tree.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": [],
+  "min_bolt_version": "0.1.184"
+}

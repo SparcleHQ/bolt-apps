@@ -1,0 +1,23 @@
+{
+  "app": {
+    "id": "domain-intel",
+    "chip": "domain-intel",
+    "title": "Domain Intel",
+    "icon": "Shield",
+    "description": "Live DNS-over-HTTPS (A/MX/TXT/NS/DMARC), RDAP, and crt.sh TLS certificate inspector. No API key needed."
+  },
+  "hosts": [
+    "dns.google",
+    "rdap.org",
+    "crt.sh",
+    "rdap.verisign.com",
+    "rdap.markmonitor.com",
+    "rdap.registrar.amazon"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-domain-intel/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 524288
+  }
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "title": "acme.example.com - Account Dossier",
+    "subtitle": "3 SaaS tools fingerprinted - reg 1995-09-12",
+    "icon": "building-2",
+    "body": "**Detected Tech & SaaS Stack (via DNS TXT/MX/NS):** Google Workspace, Cloudflare, Salesforce\n**Domain Registered:** `1995-09-12`\n**NS:** `ns1.example.com`\n**MX:** `aspmx.l.google.com`\n\n**Recent Hacker News Mentions:**\n- [How Acme handles idempotency keys at scale](https://news.ycombinator.com/item?id=41990001) (312 pts)\n\n_Optional key slot: set `BRAVE_API_KEY` in `~/.config/account-intel/.env` for web/news hits._",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "3 TOOLS",
+    "copy_text": "acme.example.com stack: Google Workspace, Cloudflare, Salesforce [reg 1995-09-12]",
+    "open_url": "https://acme.example.com"
+  },
+  {
+    "title": "How Acme handles idempotency keys at scale",
+    "subtitle": "HN story - 312 pts - 88 comments",
+    "icon": "TrendingUp",
+    "body": "Discussed by `infra_eng` on `2026-12-01`\n\nArticle: https://acme.example.com/blog",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "312 PTS",
+    "copy_text": "https://acme.example.com/blog",
+    "open_url": "https://news.ycombinator.com/item?id=41990001"
+  }
+]

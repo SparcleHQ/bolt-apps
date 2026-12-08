@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "hn-pulse",
+  "title": "HN Pulse",
+  "role": "Engineers, founders, and researchers tracking Hacker News discussions",
+  "saves": "Opening hn.algolia.com and switching between story and thread links",
+  "summary": "Live Hacker News Algolia search returning ranked stories with points, comment counts, authors, and Markdown discussion links.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

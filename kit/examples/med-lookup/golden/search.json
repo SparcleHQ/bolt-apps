@@ -1,0 +1,34 @@
+[
+  {
+    "title": "ADVIL (IBUPROFEN)",
+    "subtitle": "openFDA SPL label - ORAL",
+    "icon": "Activity",
+    "body": "**Generic:** `IBUPROFEN` | **Route:** `ORAL`\n\n**Warnings:** NSAIDs may cause an increased risk of serious cardiovascular thrombotic events and GI bleeding.\n\n**Indications:** Temporarily relieves minor aches and pains due to headache, toothache, backache, or minor pain of arthritis.\n\n**Dosage:** Adults and children 12 years and over: take 1 tablet every 4 to 6 hours while symptoms persist.\n\n**Top FAERS Reactions:** NAUSEA (4210), HEADACHE (3180)\n\n_Informational reference from openFDA; not medical advice._",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "OPENFDA",
+    "copy_text": "ADVIL [IBUPROFEN]: Temporarily relieves minor aches and pains due to headache, toothache, backache, or minor pain of arthritis.",
+    "open_url": "https://labels.fda.gov/"
+  },
+  {
+    "title": "NCT05551234 - Postoperative Analgesia Comparison Study",
+    "subtitle": "ClinicalTrials.gov - RECRUITING",
+    "icon": "Activity",
+    "body": "**Trial:** NCT05551234\n**Status:** RECRUITING\n**Top FAERS Signals for ibuprofen:** NAUSEA (4210), HEADACHE (3180)\n\n_Informational reference from ClinicalTrials.gov; not medical advice._",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "RECRUITING",
+    "copy_text": "NCT05551234: Postoperative Analgesia Comparison Study [RECRUITING]",
+    "open_url": "https://clinicaltrials.gov/study/NCT05551234"
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "script": "scripts/social-pulse__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/social-pulse__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns social posts",
+      "os": "macos",
+      "args": [
+        "bolt"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Alice Chen",
+          "Bluesky"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a topic to search social pulse"
+        ]
+      }
+    }
+  ]
+}

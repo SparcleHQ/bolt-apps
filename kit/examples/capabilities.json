@@ -32,7 +32,13 @@
       "limit": "The bind.body template is limited to 16384 characters (the expanded body is not); the kit hands at most 8000 characters and 40 lines.",
       "kind": "markdown",
       "also": [
-        "pulse-feed"
+        "pulse-feed",
+        "fzf-find",
+        "code-search",
+        "pkg-radar",
+        "reddit-pulse",
+        "social-pulse",
+        "geo-weather"
       ],
       "since": "0.1.181",
       "older_bolt": "Every Bolt that runs Bolt Apps reads it."
@@ -51,7 +57,16 @@
         "acme-dash",
         "pulse-feed",
         "coroot",
-        "obs"
+        "obs",
+        "mdn-docs",
+        "hn-pulse",
+        "oss-radar",
+        "paper-radar",
+        "diet-check",
+        "recipe-hunt",
+        "med-lookup",
+        "account-intel",
+        "talent-pulse"
       ],
       "since": "0.1.181",
       "older_bolt": "Every Bolt that runs Bolt Apps reads it."
@@ -126,7 +141,10 @@
       "limit": "Label and value fields of the selected row.",
       "kind": "detail",
       "since": "0.1.181",
-      "older_bolt": "Every Bolt that runs Bolt Apps reads it."
+      "older_bolt": "Every Bolt that runs Bolt Apps reads it.",
+      "also": [
+        "domain-intel"
+      ]
     },
     {
       "id": "widget.json_tree",
@@ -139,7 +157,8 @@
       "limit": "Reads a nested object from the row field named in bind.source.",
       "kind": "json_tree",
       "also": [
-        "json-tree-browser"
+        "json-tree-browser",
+        "edgar-fx"
       ],
       "since": "0.1.181",
       "older_bolt": "Every Bolt that runs Bolt Apps reads it."
@@ -196,7 +215,11 @@
       "test": "kit/python/tests/test_hero.py",
       "limit": "Needs Bolt 182. A full-width picture above the tile and title, aspect kept, at most 360 px high, with a rounded frame, an optional caption and credit line (caption, alt and credit at most 200 characters each). src must expand to an inline data:image (png, jpeg, gif, webp, avif or bmp, up to 1 MiB); a web address is blocked, and a missing or invalid src draws no hero and leaves the pane as it was. src is a template that may join at most 16 {{ }} references (4096 characters), and a row text field is cut at 4,000 characters, so a picture can take at most 16 fields: about 47 KB. The stdlib cannot resize, so give kit.hero_fields() an already small png, jpeg, gif or webp (it refuses avif and bmp bytes, which Bolt takes: pass a data:image/avif;base64 string and it is split as it is) (it refuses one that needs more than 16 parts: use a smaller picture). A Bolt 0.1.181 REFUSES THE WHOLE PACK when one app uses hero (\"unknown key for a entity_preview pane\"), and a local schema_version 1 file only warns and shows no hero: so bolt-app.json must say min_bolt_version 0.1.182 (a proposal: Bolt 0.1.185 and newer enforce min_bolt_version at install time; Bolt 0.1.184 and older ignore it, and bolt-apps lint, check and pack require it) and the pack must go only to people on Bolt 182 or newer. image_url stays the 40 pixel avatar. From the Bolt 182 source and sample runs, not seen in a running Bolt 182.",
       "since": "0.1.182",
-      "older_bolt": "A Bolt older than 0.1.182 refuses the whole pack that uses it; set min_bolt_version 0.1.182."
+      "older_bolt": "A Bolt older than 0.1.182 refuses the whole pack that uses it; set min_bolt_version 0.1.182.",
+      "also": [
+        "star-watch",
+        "flight-watch"
+      ]
     },
     {
       "id": "markdown.inline_picture",
@@ -320,7 +343,8 @@
         "inventory",
         "marketing-campaigns",
         "security-posture",
-        "support-desk"
+        "support-desk",
+        "cloud-status"
       ]
     },
     {
@@ -346,7 +370,10 @@
       "limit": "Needs Bolt 0.1.184: set min_bolt_version 0.1.184 in bolt-app.json (any older Bolt refuses the whole pack that uses graph, in every schema_version; Bolt 0.1.185 and newer enforce min_bolt_version at install time; 0.1.184 and older ignore it). Each row is a node; bind.to names the ids it points to (commas or a list). Bolt lays it out: at most 60 nodes and 200 edges are drawn; past that it groups nodes by bind.group and says so, or shows a table with the reason when there is no group. status is drawn filled (critical), dashed (warning) or plain (healthy), never by color: words, not case sensitive: critical (critical, error, down, failing), warning (warning, warn, degraded), healthy (healthy, ok, up); any other word is drawn plain. The 100 ms drawing budget is measured on the machine, so a very slow machine may show the table for the same rows. Drawn by no real Bolt in this repo yet: the app is lint and fixture tested only.",
       "kind": "graph",
       "since": "0.1.184",
-      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses graph."
+      "older_bolt": "A Bolt older than 0.1.184 refuses the whole pack that uses graph.",
+      "also": [
+        "cloud-status"
+      ]
     },
     {
       "id": "layout.list_widget",
@@ -1006,7 +1033,10 @@
       ],
       "example_note": "no example yet",
       "since": "0.1.181",
-      "older_bolt": "Every Bolt that runs Bolt Apps reads it."
+      "older_bolt": "Every Bolt that runs Bolt Apps reads it.",
+      "also": [
+        "fzf-find"
+      ]
     },
     {
       "id": "actions.primary",

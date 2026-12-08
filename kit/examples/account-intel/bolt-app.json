@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "account-intel",
+  "title": "Account Intel",
+  "role": "GTM, sales engineers, and analysts prepping an account brief in 5 seconds",
+  "saves": "Stitched lookups across DNS records, WHOIS, HN search, and news before calls",
+  "summary": "Live DNS SaaS stack fingerprinting, RDAP domain registration, HN mentions, and optional BRAVE_API_KEY web results.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

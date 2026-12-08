@@ -225,6 +225,33 @@ End-to-end pack install review, first-run approval, and CLI authoring commands.
 <tr><td width="480" valign="top"><img src="images/terminal-new-check.png" alt="Terminal showing ./bolt-apps new script-template my-tool, then ./bolt-apps check my-tool passing ten cases." width="480"><br><br><img src="images/terminal-ship.png" alt="Terminal showing the ship output: the pack file name and the five install steps." width="480"></td><td valign="top"><code>new</code>, <code>check</code>, <code>ship</code>: from template to a pack you can install (the app is named my-tool).<br><br><strong>Example:</strong> <a href="../kit/examples/script-template"><code>script-template</code></a><br><br><strong>Capability row:</strong> none<br><br><strong>How to get this:</strong> See <code>kit/examples/QUICKSTART.md</code>.</td></tr>
 </table>
 
+## Live workspace and public-API examples
+
+These examples under `kit/examples/` connect to live local tools or free public APIs with built-in fixture fallbacks (screenshots will follow):
+
+| Example | Title | Right pane | Live source |
+|---|---|---|---|
+| [`fzf-find`](../kit/examples/fzf-find) | FZF File Finder | `markdown` + `emits: File` (Enter opens, Tab reveals in Finder) | Local `fzf --filter` workspace scan |
+| [`star-watch`](../kit/examples/star-watch) | Night Sky Watch | `entity_preview` + 440x220 PNG `hero` (0.1.182+) | Open-Meteo + Open-Meteo Geo + WhereTheISS |
+| [`flight-watch`](../kit/examples/flight-watch) | Live Flight Watch | `entity_preview` + 440x220 PNG `hero` (0.1.182+) | OpenSky Network + AviationWeather.gov + Open-Meteo |
+| [`diet-check`](../kit/examples/diet-check) | Diet & Nutrition Search | `entity_preview` | Open Food Facts |
+| [`recipe-hunt`](../kit/examples/recipe-hunt) | Recipe Finder | `entity_preview` | TheMealDB |
+| [`code-search`](../kit/examples/code-search) | OSS Code Search | `markdown` | `grep.app` + optional `GITHUB_TOKEN` |
+| [`pkg-radar`](../kit/examples/pkg-radar) | Package Registry Radar | `markdown` | npm, PyPI, crates.io + OSV.dev |
+| [`domain-intel`](../kit/examples/domain-intel) | Domain Recon | `detail` | Google DoH + RDAP + `crt.sh` |
+| [`edgar-fx`](../kit/examples/edgar-fx) | EDGAR & FX Brief | `json_tree` | SEC EDGAR XBRL + Frankfurter ECB FX |
+| [`med-lookup`](../kit/examples/med-lookup) | Med & Trials Lookup | `entity_preview` | openFDA + ClinicalTrials.gov |
+| [`mdn-docs`](../kit/examples/mdn-docs) | MDN Web Docs | `entity_preview` | MDN Web Docs |
+| [`hn-pulse`](../kit/examples/hn-pulse) | Hacker News Pulse | `entity_preview` | HN Algolia |
+| [`oss-radar`](../kit/examples/oss-radar) | Open Source Radar | `entity_preview` | GitHub Search API |
+| [`paper-radar`](../kit/examples/paper-radar) | Paper Radar | `entity_preview` | OpenAlex API |
+| [`reddit-pulse`](../kit/examples/reddit-pulse) | Community Threads | `markdown` | Lemmy API + optional `REDDIT_ACCESS_TOKEN` |
+| [`social-pulse`](../kit/examples/social-pulse) | Social Pulse | `markdown` | Bluesky API + optional `X_BEARER_TOKEN` |
+| [`account-intel`](../kit/examples/account-intel) | Account Intel | `entity_preview` | Google DoH + RDAP + HN Algolia |
+| [`talent-pulse`](../kit/examples/talent-pulse) | Talent & Author Pulse | `entity_preview` | GitHub Users + OpenAlex Authors |
+| [`geo-weather`](../kit/examples/geo-weather) | City Weather & Air Quality | `markdown` | Open-Meteo Forecast + Air Quality |
+| [`cloud-status`](../kit/examples/cloud-status) | Cloud Status Board | `tabs` (0.1.185+) + `graph` (0.1.184+) | 7 public Statuspage feeds |
+
 ## Not shown yet
 
-JSON tree, branch explorer, repo-radar chart and the around example with live data have no clean recording yet.
+JSON tree, branch explorer, repo-radar chart, the around example, and the 20 live workspace/public-API examples above have no clean Bolt capture yet.

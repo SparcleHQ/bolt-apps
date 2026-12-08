@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "flight-watch",
+  "title": "Flight Radar",
+  "role": "Travelers, aviation enthusiasts, and operations teams tracking airport traffic and weather",
+  "saves": "Opening Flightradar24 plus an aviation weather decoder for quick airport checks",
+  "summary": "Live ADS-B flights around any major airport or city plotted onto a dark ATC radar-scope PNG with FAA/NOAA METAR flight rules (needs Bolt 182). No API key required.",
+  "author": { "name": "Bolt Apps examples", "link": "https://github.com/SparcleHQ/bolt-apps" },
+  "tier": 3,
+  "permissions": ["runs_commands"],
+  "platforms": ["macos", "linux"],
+  "min_bolt_version": "0.1.182",
+  "requires": [{ "interpreter": "python", "min_version": "3.9" }],
+  "tests": []
+}

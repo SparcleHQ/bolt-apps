@@ -1,0 +1,36 @@
+[
+  {
+    "title": "Zero-copy Rust ring buffers for terminal UIs",
+    "subtitle": "412 pts - 138 comments - by oxide_dev",
+    "icon": "TrendingUp",
+    "body": "- **Author:** `oxide_dev` | **Score:** 412 pts | **Comments:** 138 | **Posted:** 2026-12-07T16:10:00Z\n- **HN Thread:** https://news.ycombinator.com/item?id=42001011\n- **Article URL:** https://example.org/rust-ring",
+    "actions": [],
+    "url": "https://news.ycombinator.com/item?id=42001011",
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "- Zero-copy Rust ring buffers for terminal UIs - https://news.ycombinator.com/item?id=42001011",
+    "open_url": "https://news.ycombinator.com/item?id=42001011"
+  },
+  {
+    "title": "Rust compiler incremental checks deep dive",
+    "subtitle": "289 pts - 74 comments - by rustc_fan",
+    "icon": "TrendingUp",
+    "body": "- **Author:** `rustc_fan` | **Score:** 289 pts | **Comments:** 74 | **Posted:** 2026-12-06T12:40:00Z\n- **HN Thread:** https://news.ycombinator.com/item?id=42001012\n- **Article URL:** https://example.org/rustc",
+    "actions": [],
+    "url": "https://news.ycombinator.com/item?id=42001012",
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "- Rust compiler incremental checks deep dive - https://news.ycombinator.com/item?id=42001012",
+    "open_url": "https://news.ycombinator.com/item?id=42001012"
+  }
+]

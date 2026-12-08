@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "reddit-pulse",
+  "title": "Community Thread Pulse",
+  "role": "Developers, buyers, and researchers reading community consensus",
+  "saves": "Scrolling through thread clutter just to compare community discussions",
+  "summary": "Live Lemmy community search (plus optional REDDIT_ACCESS_TOKEN for Reddit OAuth) rendered as clean Markdown threads.",
+  "author": { "name": "Bolt Apps examples", "link": "https://github.com/SparcleHQ/bolt-apps" },
+  "tier": 3,
+  "permissions": ["runs_commands"],
+  "platforms": ["macos", "linux"],
+  "requires": [{ "interpreter": "python", "min_version": "3.9" }],
+  "tests": []
+}

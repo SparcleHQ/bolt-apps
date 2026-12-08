@@ -1,0 +1,33 @@
+{
+  "script": "scripts/med-lookup__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/med-lookup__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "ibuprofen"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "IBUPROFEN",
+          "NCT05551234"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a medication or active ingredient"
+        ]
+      }
+    }
+  ]
+}

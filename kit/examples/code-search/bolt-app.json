@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "code-search",
+  "title": "OSS Code Search",
+  "role": "Developers searching public open-source codebases for API patterns",
+  "saves": "Opening browser tabs and grepping repositories manually",
+  "summary": "Live grep.app OSS code search (plus optional GITHUB_TOKEN) with file metadata beside syntax-highlighted code snippets.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": [],
+  "min_bolt_version": "0.1.185"
+}

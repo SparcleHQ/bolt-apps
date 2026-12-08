@@ -1,0 +1,23 @@
+{
+  "app": {
+    "id": "account-intel",
+    "chip": "account-intel",
+    "title": "Account Intel",
+    "icon": "building-2",
+    "description": "Live DNS SaaS fingerprinting, RDAP registration dates, HN mentions, plus optional BRAVE_API_KEY."
+  },
+  "hosts": [
+    "dns.google",
+    "rdap.org",
+    "hn.algolia.com",
+    "api.search.brave.com",
+    "rdap.verisign.com",
+    "rdap.markmonitor.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-account-intel/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 524288
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "script": "scripts/pkg-radar__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/pkg-radar__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "fastapi"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "fastapi",
+          "pip install fastapi"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a package name to inspect"
+        ]
+      }
+    }
+  ]
+}

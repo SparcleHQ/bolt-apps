@@ -1,0 +1,23 @@
+{
+  "app": {
+    "id": "flight-watch",
+    "chip": "flight-watch",
+    "title": "Flight Radar",
+    "icon": "Navigation",
+    "description": "Live OpenSky ADS-B aircraft radar-scope PNG and AviationWeather.gov METAR around any airport or city (needs Bolt 182). Optional AVIATIONSTACK_API_KEY for gate/route enrichment."
+  },
+  "hosts": [
+    "opensky-network.org",
+    "aviationweather.gov",
+    "geocoding-api.open-meteo.com",
+    "api.aviationstack.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-flight-watch/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576,
+    "cache_ttl_s": 45
+  },
+  "default_airport": "SFO"
+}

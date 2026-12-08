@@ -1,0 +1,34 @@
+{
+  "script": "scripts/fzf-find__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 1,
+  "kit": "scripts/fzf-find__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query bolt returns ranked file rows and code preview",
+      "os": "macos",
+      "args": [
+        "bolt"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "bolt_app_engine.py",
+          "lookup_rows",
+          "Path:"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts for a fuzzy file pattern",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a file query to fuzzy-search"
+        ]
+      }
+    }
+  ]
+}

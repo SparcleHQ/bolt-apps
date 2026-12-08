@@ -1,0 +1,19 @@
+{
+  "app": {
+    "id": "social-pulse",
+    "chip": "social-pulse",
+    "title": "Social Pulse",
+    "icon": "Share2",
+    "description": "Live Bluesky public post search (plus optional X_BEARER_TOKEN) with engagement counts and direct links."
+  },
+  "hosts": [
+    "api.bsky.app",
+    "api.x.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-social-pulse/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

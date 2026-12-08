@@ -1,0 +1,33 @@
+{
+  "script": "scripts/geo-weather__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/geo-weather__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns forecast and AQI table",
+      "os": "macos",
+      "args": [
+        "Tokyo"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Tokyo",
+          "US AQI"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a city for weather"
+        ]
+      }
+    }
+  ]
+}

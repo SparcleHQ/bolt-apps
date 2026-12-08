@@ -1,0 +1,36 @@
+[
+  {
+    "title": "Window: fetch() method",
+    "subtitle": "Web/API/Window/fetch (en-US)",
+    "icon": "BookOpen",
+    "body": "**URL:** https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch\n\nThe global fetch() method starts the process of fetching a resource from the network, returning a promise that resolves to the Response object.",
+    "actions": [],
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch",
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "- Window: fetch[] method - https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch",
+    "open_url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch"
+  },
+  {
+    "title": "Fetch API",
+    "subtitle": "Web/API/Fetch_API (en-US)",
+    "icon": "BookOpen",
+    "body": "**URL:** https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API\n\nThe Fetch API provides a JavaScript interface for accessing and manipulating parts of the protocol, such as requests and responses.",
+    "actions": [],
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "- Fetch API - https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+    "open_url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+  }
+]

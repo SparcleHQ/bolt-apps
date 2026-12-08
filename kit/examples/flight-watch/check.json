@@ -1,0 +1,25 @@
+{
+  "script": "scripts/flight-watch__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/flight-watch__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "renders deterministic ATC radar PNG heroes and METAR flight rows",
+      "os": "macos",
+      "args": [
+        "SFO"
+      ],
+      "golden": "golden/sfo.json",
+      "expect": {
+        "text_present": [
+          "Airspace Radar",
+          "KSFO",
+          "UAL875",
+          "SWA1422"
+        ]
+      }
+    }
+  ]
+}

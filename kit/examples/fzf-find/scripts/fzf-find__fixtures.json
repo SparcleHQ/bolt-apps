@@ -1,0 +1,30 @@
+{
+  "root": "/workspace/bolt-apps",
+  "engine": "fzf 0.57 (sample)",
+  "files": [
+    {
+      "rel": "kit/python/bolt_app_engine.py",
+      "lang": "python",
+      "size_bytes": 93120,
+      "mtime": "2026-12-07 23:40",
+      "lines": 1781,
+      "snippet": "def lookup_rows(cfg, items, query, glob, server_search=False):\n    lk = cfg[\"lookup\"]\n    q = query.lower()\n    exact = [x for x in items if any(str(get_path(x, f)).lower() == q for f in lk[\"match\"])]\n    hits = exact or [x for x in items if any(q in str(get_path(x, f) or \"\").lower() for f in lk[\"match\"])]\n    if not hits and server_search and items:\n        hits = items\n    return [item_row(cfg, view, x, glob, None) for x in hits[:10]]"
+    },
+    {
+      "rel": "toolkit/bin/bolt-apps.mjs",
+      "lang": "javascript",
+      "size_bytes": 18420,
+      "mtime": "2026-12-07 21:15",
+      "lines": 412,
+      "snippet": "import { lintDir } from '../lib/lint.mjs';\nimport { checkApp } from '../lib/check.mjs';\nimport { packApp, verifyTarget } from '../lib/pack.mjs';\nconst cmd = process.argv[2];"
+    },
+    {
+      "rel": "kit/python/bolt_app_kit/hero.py",
+      "lang": "python",
+      "size_bytes": 4210,
+      "mtime": "2026-12-06 18:10",
+      "lines": 77,
+      "snippet": "def hero_fields(image, prefix=\"img\", max_parts=HERO_MAX_PARTS):\n    uri = \"data:%s;base64,%s\" % (mime, base64.b64encode(raw).decode(\"ascii\"))\n    n = -(-len(uri) // FIELD_CHARS)\n    return dict((\"%s%d\" % (prefix, i + 1), uri[i * FIELD_CHARS:(i + 1) * FIELD_CHARS]) for i in range(n))"
+    }
+  ]
+}

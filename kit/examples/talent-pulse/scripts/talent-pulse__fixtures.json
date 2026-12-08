@@ -1,0 +1,31 @@
+{
+  "profiles": [
+    {
+      "login": "torvalds",
+      "name": "Linus Torvalds",
+      "company": "Linux Foundation",
+      "location": "Portland, OR",
+      "bio": "Creator of Linux and Git",
+      "public_repos": 8,
+      "followers": 225000,
+      "public_gists": 0,
+      "html_url": "https://github.com/torvalds"
+    }
+  ],
+  "authors": [
+    {
+      "id": "https://openalex.org/A5000001",
+      "display_name": "Linus Torvalds",
+      "works_count": 14,
+      "cited_by_count": 4820,
+      "summary_stats": {
+        "h_index": 9
+      },
+      "last_known_institutions": [
+        {
+          "display_name": "University of Helsinki"
+        }
+      ]
+    }
+  ]
+}

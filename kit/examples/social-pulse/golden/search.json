@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Alice Chen (@alice.bsky.social)",
+    "subtitle": "Bluesky - 184 likes - 42 reposts - 2026-12-07T18:20",
+    "icon": "Share2",
+    "body": "Shipping local-first Bolt utilities with real free APIs beats fake dashboard screenshots every day.\n\n- **Engagement:** 184 likes, 42 reposts, 19 replies\n- **Link:** https://bsky.app/profile/alice.bsky.social/post/3abc\n\n_Bluesky live (optional: set X_BEARER_TOKEN in ~/.config/social-pulse/.env to blend X posts)._",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "BLUESKY",
+    "copy_text": "@alice.bsky.social https://bsky.app/profile/alice.bsky.social/post/3abc: Shipping local-first Bolt utilities with real free APIs beats fake dashboard screenshots every day.",
+    "open_url": "https://bsky.app/profile/alice.bsky.social/post/3abc"
+  }
+]

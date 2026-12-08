@@ -1,0 +1,33 @@
+{
+  "script": "scripts/mdn-docs__engine.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/mdn-docs__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "fetch"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Window: fetch()",
+          "Web/API/Fetch_API"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts for input",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Search MDN Web Docs"
+        ]
+      }
+    }
+  ]
+}

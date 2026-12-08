@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "fzf-find",
+  "title": "FZF File Finder",
+  "role": "Developers and power users jumping straight to local files and code snippets",
+  "saves": "Opening a terminal window and piping find into fzf just to inspect or copy a file path",
+  "summary": "Runs local fzf --filter over your dev workspace on Enter, listing top ranked files on the left with file metadata and a syntax-highlighted code preview on the right.",
+  "author": { "name": "Bolt Apps examples", "link": "https://github.com/SparcleHQ/bolt-apps" },
+  "tier": 3,
+  "permissions": ["runs_commands"],
+  "platforms": ["macos", "linux"],
+  "min_bolt_version": "0.1.185",
+  "requires": [{ "interpreter": "python", "min_version": "3.9" }],
+  "tests": []
+}

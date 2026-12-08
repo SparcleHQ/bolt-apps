@@ -1,0 +1,20 @@
+{
+  "search": {
+    "documents": [
+      {
+        "mdn_url": "/en-US/docs/Web/API/Window/fetch",
+        "title": "Window: fetch() method",
+        "slug": "Web/API/Window/fetch",
+        "locale": "en-US",
+        "summary": "The global fetch() method starts the process of fetching a resource from the network, returning a promise that resolves to the Response object."
+      },
+      {
+        "mdn_url": "/en-US/docs/Web/API/Fetch_API",
+        "title": "Fetch API",
+        "slug": "Web/API/Fetch_API",
+        "locale": "en-US",
+        "summary": "The Fetch API provides a JavaScript interface for accessing and manipulating parts of the protocol, such as requests and responses."
+      }
+    ]
+  }
+}

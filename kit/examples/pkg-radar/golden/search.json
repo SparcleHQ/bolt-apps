@@ -1,0 +1,25 @@
+[
+  {
+    "title": "fastapi (pypi@0.115.6)",
+    "subtitle": "0 OSV advisories - license MIT",
+    "icon": "Layers",
+    "body": "**Install:** `pip install fastapi`\n\nFastAPI framework, high performance, easy to learn, ready for production.\n\n**OSV Advisories (0):**\n- No known OSV vulnerabilities recorded for this package.\n\nRegistry: [pypi](https://pypi.org/project/fastapi)",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "CLEAN",
+    "copy_text": "pip install fastapi",
+    "open_url": "https://pypi.org/project/fastapi",
+    "pkg": "fastapi",
+    "eco": "pypi",
+    "version": "0.115.6",
+    "license": "MIT",
+    "cves": "0",
+    "install": "pip install fastapi",
+    "meta_bar": "License MIT | 0 OSV CVEs | pip install fastapi"
+  }
+]

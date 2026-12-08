@@ -1,0 +1,42 @@
+{
+  "app": {
+    "id": "fzf-find",
+    "chip": "fzf-find",
+    "title": "FZF File Finder",
+    "icon": "Terminal",
+    "description": "Fuzzy-find local workspace files with fzf and preview syntax-highlighted file slices beside file metadata."
+  },
+  "scan": {
+    "max_files": 6000,
+    "max_results": 10,
+    "preview_lines": 34,
+    "skip_dirs": [
+      ".git",
+      "node_modules",
+      "target",
+      ".venv",
+      "venv",
+      "__pycache__",
+      "dist",
+      "build",
+      ".next",
+      ".cache",
+      "artifacts",
+      "tmp",
+      "Library",
+      "Movies",
+      "Music",
+      "Pictures",
+      ".Trash"
+    ],
+    "secret_names": [
+      ".env",
+      ".pem",
+      ".key",
+      ".p12",
+      "id_rsa",
+      "id_ed25519",
+      "key.pem"
+    ]
+  }
+}

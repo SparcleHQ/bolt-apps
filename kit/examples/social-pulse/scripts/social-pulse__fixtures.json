@@ -1,0 +1,15 @@
+{
+  "posts": [
+    {
+      "net": "Bluesky",
+      "author": "Alice Chen",
+      "handle": "@alice.bsky.social",
+      "likes": 184,
+      "reposts": 42,
+      "replies": 19,
+      "created": "2026-12-07T18:20",
+      "text": "Shipping local-first Bolt utilities with real free APIs beats fake dashboard screenshots every day.",
+      "url": "https://bsky.app/profile/alice.bsky.social/post/3abc"
+    }
+  ]
+}

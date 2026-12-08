@@ -1,0 +1,345 @@
+[
+  {
+    "title": "Cloud Health Summary (6/7 operational)",
+    "subtitle": "1 degraded or monitoring across live Statuspage feeds",
+    "icon": "Activity",
+    "body": "",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "LIVE",
+    "copy_text": "6/7 operational across GitHub, Cloudflare, OpenAI, Datadog, Vercel, Linear, Atlassian",
+    "data": {
+      "tiles": [
+        {
+          "kpi_label": "Healthy vendors",
+          "kpi_value": 6,
+          "kpi_unit": "/7",
+          "kpi_max": 7,
+          "kpi_note": "live Statuspage feeds",
+          "kpi_visual": "ring"
+        },
+        {
+          "kpi_label": "Degraded / Watch",
+          "kpi_value": 1,
+          "kpi_unit": "",
+          "kpi_max": 7,
+          "kpi_note": "active alerts",
+          "kpi_visual": "bar"
+        },
+        {
+          "kpi_label": "Mean latency",
+          "kpi_value": 135,
+          "kpi_unit": "ms",
+          "kpi_max": 1000,
+          "kpi_note": "Statuspage HTTP RTT",
+          "kpi_visual": "bar"
+        }
+      ],
+      "vendors": [
+        {
+          "vendor": "GitHub",
+          "status": "All Systems Operational",
+          "ms": 142,
+          "comps": 9,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Cloudflare",
+          "status": "All Systems Operational",
+          "ms": 98,
+          "comps": 14,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        },
+        {
+          "vendor": "Datadog",
+          "status": "All Systems Operational",
+          "ms": 120,
+          "comps": 10,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Vercel",
+          "status": "All Systems Operational",
+          "ms": 110,
+          "comps": 6,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Linear",
+          "status": "All Systems Operational",
+          "ms": 134,
+          "comps": 5,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Atlassian",
+          "status": "All Systems Operational",
+          "ms": 156,
+          "comps": 7,
+          "flag": "ok",
+          "inc": 0
+        }
+      ],
+      "inc": [
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        }
+      ]
+    },
+    "open_url": "https://www.githubstatus.com/",
+    "gavail": 85.7
+  },
+  {
+    "title": "Dependency Map",
+    "subtitle": "Live provider health plotted on service graph",
+    "icon": "GitMerge",
+    "body": "",
+    "nav": {
+      "view": "map"
+    },
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "",
+    "data": {
+      "tiles": [
+        {
+          "kpi_label": "Healthy vendors",
+          "kpi_value": 6,
+          "kpi_unit": "/7",
+          "kpi_max": 7,
+          "kpi_note": "live Statuspage feeds",
+          "kpi_visual": "ring"
+        },
+        {
+          "kpi_label": "Degraded / Watch",
+          "kpi_value": 1,
+          "kpi_unit": "",
+          "kpi_max": 7,
+          "kpi_note": "active alerts",
+          "kpi_visual": "bar"
+        },
+        {
+          "kpi_label": "Mean latency",
+          "kpi_value": 135,
+          "kpi_unit": "ms",
+          "kpi_max": 1000,
+          "kpi_note": "Statuspage HTTP RTT",
+          "kpi_visual": "bar"
+        }
+      ],
+      "vendors": [
+        {
+          "vendor": "GitHub",
+          "status": "All Systems Operational",
+          "ms": 142,
+          "comps": 9,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Cloudflare",
+          "status": "All Systems Operational",
+          "ms": 98,
+          "comps": 14,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        },
+        {
+          "vendor": "Datadog",
+          "status": "All Systems Operational",
+          "ms": 120,
+          "comps": 10,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Vercel",
+          "status": "All Systems Operational",
+          "ms": 110,
+          "comps": 6,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Linear",
+          "status": "All Systems Operational",
+          "ms": 134,
+          "comps": 5,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Atlassian",
+          "status": "All Systems Operational",
+          "ms": 156,
+          "comps": 7,
+          "flag": "ok",
+          "inc": 0
+        }
+      ],
+      "inc": [
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        }
+      ]
+    },
+    "gavail": 85.7
+  },
+  {
+    "title": "Vendor Breakdown (7 providers)",
+    "subtitle": "Enter for per-vendor latency and component drill-down",
+    "icon": "Wifi",
+    "body": "",
+    "nav": {
+      "view": "about"
+    },
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "",
+    "data": {
+      "tiles": [
+        {
+          "kpi_label": "Healthy vendors",
+          "kpi_value": 6,
+          "kpi_unit": "/7",
+          "kpi_max": 7,
+          "kpi_note": "live Statuspage feeds",
+          "kpi_visual": "ring"
+        },
+        {
+          "kpi_label": "Degraded / Watch",
+          "kpi_value": 1,
+          "kpi_unit": "",
+          "kpi_max": 7,
+          "kpi_note": "active alerts",
+          "kpi_visual": "bar"
+        },
+        {
+          "kpi_label": "Mean latency",
+          "kpi_value": 135,
+          "kpi_unit": "ms",
+          "kpi_max": 1000,
+          "kpi_note": "Statuspage HTTP RTT",
+          "kpi_visual": "bar"
+        }
+      ],
+      "vendors": [
+        {
+          "vendor": "GitHub",
+          "status": "All Systems Operational",
+          "ms": 142,
+          "comps": 9,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Cloudflare",
+          "status": "All Systems Operational",
+          "ms": 98,
+          "comps": 14,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        },
+        {
+          "vendor": "Datadog",
+          "status": "All Systems Operational",
+          "ms": 120,
+          "comps": 10,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Vercel",
+          "status": "All Systems Operational",
+          "ms": 110,
+          "comps": 6,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Linear",
+          "status": "All Systems Operational",
+          "ms": 134,
+          "comps": 5,
+          "flag": "ok",
+          "inc": 0
+        },
+        {
+          "vendor": "Atlassian",
+          "status": "All Systems Operational",
+          "ms": 156,
+          "comps": 7,
+          "flag": "ok",
+          "inc": 0
+        }
+      ],
+      "inc": [
+        {
+          "vendor": "OpenAI",
+          "status": "Elevated API latency",
+          "ms": 185,
+          "comps": 8,
+          "flag": "warn",
+          "inc": 1
+        }
+      ]
+    },
+    "gavail": 85.7
+  }
+]

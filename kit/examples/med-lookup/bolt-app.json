@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "med-lookup",
+  "title": "Med & Trial Lookup",
+  "role": "Clinicians, life-science analysts, and pharmacists checking drug labels and trials",
+  "saves": "Opening DailyMed, openFDA, and ClinicalTrials.gov separately",
+  "summary": "Live openFDA SPL drug labels, FAERS reaction signals, and ClinicalTrials.gov v2 studies (plus optional OPENFDA_API_KEY).",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

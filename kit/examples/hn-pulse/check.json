@@ -1,0 +1,33 @@
+{
+  "script": "scripts/hn-pulse__engine.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/hn-pulse__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "rust"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Zero-copy Rust",
+          "news.ycombinator.com"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts for input",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Search Hacker News stories"
+        ]
+      }
+    }
+  ]
+}

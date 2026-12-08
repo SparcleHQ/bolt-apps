@@ -1,0 +1,29 @@
+{
+  "packages": [
+    {
+      "pkg": "fastapi",
+      "eco": "pypi",
+      "ver": "0.115.6",
+      "license": "MIT",
+      "desc": "FastAPI framework, high performance, easy to learn, ready for production.",
+      "install": "pip install fastapi",
+      "url": "https://pypi.org/project/fastapi",
+      "vulns": []
+    },
+    {
+      "pkg": "lodash",
+      "eco": "npm",
+      "ver": "4.17.21",
+      "license": "MIT",
+      "desc": "Lodash modular utilities.",
+      "install": "npm i lodash",
+      "url": "https://www.npmjs.com/package/lodash",
+      "vulns": [
+        {
+          "id": "GHSA-jf85-cpcp-j695",
+          "summary": "Prototype pollution in older versions prior to 4.17.21"
+        }
+      ]
+    }
+  ]
+}

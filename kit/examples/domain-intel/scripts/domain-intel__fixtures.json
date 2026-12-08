@@ -1,0 +1,15 @@
+{
+  "sample": {
+    "domain": "acme.example.com",
+    "ipv4": "192.0.2.10, 192.0.2.11",
+    "registrar": "Example Registrar, Inc.",
+    "expiry": "2033-02-17",
+    "issuer": "Example Trust Services CA",
+    "cert_exp": "2027-02-10",
+    "ns": "ns1.example.com, ns2.example.com",
+    "mx": "mx.example.com",
+    "spf": "v=spf1 ip4:198.51.100.0/24 include:_spf.mx.example.com -all",
+    "dmarc": "v=DMARC1; p=reject; sp=reject;",
+    "cert_count": 8
+  }
+}

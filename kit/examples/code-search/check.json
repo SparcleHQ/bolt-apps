@@ -1,0 +1,33 @@
+{
+  "script": "scripts/code-search__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/code-search__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "AbortController"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "tanstack/query",
+          "AbortController"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a code pattern or symbol"
+        ]
+      }
+    }
+  ]
+}

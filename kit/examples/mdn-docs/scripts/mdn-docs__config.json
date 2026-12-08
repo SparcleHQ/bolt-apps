@@ -1,0 +1,76 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "mdn-docs",
+    "chip": "mdn-docs",
+    "title": "MDN Web Docs",
+    "icon": "BookOpen",
+    "service": "MDN Web Docs",
+    "description": "Live search across MDN Web Docs with concise API summaries and direct links. No API key needed."
+  },
+  "api": {
+    "base_url": "https://developer.mozilla.org",
+    "user_agent": "bolt-apps-mdn-docs/1.2",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 180,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "search": {
+      "path": "/api/v1/search?q={query}&locale=en-US&size=10",
+      "data": "documents",
+      "map": {
+        "id": "mdn_url",
+        "title": "title",
+        "slug": "slug",
+        "summary": "summary",
+        "locale": "locale",
+        "mdn_url": "mdn_url"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "search",
+    "icon": "BookOpen",
+    "match": [
+      "title",
+      "slug",
+      "summary"
+    ],
+    "prompt_title": "Search MDN Web Docs",
+    "prompt_subtitle": "Type a Web API, CSS property, or HTML topic (e.g. fetch, AbortController, grid, demo)",
+    "none_title": "No MDN document found",
+    "examples": [
+      "fetch",
+      "AbortController",
+      "grid",
+      "localStorage",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{slug} ({locale})",
+      "icon": "BookOpen",
+      "badge": "MDN",
+      "url": "https://developer.mozilla.org{mdn_url}",
+      "copy": "{title} - https://developer.mozilla.org{mdn_url}",
+      "body": "**URL:** https://developer.mozilla.org{mdn_url}\n\n{summary}"
+    },
+    "widget": {
+      "kind": "entity_preview",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": [
+          "open",
+          "copy"
+        ]
+      }
+    }
+  }
+}

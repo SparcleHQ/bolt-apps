@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Tokyo, Japan (11.2 C - Mostly clear)",
+    "subtitle": "US AQI 28 - PM2.5 6.4 - UV 2.1 - Wind 8.5 km/h",
+    "icon": "CloudSun",
+    "body": "**Now:** 11.2 C (Mostly clear), Wind 8.5 km/h | **US AQI:** 28 | **PM2.5:** 6.4 ug/m3 | **UV:** 2.1\n\n| Date | High / Low | Rain % |\n|---|---|---|\n| 2026-12-08 | 14 C / 6 C | 10% |\n| 2026-12-09 | 15 C / 7 C | 5% |\n| 2026-12-10 | 13 C / 5 C | 40% |",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "11.2 C",
+    "copy_text": "Tokyo: 11.2 C Mostly clear, US AQI 28",
+    "open_url": "https://open-meteo.com/"
+  }
+]

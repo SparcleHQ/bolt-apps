@@ -1,0 +1,73 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "paper-radar",
+    "chip": "paper-radar",
+    "title": "Paper Radar",
+    "icon": "FileText",
+    "service": "OpenAlex",
+    "description": "Live OpenAlex academic paper search with citations, year, venue, open-access link, and DOI. No API key needed."
+  },
+  "api": {
+    "base_url": "https://api.openalex.org",
+    "user_agent": "bolt-apps-paper-radar/1.2 (mailto:hello@example.com)",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 300,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "works": {
+      "path": "/works?search={query}&per-page=10",
+      "data": "results",
+      "map": {
+        "id": "id",
+        "title": "title",
+        "year": "publication_year",
+        "cited": "cited_by_count",
+        "doi": "doi",
+        "venue": "primary_location.source.display_name",
+        "work_type": "type",
+        "oa_url": "open_access.oa_url"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "works",
+    "icon": "FileText",
+    "match": [
+      "title",
+      "venue"
+    ],
+    "prompt_title": "Search OpenAlex academic papers",
+    "prompt_subtitle": "Type a topic, method, or paper title (e.g. transformer, CRISPR, RAG, demo)",
+    "none_title": "No scholarly works found",
+    "examples": [
+      "transformer",
+      "CRISPR",
+      "flash attention",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{year} - {cited} citations - {venue}",
+      "icon": "FileText",
+      "badge": "{year}",
+      "url": "{doi}",
+      "copy": "{title} ({year}) - {doi}",
+      "body": "- **Year:** {year} | **Type:** {work_type} | **Citations:** {cited}\n- **Venue:** {venue}\n- **DOI:** {doi}\n- **Open Access:** {oa_url}"
+    },
+    "widget": {
+      "kind": "markdown",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": ["open", "copy"]
+      }
+    }
+  }
+}

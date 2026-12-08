@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "oss-radar",
+  "title": "OSS Repo Radar",
+  "role": "Developers evaluating open-source libraries before adding dependencies",
+  "saves": "Opening GitHub search tabs and checking stars, license, and language one by one",
+  "summary": "Live GitHub repository search ranked by stars with language, SPDX license, fork/issue counts, and repo summary.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

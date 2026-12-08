@@ -1,0 +1,36 @@
+{
+  "script": "scripts/cloud-status__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/cloud-status__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "overview returns live-shaped status tabs",
+      "os": "macos",
+      "args": [
+        "overview"
+      ],
+      "golden": "golden/overview.json",
+      "expect": {
+        "text_present": [
+          "Cloud Health Summary"
+        ]
+      }
+    },
+    {
+      "name": "map returns vendor dependency graph",
+      "os": "macos",
+      "args": [
+        "map"
+      ],
+      "golden": "golden/map.json",
+      "expect": {
+        "text_present": [
+          "GitHub",
+          "Cloudflare"
+        ]
+      }
+    }
+  ]
+}

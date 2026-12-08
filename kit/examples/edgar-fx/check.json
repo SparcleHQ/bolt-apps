@@ -1,0 +1,33 @@
+{
+  "script": "scripts/edgar-fx__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/edgar-fx__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "AAPL"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Apple Inc.",
+          "0000320193"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a ticker or currency"
+        ]
+      }
+    }
+  ]
+}

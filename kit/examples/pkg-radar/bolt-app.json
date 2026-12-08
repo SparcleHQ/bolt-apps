@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "pkg-radar",
+  "title": "Package & CVE Radar",
+  "role": "Engineers auditing npm, PyPI, and Rust dependencies before installing",
+  "saves": "Checking registry metadata and OSV.dev advisory pages separately",
+  "summary": "Live npm, PyPI, and crates.io version + OSV.dev vulnerability radar in one search pane.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": [],
+  "min_bolt_version": "0.1.185"
+}

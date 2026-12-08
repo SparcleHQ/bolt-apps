@@ -1,0 +1,33 @@
+{
+  "script": "scripts/diet-check__engine.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/diet-check__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "oats"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Rolled Oats",
+          "Nutri-Score"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts for input",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Search foods, brands, or pantry items"
+        ]
+      }
+    }
+  ]
+}

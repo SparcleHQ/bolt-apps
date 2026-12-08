@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "mdn-docs",
+  "title": "MDN Web Docs",
+  "role": "Web developers looking up DOM, CSS, and Web API references",
+  "saves": "Opening browser tabs on MDN just to confirm signatures and summaries",
+  "summary": "Live search against MDN Web Docs API with entity preview summary, slug, locale, and instant doc links.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

@@ -1,0 +1,33 @@
+{
+  "script": "scripts/account-intel__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/account-intel__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns account dossier",
+      "os": "macos",
+      "args": [
+        "acme.example.com"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "acme.example.com",
+          "Account Dossier"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a company or domain"
+        ]
+      }
+    }
+  ]
+}

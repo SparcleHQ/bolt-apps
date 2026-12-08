@@ -1,0 +1,25 @@
+{
+  "script": "scripts/star-watch__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/star-watch__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "renders deterministic all-sky planisphere and constellation PNG heroes",
+      "os": "macos",
+      "args": [
+        "Tokyo"
+      ],
+      "golden": "golden/sky.json",
+      "expect": {
+        "text_present": [
+          "All-Sky Planisphere",
+          "Moon",
+          "Constellation:",
+          "ISS Live Orbit"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "diet-check",
+    "chip": "diet-check",
+    "title": "Diet & Nutrition Search",
+    "icon": "barcode",
+    "service": "Open Food Facts",
+    "description": "Live Open Food Facts nutrition search: Nutri-Score, NOVA level, calories and macros per 100g, allergens, and ingredients. No API key needed."
+  },
+  "api": {
+    "base_url": "https://world.openfoodfacts.org",
+    "user_agent": "BoltAppsDietCheck/1.2 (contact@example.com)",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 300,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "foods": {
+      "path": "/cgi/search.pl?search_terms={query}&search_simple=1&action=process&json=1&page_size=10&fields=code,product_name,brands,nutriscore_grade,nova_group,quantity,nutriments,allergens_tags,ingredients_text,url",
+      "data": "products",
+      "map": {
+        "id": "code",
+        "title": "product_name",
+        "brands": "brands",
+        "nutriscore": "nutriscore_grade",
+        "nova": "nova_group",
+        "quantity": "quantity",
+        "kcal": "nutriments.energy-kcal_100g",
+        "protein": "nutriments.proteins_100g",
+        "carbs": "nutriments.carbohydrates_100g",
+        "sugar": "nutriments.sugars_100g",
+        "fat": "nutriments.fat_100g",
+        "ingredients": "ingredients_text",
+        "product_url": "url"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "foods",
+    "icon": "ScanText",
+    "match": [
+      "title",
+      "brands",
+      "ingredients"
+    ],
+    "prompt_title": "Search foods, brands, or pantry items",
+    "prompt_subtitle": "Type a food or brand (e.g. oatmeal, greek yogurt, almond milk, demo)",
+    "none_title": "No matching food product",
+    "examples": [
+      "oatmeal",
+      "greek yogurt",
+      "dark chocolate",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{brands} - Nutri-Score {nutriscore} - {kcal} kcal/100g",
+      "icon": "ScanText",
+      "badge": "NS {nutriscore}",
+      "url": "https://world.openfoodfacts.org/product/{id}",
+      "copy": "{title} ({brands}): {kcal} kcal, P {protein}g, C {carbs}g, F {fat}g per 100g",
+      "body": "- **Brand:** {brands} | **Pack:** {quantity}\n- **Nutri-Score:** `{nutriscore}` | **NOVA Group:** `{nova}`\n- **Per 100g:** {kcal} kcal | Protein {protein}g | Carbs {carbs}g (Sugars {sugar}g) | Fat {fat}g\n\n**Ingredients:** {ingredients}"
+    },
+    "widget": {
+      "kind": "entity_preview",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": [
+          "open",
+          "copy"
+        ]
+      }
+    }
+  }
+}

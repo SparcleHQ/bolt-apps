@@ -1,0 +1,19 @@
+[
+  {
+    "title": "junegunn/fzf",
+    "subtitle": "Go - 68900 stars - MIT",
+    "icon": "GitMerge",
+    "body": "A command-line fuzzy finder written in Go for files, command history, processes, and bookmarks.\n\n- **Stars:** 68900 | **Forks:** 2480 | **Open Issues:** 145\n- **Language:** Go | **License:** MIT\n- **Last push:** 2026-12-05T10:12:00Z",
+    "actions": [],
+    "url": "https://github.com/junegunn/fzf",
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "",
+    "copy_text": "- git clone https://github.com/junegunn/fzf.git",
+    "open_url": "https://github.com/junegunn/fzf"
+  }
+]

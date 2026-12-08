@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "diet-check",
+  "title": "Diet & Nutrition Search",
+  "role": "Shoppers, athletes, and nutrition-conscious households checking food labels",
+  "saves": "Squinting at grocery labels or digging through ad-riddled nutrition sites",
+  "summary": "Live Open Food Facts lookup showing Nutri-Score, NOVA processing group, macros per 100g, allergens, and ingredient list.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

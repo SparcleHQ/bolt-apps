@@ -1,0 +1,87 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "recipe-hunt",
+    "chip": "recipe-hunt",
+    "title": "Recipe Hunt",
+    "icon": "ClipboardList",
+    "service": "TheMealDB",
+    "description": "Ad-free live recipe search with ingredients, measurements, and step-by-step instructions. No API key needed."
+  },
+  "api": {
+    "base_url": "https://www.themealdb.com",
+    "user_agent": "bolt-apps-recipe-hunt/1.2",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 300,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "meals": {
+      "path": "/api/json/v1/1/search.php?s={query}",
+      "data": "meals",
+      "map": {
+        "id": "idMeal",
+        "title": "strMeal",
+        "category": "strCategory",
+        "area": "strArea",
+        "instructions": "strInstructions",
+        "youtube": "strYoutube",
+        "ing1": "strIngredient1",
+        "meas1": "strMeasure1",
+        "ing2": "strIngredient2",
+        "meas2": "strMeasure2",
+        "ing3": "strIngredient3",
+        "meas3": "strMeasure3",
+        "ing4": "strIngredient4",
+        "meas4": "strMeasure4",
+        "ing5": "strIngredient5",
+        "meas5": "strMeasure5",
+        "ing6": "strIngredient6",
+        "meas6": "strMeasure6"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "meals",
+    "icon": "BookOpen",
+    "match": [
+      "title",
+      "category",
+      "area",
+      "ing1",
+      "ing2"
+    ],
+    "prompt_title": "Search recipes by dish name",
+    "prompt_subtitle": "Type a dish or ingredient (e.g. pasta, curry, salmon, tacos, demo)",
+    "none_title": "No recipes matched",
+    "examples": [
+      "pasta",
+      "curry",
+      "salmon",
+      "tacos",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{area} {category}",
+      "icon": "BookOpen",
+      "badge": "{area}",
+      "url": "{youtube}",
+      "copy": "{title} ({area} {category}): {ing1} ({meas1}), {ing2} ({meas2}), {ing3} ({meas3})",
+      "body": "**Cuisine:** {area} | **Category:** {category}\n\n**Ingredients:** {meas1} {ing1}, {meas2} {ing2}, {meas3} {ing3}, {meas4} {ing4}, {meas5} {ing5}, {meas6} {ing6}\n\n**Instructions:**\n{instructions}\n\n**Video:** {youtube}"
+    },
+    "widget": {
+      "kind": "markdown",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": ["open", "copy"]
+      }
+    }
+  }
+}

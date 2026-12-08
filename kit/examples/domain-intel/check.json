@@ -1,0 +1,33 @@
+{
+  "script": "scripts/domain-intel__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/domain-intel__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns live-shaped rows",
+      "os": "macos",
+      "args": [
+        "acme.example.com"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "acme.example.com",
+          "192.0.2.10"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a domain to inspect"
+        ]
+      }
+    }
+  ]
+}

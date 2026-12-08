@@ -1,0 +1,90 @@
+{
+  "vendors": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 142,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://www.githubstatus.com/",
+      "comp_count": 9
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 98,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://www.cloudflarestatus.com/",
+      "comp_count": 14
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "ok": true,
+      "indicator": "minor",
+      "desc": "Elevated API latency",
+      "ms": 185,
+      "degraded": [
+        "Responses API"
+      ],
+      "incidents": 1,
+      "url": "https://status.openai.com/",
+      "comp_count": 8
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 120,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://status.datadoghq.com/",
+      "comp_count": 10
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 110,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://www.vercel-status.com/",
+      "comp_count": 6
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 134,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://linearstatus.com/",
+      "comp_count": 5
+    },
+    {
+      "id": "atlassian",
+      "name": "Atlassian",
+      "ok": true,
+      "indicator": "none",
+      "desc": "All Systems Operational",
+      "ms": 156,
+      "degraded": [],
+      "incidents": 0,
+      "url": "https://status.atlassian.com/",
+      "comp_count": 7
+    }
+  ]
+}

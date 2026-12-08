@@ -1,0 +1,20 @@
+{
+  "app": {
+    "id": "geo-weather",
+    "chip": "geo-weather",
+    "title": "Geo Weather & AQI",
+    "icon": "CloudSun",
+    "description": "Live Open-Meteo 5-day forecast, US AQI, PM2.5, and UV index for any city. No API key needed."
+  },
+  "hosts": [
+    "geocoding-api.open-meteo.com",
+    "api.open-meteo.com",
+    "air-quality-api.open-meteo.com"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-geo-weather/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 524288
+  }
+}

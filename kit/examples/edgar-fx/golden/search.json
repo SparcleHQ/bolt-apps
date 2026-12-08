@@ -1,0 +1,81 @@
+[
+  {
+    "title": "AAPL - Apple Inc.",
+    "subtitle": "Latest XBRL: Rev $391.04B | Net Income $93.74B",
+    "icon": "Landmark",
+    "body": "",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "SEC XBRL",
+    "copy_text": "AAPL CIK 0000320193 Rev 391.04B Net 93.74B",
+    "data": {
+      "company": {
+        "ticker": "AAPL",
+        "entityName": "Apple Inc.",
+        "cik": "0000320193",
+        "revenue": {
+          "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "val": 391035000000,
+          "unit": "USD",
+          "end": "2024-09-28",
+          "form": "10-K"
+        },
+        "netIncome": {
+          "concept": "NetIncomeLoss",
+          "val": 93736000000,
+          "unit": "USD",
+          "end": "2024-09-28",
+          "form": "10-K"
+        },
+        "assets": {
+          "concept": "Assets",
+          "val": 364980000000,
+          "unit": "USD",
+          "end": "2024-09-28",
+          "form": "10-K"
+        }
+      },
+      "usd_fx": {
+        "date": "2026-12-07",
+        "rates": {
+          "EUR": 0.9461,
+          "GBP": 0.7852,
+          "JPY": 150.12,
+          "INR": 84.72
+        }
+      }
+    },
+    "open_url": "https://www.sec.gov/edgar/browse/?CIK=0000320193"
+  },
+  {
+    "title": "ECB USD Cross-Rates (2026-12-07)",
+    "subtitle": "EUR=0.9461 GBP=0.7852 JPY=150.12",
+    "icon": "Coins",
+    "body": "",
+    "actions": [],
+    "kpi_label": "",
+    "kpi_value": "",
+    "kpi_unit": "",
+    "kpi_max": "",
+    "kpi_note": "",
+    "kpi_foot": "",
+    "kpi_badge": "FX",
+    "copy_text": "[\"EUR\": 0.9461, \"GBP\": 0.7852, \"JPY\": 150.12, \"INR\": 84.72]",
+    "data": {
+      "base": "USD",
+      "date": "2026-12-07",
+      "rates": {
+        "EUR": 0.9461,
+        "GBP": 0.7852,
+        "JPY": 150.12,
+        "INR": 84.72
+      }
+    },
+    "open_url": "https://www.frankfurter.app/"
+  }
+]

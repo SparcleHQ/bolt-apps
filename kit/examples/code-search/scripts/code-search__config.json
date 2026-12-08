@@ -1,0 +1,19 @@
+{
+  "app": {
+    "id": "code-search",
+    "chip": "code-search",
+    "title": "OSS Code Search",
+    "icon": "Code2",
+    "description": "Live grep.app public code search (plus optional GITHUB_TOKEN) with file metadata and syntax-highlighted snippet preview."
+  },
+  "hosts": [
+    "grep.app",
+    "api.github.com"
+  ],
+  "api": {
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

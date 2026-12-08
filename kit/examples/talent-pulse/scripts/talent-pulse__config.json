@@ -1,0 +1,19 @@
+{
+  "app": {
+    "id": "talent-pulse",
+    "chip": "talent-pulse",
+    "title": "Talent & Author Pulse",
+    "icon": "User",
+    "description": "Live GitHub developer search paired with OpenAlex researcher metrics. Optional GITHUB_TOKEN."
+  },
+  "hosts": [
+    "api.github.com",
+    "api.openalex.org"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-talent-pulse/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

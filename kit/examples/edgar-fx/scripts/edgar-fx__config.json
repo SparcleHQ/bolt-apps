@@ -1,0 +1,20 @@
+{
+  "app": {
+    "id": "edgar-fx",
+    "chip": "edgar-fx",
+    "title": "EDGAR & FX Brief",
+    "icon": "Landmark",
+    "description": "Live SEC EDGAR XBRL financials + ECB FX rates rendered in an interactive JSON tree. No API key needed."
+  },
+  "hosts": [
+    "www.sec.gov",
+    "data.sec.gov",
+    "api.frankfurter.app"
+  ],
+  "api": {
+    "user_agent": "BoltAppsEdgarFx/1.2 (contact@example.com)",
+    "call_timeout_s": 10,
+    "total_budget_s": 18,
+    "max_bytes": 1048576
+  }
+}

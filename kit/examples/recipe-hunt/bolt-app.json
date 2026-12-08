@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "recipe-hunt",
+  "title": "Recipe Hunt",
+  "role": "Home cooks looking up clean recipes without blog life-story clutter",
+  "saves": "Scrolling past 10 ads and popups before seeing ingredients and steps",
+  "summary": "Live TheMealDB recipe search returning cuisine, category, ingredient measurements, cooking instructions, and video links.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

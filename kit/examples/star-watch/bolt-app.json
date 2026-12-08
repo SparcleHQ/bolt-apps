@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "star-watch",
+  "title": "Star Watch",
+  "role": "Stargazers, astronomers, and space enthusiasts planning tonight's observing",
+  "saves": "Checking Stellarium, timeanddate, cloud forecasts, and ISS trackers in four separate tabs",
+  "summary": "Live all-sky planisphere canvas, visible constellations, Moon phase, planets, cloud seeing, and real-time ISS pass telemetry rendered in the preview pane (needs Bolt 182).",
+  "author": { "name": "Bolt Apps examples", "link": "https://github.com/SparcleHQ/bolt-apps" },
+  "tier": 3,
+  "permissions": ["runs_commands"],
+  "platforms": ["macos", "linux"],
+  "min_bolt_version": "0.1.182",
+  "requires": [{ "interpreter": "python", "min_version": "3.9" }],
+  "tests": []
+}

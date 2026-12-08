@@ -1,0 +1,21 @@
+{
+  "app": {
+    "id": "pkg-radar",
+    "chip": "pkg-radar",
+    "title": "Package & CVE Radar",
+    "icon": "Layers",
+    "description": "Live npm, PyPI, and crates.io registry lookup paired with real-time OSV.dev vulnerability advisories. No API key needed."
+  },
+  "hosts": [
+    "registry.npmjs.org",
+    "pypi.org",
+    "crates.io",
+    "api.osv.dev"
+  ],
+  "api": {
+    "user_agent": "bolt-apps-pkg-radar/1.2",
+    "call_timeout_s": 8,
+    "total_budget_s": 14,
+    "max_bytes": 1048576
+  }
+}

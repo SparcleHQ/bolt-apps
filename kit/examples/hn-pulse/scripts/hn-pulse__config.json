@@ -1,0 +1,72 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "hn-pulse",
+    "chip": "hn-pulse",
+    "title": "HN Pulse",
+    "icon": "TrendingUp",
+    "service": "HN Algolia",
+    "description": "Live Hacker News discussion and story search with points, comment counts, and thread links. No API key needed."
+  },
+  "api": {
+    "base_url": "https://hn.algolia.com",
+    "user_agent": "bolt-apps-hn-pulse/1.2",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 90,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "stories": {
+      "path": "/api/v1/search?query={query}&tags=story&hitsPerPage=10",
+      "data": "hits",
+      "map": {
+        "id": "objectID",
+        "title": "title",
+        "author": "author",
+        "points": "points",
+        "num_comments": "num_comments",
+        "story_url": "url",
+        "created_at": "created_at"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "stories",
+    "icon": "TrendingUp",
+    "match": [
+      "title",
+      "author"
+    ],
+    "prompt_title": "Search Hacker News stories",
+    "prompt_subtitle": "Type a topic or project (e.g. rust, sqlite, webgpu, demo)",
+    "none_title": "No HN stories found",
+    "examples": [
+      "rust",
+      "sqlite",
+      "webgpu",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{points} pts - {num_comments} comments - by {author}",
+      "icon": "TrendingUp",
+      "badge": "{points} PTS",
+      "url": "https://news.ycombinator.com/item?id={id}",
+      "copy": "{title} - https://news.ycombinator.com/item?id={id}",
+      "body": "- **Author:** `{author}` | **Score:** {points} pts | **Comments:** {num_comments} | **Posted:** {created_at}\n- **HN Thread:** https://news.ycombinator.com/item?id={id}\n- **Article URL:** {story_url}"
+    },
+    "widget": {
+      "kind": "markdown",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": ["open", "copy"]
+      }
+    }
+  }
+}

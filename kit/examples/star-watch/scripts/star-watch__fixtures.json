@@ -1,0 +1,42 @@
+{
+  "_now": 1765166400,
+  "geo": {
+    "results": [
+      {
+        "name": "Tokyo",
+        "country": "Japan",
+        "admin1": "Tokyo",
+        "latitude": 35.6895,
+        "longitude": 139.6917,
+        "timezone": "Asia/Tokyo"
+      }
+    ]
+  },
+  "weather": {
+    "current": {
+      "cloud_cover": 12,
+      "temperature_2m": 9.4,
+      "visibility": 24000
+    },
+    "hourly": {
+      "time": [
+        "2026-12-08T00:00",
+        "2026-12-08T03:00",
+        "2026-12-08T06:00",
+        "2026-12-08T09:00",
+        "2026-12-08T12:00",
+        "2026-12-08T15:00",
+        "2026-12-08T18:00",
+        "2026-12-08T21:00"
+      ],
+      "cloud_cover": [8, 12, 18, 24, 30, 14, 10, 6]
+    }
+  },
+  "iss": {
+    "latitude": 36.12,
+    "longitude": 140.45,
+    "altitude": 419.4,
+    "velocity": 27584.2,
+    "visibility": "eclipsed"
+  }
+}

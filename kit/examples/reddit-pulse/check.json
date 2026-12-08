@@ -1,0 +1,33 @@
+{
+  "script": "scripts/reddit-pulse__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/reddit-pulse__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns community threads",
+      "os": "macos",
+      "args": [
+        "python"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Benchmarking",
+          "lemmy.world"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts cleanly",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a topic to search community threads"
+        ]
+      }
+    }
+  ]
+}

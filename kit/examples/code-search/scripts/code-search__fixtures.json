@@ -1,0 +1,22 @@
+{
+  "hits": [
+    {
+      "repo": "tanstack/query",
+      "file": "packages/query-core/src/retryer.ts",
+      "branch": "main",
+      "line": "42",
+      "source": "grep.app",
+      "snippet": "const controller = new AbortController();\nconst signal = controller.signal;",
+      "url": "https://github.com/tanstack/query"
+    },
+    {
+      "repo": "tokio-rs/tokio",
+      "file": "tokio/src/task/spawn.rs",
+      "branch": "master",
+      "line": "165",
+      "source": "grep.app",
+      "snippet": "pub fn spawn<F>(future: F) -> JoinHandle<F::Output>",
+      "url": "https://github.com/tokio-rs/tokio"
+    }
+  ]
+}

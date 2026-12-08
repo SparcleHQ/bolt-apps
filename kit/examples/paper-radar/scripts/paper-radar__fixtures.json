@@ -1,0 +1,22 @@
+{
+  "works": {
+    "results": [
+      {
+        "id": "https://openalex.org/W2626778328",
+        "title": "Attention Is All You Need",
+        "publication_year": 2017,
+        "cited_by_count": 118420,
+        "doi": "https://doi.org/10.48550/arxiv.1706.03762",
+        "type": "preprint",
+        "primary_location": {
+          "source": {
+            "display_name": "arXiv (Cornell University)"
+          }
+        },
+        "open_access": {
+          "oa_url": "https://arxiv.org/pdf/1706.03762"
+        }
+      }
+    ]
+  }
+}

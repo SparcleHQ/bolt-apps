@@ -28,7 +28,26 @@
       "marketing-campaigns",
       "gym",
       "exec-brief",
-      "sales-pipeline"
+      "sales-pipeline",
+      "star-watch",
+      "flight-watch",
+      "diet-check",
+      "recipe-hunt",
+      "code-search",
+      "pkg-radar",
+      "domain-intel",
+      "edgar-fx",
+      "med-lookup",
+      "mdn-docs",
+      "hn-pulse",
+      "oss-radar",
+      "paper-radar",
+      "reddit-pulse",
+      "social-pulse",
+      "account-intel",
+      "talent-pulse",
+      "geo-weather",
+      "cloud-status"
     ],
     "local file": [
       "form-template",
@@ -36,7 +55,8 @@
     ],
     "CLI command": [
       "cli-wrapper-template",
-      "system-glance"
+      "system-glance",
+      "fzf-find"
     ],
     "local HTTP service (runtime http_local)": [
       "local-service-template"
@@ -1420,6 +1440,527 @@
         "bolt-app.json",
         "README.md"
       ],
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "fzf-find",
+      "need": "Fuzzy-find local files across your workspace with fzf and preview syntax-highlighted code with native Open and Reveal in Finder",
+      "layout": "list with right-pane markdown preview, Open on Enter, Reveal in Finder on Tab, and Copy Path footer button",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "emits: File",
+        "local CLI (fzf)",
+        "syntax-highlighted code preview",
+        "fixture fallback",
+        "TTL free live scan"
+      ],
+      "sources": [
+        "local workspace filesystem + fzf"
+      ],
+      "edit": [
+        "scripts/fzf-find__config.json",
+        "scripts/fzf-find__fixtures.json",
+        "scripts/fzf-find__app.py",
+        "utilities/fzf-find.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/fzf-find",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "star-watch",
+      "need": "Night sky stargazing planisphere, ISS pass, twilight times, and live cloud-cover forecast for any city",
+      "layout": "lookup list with 440x220 J2000 sky PNG hero and astronomy telemetry",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "live PNG hero (0.1.182+)",
+        "J2000 astronomy",
+        "multi-API fan-out",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Open-Meteo + Open-Meteo Geo + WhereTheISS"
+      ],
+      "edit": [
+        "scripts/star-watch__config.json",
+        "scripts/star-watch__fixtures.json",
+        "scripts/star-watch__app.py",
+        "utilities/star-watch.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/star-watch",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "flight-watch",
+      "need": "Live airspace ADS-B radar map, METAR aviation weather, and flight status for any airport or callsign",
+      "layout": "lookup list with 440x220 ATC radar PNG hero, METAR weather, and live aircraft",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "live PNG hero (0.1.182+)",
+        "ADS-B radar",
+        "METAR weather",
+        "optional API key",
+        "fixture fallback"
+      ],
+      "sources": [
+        "OpenSky Network + AviationWeather.gov + Open-Meteo"
+      ],
+      "edit": [
+        "scripts/flight-watch__config.json",
+        "scripts/flight-watch__fixtures.json",
+        "scripts/flight-watch__app.py",
+        "utilities/flight-watch.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/flight-watch",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "diet-check",
+      "need": "Food nutrition lookup with Nutri-Score, NOVA processing level, calories, macros, and ingredients",
+      "layout": "lookup list with entity preview panel and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "Open Food Facts"
+      ],
+      "edit": [
+        "scripts/diet-check__config.json",
+        "scripts/diet-check__fixtures.json",
+        "utilities/diet-check.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/diet-check",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "recipe-hunt",
+      "need": "Recipe lookup with ingredients, step-by-step cooking instructions, cuisine tags, and video link",
+      "layout": "lookup list with entity preview panel and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "TheMealDB"
+      ],
+      "edit": [
+        "scripts/recipe-hunt__config.json",
+        "scripts/recipe-hunt__fixtures.json",
+        "utilities/recipe-hunt.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/recipe-hunt",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "code-search",
+      "need": "Public open-source code search across GitHub repositories with syntax-highlighted snippets and file links",
+      "layout": "lookup list with standalone markdown preview and open/copy footer buttons",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "live code search",
+        "syntax-highlighted markdown",
+        "optional GITHUB_TOKEN",
+        "TTL cache",
+        "fixture fallback"
+      ],
+      "sources": [
+        "grep.app + GitHub API"
+      ],
+      "edit": [
+        "scripts/code-search__config.json",
+        "scripts/code-search__fixtures.json",
+        "scripts/code-search__app.py",
+        "utilities/code-search.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/code-search",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "pkg-radar",
+      "need": "Search npm, PyPI, and crates.io packages with live OSV.dev vulnerability scanning",
+      "layout": "lookup list with standalone markdown preview and open/copy footer buttons",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "multi-registry parallel query",
+        "OSV.dev CVE lookup",
+        "TTL cache",
+        "fixture fallback"
+      ],
+      "sources": [
+        "npm + PyPI + crates.io + OSV.dev"
+      ],
+      "edit": [
+        "scripts/pkg-radar__config.json",
+        "scripts/pkg-radar__fixtures.json",
+        "scripts/pkg-radar__app.py",
+        "utilities/pkg-radar.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/pkg-radar",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "domain-intel",
+      "need": "Domain reconnaissance with DNS records, RDAP registration expiry, TLS certificates, SPF, and DMARC",
+      "layout": "lookup list with compact single-screen detail panel",
+      "mode": "lookup",
+      "widgets": [
+        "detail"
+      ],
+      "techniques": [
+        "DNS over HTTPS",
+        "RDAP expiry",
+        "crt.sh TLS lookup",
+        "compact detail pane",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Google DoH + RDAP + crt.sh"
+      ],
+      "edit": [
+        "scripts/domain-intel__config.json",
+        "scripts/domain-intel__fixtures.json",
+        "scripts/domain-intel__app.py",
+        "utilities/domain-intel.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/domain-intel",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "edgar-fx",
+      "need": "SEC EDGAR company financials and live ECB FX exchange rates in an interactive JSON tree",
+      "layout": "lookup list with json_tree inspector and SEC filing links",
+      "mode": "lookup",
+      "widgets": [
+        "json_tree"
+      ],
+      "techniques": [
+        "SEC EDGAR XBRL",
+        "ECB FX rates",
+        "json_tree inspector",
+        "fixture fallback"
+      ],
+      "sources": [
+        "SEC EDGAR + Frankfurter ECB FX"
+      ],
+      "edit": [
+        "scripts/edgar-fx__config.json",
+        "scripts/edgar-fx__fixtures.json",
+        "scripts/edgar-fx__app.py",
+        "utilities/edgar-fx.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/edgar-fx",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "med-lookup",
+      "need": "FDA drug labels, boxed warnings, adverse event counts, and active ClinicalTrials.gov studies",
+      "layout": "lookup list with warnings-first entity preview",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "parallel biomedical APIs",
+        "warnings-first layout",
+        "optional OPENFDA_API_KEY",
+        "fixture fallback"
+      ],
+      "sources": [
+        "openFDA + ClinicalTrials.gov"
+      ],
+      "edit": [
+        "scripts/med-lookup__config.json",
+        "scripts/med-lookup__fixtures.json",
+        "scripts/med-lookup__app.py",
+        "utilities/med-lookup.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/med-lookup",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "mdn-docs",
+      "need": "Search MDN Web Docs articles and API summaries with direct reference links",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "MDN Web Docs"
+      ],
+      "edit": [
+        "scripts/mdn-docs__config.json",
+        "scripts/mdn-docs__fixtures.json",
+        "utilities/mdn-docs.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/mdn-docs",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "hn-pulse",
+      "need": "Search Hacker News stories and discussions with points, comment counts, and thread links",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "HN Algolia API"
+      ],
+      "edit": [
+        "scripts/hn-pulse__config.json",
+        "scripts/hn-pulse__fixtures.json",
+        "utilities/hn-pulse.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/hn-pulse",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "oss-radar",
+      "need": "Search open-source GitHub repositories with stars, forks, language, and repo links",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "GitHub Search API"
+      ],
+      "edit": [
+        "scripts/oss-radar__config.json",
+        "scripts/oss-radar__fixtures.json",
+        "utilities/oss-radar.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/oss-radar",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "paper-radar",
+      "need": "Search OpenAlex scholarly papers with citations, venue, publication year, and DOI links",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "keyless lookup",
+        "TTL cache",
+        "fixture fallback",
+        "bolt_app_engine"
+      ],
+      "sources": [
+        "OpenAlex API"
+      ],
+      "edit": [
+        "scripts/paper-radar__config.json",
+        "scripts/paper-radar__fixtures.json",
+        "utilities/paper-radar.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/paper-radar",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "reddit-pulse",
+      "need": "Search live community discussions across Lemmy (with optional Reddit OAuth blending)",
+      "layout": "lookup list with markdown thread preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "keyless Lemmy search",
+        "optional REDDIT_ACCESS_TOKEN",
+        "TTL cache",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Lemmy API + optional Reddit OAuth"
+      ],
+      "edit": [
+        "scripts/reddit-pulse__config.json",
+        "scripts/reddit-pulse__fixtures.json",
+        "scripts/reddit-pulse__app.py",
+        "utilities/reddit-pulse.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/reddit-pulse",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "social-pulse",
+      "need": "Search public social posts across Bluesky (with optional X Bearer token blending)",
+      "layout": "lookup list with markdown post preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "keyless Bluesky search",
+        "optional X_BEARER_TOKEN",
+        "TTL cache",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Bluesky API + optional X API"
+      ],
+      "edit": [
+        "scripts/social-pulse__config.json",
+        "scripts/social-pulse__fixtures.json",
+        "scripts/social-pulse__app.py",
+        "utilities/social-pulse.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/social-pulse",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "account-intel",
+      "need": "Company domain intelligence combining SaaS TXT verification fingerprinting, RDAP registrar, and HN mentions",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "DoH TXT fingerprinting",
+        "RDAP + HN Algolia",
+        "optional BRAVE_API_KEY",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Google DoH + RDAP + HN Algolia"
+      ],
+      "edit": [
+        "scripts/account-intel__config.json",
+        "scripts/account-intel__fixtures.json",
+        "scripts/account-intel__app.py",
+        "utilities/account-intel.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/account-intel",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "talent-pulse",
+      "need": "Developer and researcher profile search joining GitHub profiles and OpenAlex author citations",
+      "layout": "lookup list with entity preview and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "entity_preview"
+      ],
+      "techniques": [
+        "GitHub Users + OpenAlex Authors",
+        "optional GITHUB_TOKEN",
+        "fixture fallback"
+      ],
+      "sources": [
+        "GitHub API + OpenAlex"
+      ],
+      "edit": [
+        "scripts/talent-pulse__config.json",
+        "scripts/talent-pulse__fixtures.json",
+        "scripts/talent-pulse__app.py",
+        "utilities/talent-pulse.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/talent-pulse",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "geo-weather",
+      "need": "5-day city weather forecast and live air quality (US AQI, PM2.5, UV index)",
+      "layout": "lookup list with markdown forecast and open/copy actions",
+      "mode": "lookup",
+      "widgets": [
+        "markdown"
+      ],
+      "techniques": [
+        "parallel weather + AQI join",
+        "keyless Open-Meteo",
+        "TTL cache",
+        "fixture fallback"
+      ],
+      "sources": [
+        "Open-Meteo Forecast + Air Quality"
+      ],
+      "edit": [
+        "scripts/geo-weather__config.json",
+        "scripts/geo-weather__fixtures.json",
+        "scripts/geo-weather__app.py",
+        "utilities/geo-weather.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/geo-weather",
+      "verified": "not verified in real Bolt"
+    },
+    {
+      "id": "cloud-status",
+      "need": "Multi-provider cloud and AI service incident board with tabbed overview and dependency topology graph",
+      "layout": "overview tabs (Summary + Active Incidents) and drilled service topology graph (0.1.184+ / 0.1.185+)",
+      "mode": "views",
+      "widgets": [
+        "tabs",
+        "table",
+        "cards",
+        "graph"
+      ],
+      "techniques": [
+        "tabs (0.1.185+)",
+        "graph (0.1.184+)",
+        "parallel statuspage polling",
+        "drill",
+        "back"
+      ],
+      "sources": [
+        "7 public Atlassian Statuspage feeds"
+      ],
+      "edit": [
+        "scripts/cloud-status__config.json",
+        "scripts/cloud-status__fixtures.json",
+        "scripts/cloud-status__app.py",
+        "utilities/cloud-status.yaml"
+      ],
+      "check": "./bolt-apps check kit/examples/cloud-status",
       "verified": "not verified in real Bolt"
     }
   ],

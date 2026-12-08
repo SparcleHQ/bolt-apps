@@ -1,0 +1,33 @@
+{
+  "script": "scripts/talent-pulse__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/talent-pulse__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "query returns GitHub and OpenAlex profiles",
+      "os": "macos",
+      "args": [
+        "torvalds"
+      ],
+      "golden": "golden/search.json",
+      "expect": {
+        "text_present": [
+          "Linus Torvalds",
+          "OpenAlex"
+        ]
+      }
+    },
+    {
+      "name": "empty query prompts",
+      "os": "macos",
+      "args": [],
+      "expect": {
+        "text_present": [
+          "Type a name or GitHub handle"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "mode": "lookup",
+  "app": {
+    "id": "oss-radar",
+    "chip": "oss-radar",
+    "title": "OSS Repo Radar",
+    "icon": "GitMerge",
+    "service": "GitHub Search",
+    "description": "Live GitHub repository search with stars, forks, license, language, and repo summary. No API key needed."
+  },
+  "api": {
+    "base_url": "https://api.github.com",
+    "user_agent": "bolt-apps-oss-radar/1.2",
+    "fixture_default": false,
+    "fixture_file": "fixtures.json"
+  },
+  "cache": {
+    "ttl": 180,
+    "stale_max": 86400
+  },
+  "endpoints": {
+    "repos": {
+      "path": "/search/repositories?q={query}&sort=stars&per_page=10",
+      "data": "items",
+      "map": {
+        "id": "full_name",
+        "title": "full_name",
+        "description": "description",
+        "stars": "stargazers_count",
+        "forks": "forks_count",
+        "issues": "open_issues_count",
+        "language": "language",
+        "license_id": "license.spdx_id",
+        "html_url": "html_url",
+        "pushed_at": "pushed_at"
+      }
+    }
+  },
+  "lookup": {
+    "endpoint": "repos",
+    "icon": "GitMerge",
+    "match": [
+      "title",
+      "description",
+      "language"
+    ],
+    "prompt_title": "Search GitHub repositories",
+    "prompt_subtitle": "Type a library or topic (e.g. fzf, duckdb, tauri, demo)",
+    "none_title": "No repositories found",
+    "examples": [
+      "fzf",
+      "duckdb",
+      "tauri",
+      "demo"
+    ],
+    "item": {
+      "title": "{title}",
+      "subtitle": "{language} - {stars} stars - {license_id}",
+      "icon": "GitMerge",
+      "badge": "{stars}",
+      "url": "{html_url}",
+      "copy": "git clone {html_url}.git",
+      "body": "{description}\n\n- **Stars:** {stars} | **Forks:** {forks} | **Open Issues:** {issues}\n- **Language:** {language} | **License:** {license_id}\n- **Last push:** {pushed_at}"
+    },
+    "widget": {
+      "kind": "entity_preview",
+      "mode": "selected_row",
+      "bind": {
+        "title": "{{row.title}}",
+        "subtitle": "{{row.subtitle}}",
+        "body": "{{row.body}}",
+        "actions": [
+          "open",
+          "copy"
+        ]
+      }
+    }
+  }
+}

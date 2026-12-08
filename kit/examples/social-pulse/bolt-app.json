@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "social-pulse",
+  "title": "Social Pulse",
+  "role": "Creators, devrel teams, and analysts tracking live public social chatter",
+  "saves": "Opening multiple social feeds to sample current developer sentiment",
+  "summary": "Live Bluesky public post search (plus optional X_BEARER_TOKEN for X API v2) rendered as Markdown cards.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

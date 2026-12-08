@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "geo-weather",
+  "title": "Geo Weather & AQI",
+  "role": "Travelers, runners, and operations planners checking forecasts and air quality",
+  "saves": "Clicking through ad-filled weather sites just to check AQI, UV, and 5-day rain",
+  "summary": "Live Open-Meteo 5-day forecast and Air Quality (US AQI, PM2.5, UV) rendered in clean Markdown tables.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

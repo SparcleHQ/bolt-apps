@@ -1,0 +1,26 @@
+{
+  "meals": {
+    "meals": [
+      {
+        "idMeal": "52771",
+        "strMeal": "Spicy Arrabiata Penne",
+        "strCategory": "Vegetarian",
+        "strArea": "Italian",
+        "strIngredient1": "penne rigate",
+        "strMeasure1": "1 pound",
+        "strIngredient2": "olive oil",
+        "strMeasure2": "1/4 cup",
+        "strIngredient3": "garlic",
+        "strMeasure3": "3 cloves",
+        "strIngredient4": "chopped tomatoes",
+        "strMeasure4": "1 tin",
+        "strIngredient5": "red chilli flakes",
+        "strMeasure5": "1/2 tsp",
+        "strIngredient6": "Parmigiano-Reggiano",
+        "strMeasure6": "spinkling",
+        "strInstructions": "Bring salted water to a boil and cook penne until al dente. Simmer olive oil, crushed garlic, chilli flakes, and tomatoes for 10 minutes, then toss with pasta and cheese.",
+        "strYoutube": "https://www.youtube.com/watch?v=1IszT_guI08"
+      }
+    ]
+  }
+}

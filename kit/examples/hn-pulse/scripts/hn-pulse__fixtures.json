@@ -1,0 +1,24 @@
+{
+  "stories": {
+    "hits": [
+      {
+        "objectID": "42001011",
+        "title": "Zero-copy Rust ring buffers for terminal UIs",
+        "author": "oxide_dev",
+        "points": 412,
+        "num_comments": 138,
+        "url": "https://example.org/rust-ring",
+        "created_at": "2026-12-07T16:10:00Z"
+      },
+      {
+        "objectID": "42001012",
+        "title": "Rust compiler incremental checks deep dive",
+        "author": "rustc_fan",
+        "points": 289,
+        "num_comments": 74,
+        "url": "https://example.org/rustc",
+        "created_at": "2026-12-06T12:40:00Z"
+      }
+    ]
+  }
+}

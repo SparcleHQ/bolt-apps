@@ -1,0 +1,19 @@
+{
+  "repos": {
+    "items": [
+      {
+        "full_name": "junegunn/fzf",
+        "description": "A command-line fuzzy finder written in Go for files, command history, processes, and bookmarks.",
+        "stargazers_count": 68900,
+        "forks_count": 2480,
+        "open_issues_count": 145,
+        "language": "Go",
+        "license": {
+          "spdx_id": "MIT"
+        },
+        "html_url": "https://github.com/junegunn/fzf",
+        "pushed_at": "2026-12-05T10:12:00Z"
+      }
+    ]
+  }
+}

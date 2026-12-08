@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "talent-pulse",
+  "title": "Talent & Author Pulse",
+  "role": "Hiring managers, founders, and researchers reviewing OSS and academic profiles",
+  "saves": "Opening GitHub profiles and OpenAlex author pages in separate tabs",
+  "summary": "Live GitHub user search and OpenAlex researcher metrics (plus optional GITHUB_TOKEN for higher limits).",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

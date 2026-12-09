@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "expense-v2",
+  "title": "Expense Tracker v2",
+  "role": "Anyone tracking receipts, bank CSVs, and monthly spending locally",
+  "saves": "Manual receipt data entry and building a spending dashboard by hand",
+  "summary": "Drop receipts or CSV statements onto =expense-v2, review extracted fields, and keep a local SQLite spending dashboard.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

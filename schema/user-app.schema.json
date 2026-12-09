@@ -242,6 +242,7 @@
           "type": {
             "enum": [
               "text",
+              "textarea",
               "number",
               "date",
               "select",
@@ -278,6 +279,11 @@
           "max_length": {
             "type": "integer",
             "minimum": 0
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
           },
           "pattern": {
             "type": "string",
@@ -1272,14 +1278,15 @@
         "properties": {
           "name": { "type": "string" },
           "label": { "type": "string" },
-          "type": { "enum": ["text", "number", "boolean", "select", "path"] },
+          "type": { "enum": ["text", "textarea", "number", "boolean", "select", "path"] },
           "default": {},
           "required": { "type": "boolean" },
           "description": { "type": "string" },
           "placeholder": { "type": "string" },
           "options": { "type": "array" },
           "min": { "type": "number" },
-          "max": { "type": "number" }
+          "max": { "type": "number" },
+          "rows": { "type": "integer", "minimum": 1, "maximum": 20 }
         }
       }
     },

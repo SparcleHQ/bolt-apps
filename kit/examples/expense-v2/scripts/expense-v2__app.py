@@ -266,33 +266,79 @@ _SUMMARY_OR_HEADER_RE = re.compile(
 )
 
 
+def _is_logo_line(s: str) -> bool:
+    t = s.strip()
+    return len(t.split()) == 1 and len(t) <= 12 and t.isalpha() and t.isupper()
+
+
 def _pick_merchant(lines: list[str], ai_merchant: str) -> str:
     if ai_merchant and not _MERCHANT_SKIP_RE.match(ai_merchant):
         return ai_merchant[:80]
 
     candidates: list[str] = []
+    logo_fallbacks: list[str] = []
     skip_party_block = 0
-    for ln in lines[:25]:
-        low = ln.lower()
-        if re.match(r"^(?:sold|ship|bill)\s+to\b", low):
+    for raw_ln in lines[:25]:
+        low_full = raw_ln.lower().strip()
+        if re.match(r"^(?:sold|ship|bill)\s+to\b", low_full):
             skip_party_block = 3
             continue
-        if _MERCHANT_SKIP_RE.match(ln) or _ADDRESS_NOISE_RE.match(ln):
-            continue
-        if not any(c.isalpha() for c in ln):
-            continue
+        segments = [seg.strip() for seg in re.split(r"\t+|\s{2,}", raw_ln) if seg.strip()]
         if skip_party_block > 0:
             skip_party_block -= 1
-            if not _BUSINESS_HINT_RE.search(ln):
+            for seg in segments:
+                if _BUSINESS_HINT_RE.search(seg) and not _MERCHANT_SKIP_RE.match(seg) and not _ADDRESS_NOISE_RE.match(seg):
+                    candidates.append(seg[:80])
+            continue
+        for seg in segments:
+            if _MERCHANT_SKIP_RE.match(seg) or _ADDRESS_NOISE_RE.match(seg):
                 continue
-        candidates.append(ln[:80])
+            if not any(c.isalpha() for c in seg):
+                continue
+            if _is_logo_line(seg):
+                logo_fallbacks.append(seg[:80])
+                continue
+            candidates.append(seg[:80])
 
     for cand in candidates:
         if _BUSINESS_HINT_RE.search(cand):
             return cand
     if candidates:
         return candidates[0]
+    if logo_fallbacks:
+        return logo_fallbacks[0]
     return ai_merchant[:80] if ai_merchant else (lines[0][:80] if lines else "Receipt")
+
+
+def _extract_stacked_field_map(text: str) -> dict[str, str]:
+    """Pair columnar-OCR stacked label headers (e.g. RECEIPT # / P.O. #) with stacked values."""
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in text.splitlines() if ln.strip()]
+    label_re = re.compile(
+        r"^(receipt\s*#|invoice\s*#|receipt\s+date|invoice\s+date|order\s+date|p\.?\s*o\.?\s*#|due\s+date)\s*[:\-]?$",
+        re.IGNORECASE,
+    )
+    out: dict[str, str] = {}
+    i = 0
+    while i < len(lines):
+        if not label_re.match(lines[i]):
+            i += 1
+            continue
+        labels: list[str] = []
+        j = i
+        while j < len(lines) and label_re.match(lines[j]):
+            labels.append(lines[j].lower())
+            j += 1
+        vals = lines[j : j + len(labels)]
+        if len(vals) == len(labels) and all(re.search(r"\d", v) for v in vals):
+            for lbl, val in zip(labels, vals):
+                if "p.o" in lbl or re.match(r"p\.\s*o", lbl):
+                    out.setdefault("po", val)
+                elif "receipt" in lbl and "#" in lbl:
+                    out.setdefault("receipt", val)
+                elif "invoice" in lbl and "#" in lbl:
+                    out.setdefault("receipt", val)
+        i = j + 1
+    return out
 
 
 def _extract_receipt_notes(text: str, ai_notes: str) -> str:
@@ -300,18 +346,36 @@ def _extract_receipt_notes(text: str, ai_notes: str) -> str:
     if ai_notes.strip():
         notes_parts.append(ai_notes.strip())
 
-    patterns = [
-        (r"(?:receipt\s*#|invoice\s*#)\s*[:\-]?\s*([A-Za-z0-9\-/]+)", "Receipt #"),
-        (r"(?:p\.?\s*o\.?\s*#)\s*[:\-]?\s*([A-Za-z0-9\-/]+)", "P.O.# "),
-        (r"(sales\s+tax[^\n]{0,30}[0-9]+(?:\.[0-9]{2})?)", ""),
-        (r"(payment\s+is\s+due[^\n]{0,60})", ""),
-    ]
-    for pat, prefix in patterns:
+    stacked = _extract_stacked_field_map(text)
+    id_specs = (
+        ("receipt", r"(?:receipt\s*#|invoice\s*#)", "Receipt #"),
+        ("po", r"(?:p\.?\s*o\.?\s*#)", "P.O.# "),
+    )
+    for key, label_pat, prefix in id_specs:
+        val = ""
+        m_same = re.search(rf"{label_pat}[ \t]*[:\-]?[ \t]*([A-Za-z0-9\-/]+)", text, flags=re.IGNORECASE)
+        if m_same and re.search(r"\d", m_same.group(1)):
+            val = m_same.group(1)
+        elif key in stacked:
+            val = stacked[key]
+        else:
+            m_cross = re.search(rf"{label_pat}\s*[:\-]?\s*([A-Za-z0-9\-/]+)", text, flags=re.IGNORECASE)
+            if m_cross and re.search(r"\d", m_cross.group(1)):
+                val = m_cross.group(1)
+        if val:
+            val = re.sub(r"\s+", " ", val).strip()
+            line = f"{prefix}{val}".strip()
+            if line and line.lower() not in "\n".join(notes_parts).lower():
+                notes_parts.append(line)
+
+    for pat in (
+        r"(sales\s+tax[^\n]{0,30}[0-9]+(?:\.[0-9]{2})?)",
+        r"(payment\s+is\s+due[^\n]{0,60})",
+    ):
         m = re.search(pat, text, flags=re.IGNORECASE)
         if not m:
             continue
-        val = re.sub(r"\s+", " ", m.group(1)).strip()
-        line = f"{prefix}{val}".strip()
+        line = re.sub(r"\s+", " ", m.group(1)).strip()
         if line and line.lower() not in "\n".join(notes_parts).lower():
             notes_parts.append(line)
 
@@ -377,6 +441,14 @@ def _make_item_row(idx: int, desc: str, qty_val: float | None, unit_p: float | N
     }
 
 
+def _infer_unit_qty(unit_p: float, amt: float) -> float:
+    if unit_p > 0 and amt >= unit_p:
+        est = round(amt / unit_p)
+        if est >= 1 and abs(est * unit_p - amt) <= 0.02:
+            return float(est)
+    return 1.0
+
+
 def _assign_record_numbers(
     nums: list[tuple[float, bool]],
     num_order: list[str],
@@ -392,11 +464,12 @@ def _assign_record_numbers(
         has_qty = "qty" in num_order
         has_unit = "unit_price" in num_order
         has_amt = "amount" in num_order
+        # Two decimal numbers in a table with unit_price + amount are (unit_price, amount), not qty.
+        if has_unit and has_amt and (not has_qty or (nums[0][1] and nums[1][1])):
+            return _infer_unit_qty(nums[0][0], nums[1][0]), nums[0][0], nums[1][0]
         # If the first number looks like an integer quantity and second has decimals, assign qty & amount/unit
         if has_qty and not nums[0][1] and nums[1][1]:
             return nums[0][0], nums[1][0], nums[1][0]
-        if has_unit and has_amt and not has_qty:
-            return 1.0, nums[0][0], nums[1][0]
         if has_qty and has_amt:
             return nums[0][0], None, nums[1][0]
         return 1.0, nums[0][0], nums[1][0]
@@ -450,7 +523,10 @@ def parse_receipt_line_items(
     col_markers: dict[str, int] = {}
     for i, ln in enumerate(lines):
         role = _match_header_role(ln)
-        if role and role not in col_markers:
+        if not role:
+            continue
+        # Prefer explicit "amount" header over standalone "total" when both appear in columnar OCR.
+        if role not in col_markers or (role == "amount" and ln.strip().lower() == "amount"):
             col_markers[role] = i
 
     single_header_idx = -1
@@ -473,17 +549,40 @@ def parse_receipt_line_items(
                 single_header_cols = [r for _, r in found]
                 break
 
-    # Strategy 1: single-line items (supports any column order: qty-first, desc-first, qty x price, desc amount).
+    # Strategy 1: single-line items (supports any column order: qty-first, desc-first, qty x price, desc amount),
+    # plus vertically misaligned split-row pairing inside an explicit table header.
     single_rows: list[dict[str, Any]] = []
     money = r"[$\u20ac\u00a3\u20b9]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})"
     scan_start = single_header_idx + 1 if single_header_idx >= 0 else 0
+    in_table = single_header_idx >= 0
+    num_order_tbl = [c for c in single_header_cols if c != "description"]
+    pending_desc: str | None = None
+    pending_nums: list[tuple[float, bool]] | None = None
+    pure_num_tok_re = re.compile(r"^[$\u20ac\u00a3\u20b9]?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?$")
+
+    def append_dangling_continuation() -> None:
+        nonlocal pending_desc
+        if pending_desc and single_rows and len(pending_desc.split()) <= 2:
+            prev_cells = single_rows[-1]["cells"]
+            prev_cells["description"] = f"{prev_cells['description']} {pending_desc}".strip()[:120]
+        pending_desc = None
+
     for ln in lines[scan_start:]:
         if _SUMMARY_OR_HEADER_RE.match(ln):
+            if pending_desc and pending_nums:
+                q_val, u_val, a_val = _assign_record_numbers(pending_nums, num_order_tbl)
+                single_rows.append(_make_item_row(len(single_rows) + 1, pending_desc, q_val, u_val, a_val))
+                pending_desc = None
+                pending_nums = None
+            elif pending_desc and single_rows:
+                append_dangling_continuation()
             if single_rows:
                 break
             continue
-        if _ADDRESS_NOISE_RE.match(ln):
+        if _ADDRESS_NOISE_RE.match(ln) and not (in_table and pure_num_tok_re.match(ln)):
             continue
+
+        matched_row: tuple[str, float | None, float | None, float | None] | None = None
 
         # 1a: <qty>[x] <desc> <unit_price> <amount>
         m_qdua = re.match(rf"^([0-9]+(?:\.[0-9]+)?)\s*[xX]?\s+(.+?)\s+{money}\s+{money}$", ln)
@@ -493,48 +592,98 @@ def parse_receipt_line_items(
             u_val = parse_amount(m_qdua.group(3))
             a_val = parse_amount(m_qdua.group(4))
             if not _is_non_item_desc(desc) and a_val is not None:
-                single_rows.append(_make_item_row(len(single_rows) + 1, desc, q_val, u_val, a_val))
-                continue
+                matched_row = (desc, q_val, u_val, a_val)
 
         # 1b: <desc> <unit_price> <qty> <amount>
-        m_duqa = re.match(rf"^(.+?)\s+{money}\s+([0-9]+(?:\.[0-9]+)?)\s+{money}$", ln)
-        if m_duqa:
-            desc = m_duqa.group(1).strip()
-            u_val = parse_amount(m_duqa.group(2))
-            q_val = parse_amount(m_duqa.group(3))
-            a_val = parse_amount(m_duqa.group(4))
-            if not _is_non_item_desc(desc) and a_val is not None:
-                single_rows.append(_make_item_row(len(single_rows) + 1, desc, q_val, u_val, a_val))
-                continue
+        if matched_row is None:
+            m_duqa = re.match(rf"^(.+?)\s+{money}\s+([0-9]+(?:\.[0-9]+)?)\s+{money}$", ln)
+            if m_duqa:
+                desc = m_duqa.group(1).strip()
+                u_val = parse_amount(m_duqa.group(2))
+                q_val = parse_amount(m_duqa.group(3))
+                a_val = parse_amount(m_duqa.group(4))
+                if not _is_non_item_desc(desc) and a_val is not None:
+                    matched_row = (desc, q_val, u_val, a_val)
 
         # 1c: <desc> <qty> [x|@] <unit_price> <amount>
-        m_dxua = re.match(rf"^(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s*[xX@]\s*{money}\s+{money}$", ln)
-        if m_dxua:
-            desc = m_dxua.group(1).strip()
-            q_val = parse_amount(m_dxua.group(2))
-            u_val = parse_amount(m_dxua.group(3))
-            a_val = parse_amount(m_dxua.group(4))
-            if not _is_non_item_desc(desc) and a_val is not None:
-                single_rows.append(_make_item_row(len(single_rows) + 1, desc, q_val, u_val, a_val))
-                continue
+        if matched_row is None:
+            m_dxua = re.match(rf"^(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s*[xX@]\s*{money}\s+{money}$", ln)
+            if m_dxua:
+                desc = m_dxua.group(1).strip()
+                q_val = parse_amount(m_dxua.group(2))
+                u_val = parse_amount(m_dxua.group(3))
+                a_val = parse_amount(m_dxua.group(4))
+                if not _is_non_item_desc(desc) and a_val is not None:
+                    matched_row = (desc, q_val, u_val, a_val)
+
+        # 1c2: <desc> <unit_price> <amount> (QTY omitted or missed by OCR)
+        if matched_row is None:
+            m_dua = re.match(rf"^(.+?)\s+{money}\s+{money}$", ln)
+            if m_dua:
+                desc = m_dua.group(1).strip()
+                u_val = parse_amount(m_dua.group(2))
+                a_val = parse_amount(m_dua.group(3))
+                if not _is_non_item_desc(desc) and u_val is not None and a_val is not None:
+                    matched_row = (desc, _infer_unit_qty(u_val, a_val), u_val, a_val)
 
         # 1d: <qty>[x] <desc> <amount>
-        m_qda = re.match(rf"^([0-9]+(?:\.[0-9]+)?)\s*[xX]?\s+(.+?)\s+{money}$", ln)
-        if m_qda:
-            q_val = parse_amount(m_qda.group(1))
-            desc = m_qda.group(2).strip()
-            a_val = parse_amount(m_qda.group(3))
-            if not _is_non_item_desc(desc) and a_val is not None:
-                single_rows.append(_make_item_row(len(single_rows) + 1, desc, q_val, None, a_val))
-                continue
+        if matched_row is None:
+            m_qda = re.match(rf"^([0-9]+(?:\.[0-9]+)?)\s*[xX]?\s+(.+?)\s+{money}$", ln)
+            if m_qda:
+                q_val = parse_amount(m_qda.group(1))
+                desc = m_qda.group(2).strip()
+                a_val = parse_amount(m_qda.group(3))
+                if not _is_non_item_desc(desc) and a_val is not None:
+                    matched_row = (desc, q_val, None, a_val)
 
         # 1e: <desc> <amount>
-        m_da = re.match(rf"^(.+?)\s+{money}$", ln)
-        if m_da:
-            desc = m_da.group(1).strip()
-            a_val = parse_amount(m_da.group(2))
-            if not _is_non_item_desc(desc) and a_val is not None:
-                single_rows.append(_make_item_row(len(single_rows) + 1, desc, 1.0, a_val, a_val))
+        if matched_row is None:
+            m_da = re.match(rf"^(.+?)\s+{money}$", ln)
+            if m_da:
+                desc = m_da.group(1).strip()
+                a_val = parse_amount(m_da.group(2))
+                if not _is_non_item_desc(desc) and a_val is not None:
+                    matched_row = (desc, 1.0, a_val, a_val)
+
+        if matched_row is not None:
+            append_dangling_continuation()
+            pending_nums = None
+            desc, q_val, u_val, a_val = matched_row
+            single_rows.append(_make_item_row(len(single_rows) + 1, desc, q_val, u_val, a_val))
+            continue
+
+        if in_table:
+            parts = ln.split()
+            if 1 <= len(parts) <= 3 and all(pure_num_tok_re.match(p) for p in parts):
+                parsed_nums: list[tuple[float, bool]] = []
+                for p in parts:
+                    v = parse_amount(p)
+                    if v is not None:
+                        parsed_nums.append((v, "." in p))
+                if parsed_nums:
+                    if pending_desc:
+                        q_val, u_val, a_val = _assign_record_numbers(parsed_nums, num_order_tbl)
+                        single_rows.append(_make_item_row(len(single_rows) + 1, pending_desc, q_val, u_val, a_val))
+                        pending_desc = None
+                        pending_nums = None
+                    else:
+                        pending_nums = parsed_nums
+                    continue
+
+            if not _is_non_item_desc(ln):
+                if pending_nums:
+                    q_val, u_val, a_val = _assign_record_numbers(pending_nums, num_order_tbl)
+                    single_rows.append(_make_item_row(len(single_rows) + 1, ln, q_val, u_val, a_val))
+                    pending_nums = None
+                    pending_desc = None
+                else:
+                    if pending_desc and single_rows and len(pending_desc.split()) <= 2:
+                        append_dangling_continuation()
+                    pending_desc = ln
+                continue
+
+    if in_table and pending_desc and single_rows and len(pending_desc.split()) <= 2:
+        append_dangling_continuation()
 
     # Strategy 2: Header-guided table (interleaved multi-line OR columnar Vision OCR blocks).
     header_rows: list[dict[str, Any]] = []
@@ -597,17 +746,27 @@ def parse_receipt_line_items(
                     out_lines.append(raw_ln)
                 return out_lines
 
-            raw_descs = [d for d in block_lines("description") if any(c.isalpha() for c in d) and not _is_non_item_desc(d)]
+            raw_descs = [
+                d
+                for d in block_lines("description")
+                if any(c.isalpha() for c in d) and not _is_non_item_desc(d) and not _is_logo_line(d)
+            ]
             unit_prices = [x for x in (parse_amount(v) for v in block_lines("unit_price")) if x is not None]
             qtys = [x for x in (parse_amount(v) for v in block_lines("qty")) if x is not None]
             amts = [x for x in (parse_amount(v) for v in block_lines("amount")) if x is not None]
+            if unit_prices and len(amts) > len(unit_prices) and len(raw_descs) <= len(unit_prices):
+                amts = amts[: len(unit_prices)]
             descs = _coalesce_descriptions(raw_descs, len(amts)) if amts else raw_descs
 
             count = min(len(descs), len(amts)) if amts else len(descs)
             for i in range(count):
                 unit_p = unit_prices[i] if i < len(unit_prices) else (amts[i] if i < len(amts) else None)
-                qty_val = qtys[i] if i < len(qtys) else 1.0
+                qty_val = qtys[i] if (len(qtys) == count and i < len(qtys)) else 1.0
                 amt_val = amts[i] if i < len(amts) else None
+                if unit_p is None and amt_val is None:
+                    continue
+                if amt_val is not None and unit_p is not None and len(qtys) != count:
+                    qty_val = _infer_unit_qty(unit_p, amt_val)
                 header_rows.append(_make_item_row(len(header_rows) + 1, descs[i], qty_val, unit_p, amt_val))
 
     if len(header_rows) > len(single_rows):
@@ -687,25 +846,48 @@ def parse_single_receipt(text: str, default_cat: str) -> tuple[dict[str, str], l
 
     curr = r"(?:[$\u20ac\u00a3\u20b9]|(?:USD|EUR|GBP|CAD|AUD|INR)\s*)"
     amt_pat = r"([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?)"
+    _cross_total_hdr_re = re.compile(r"\b(?:qty|quantity|description|unit\s+price|amount)\b", re.IGNORECASE)
+
+    def _find_total_amount(label_re: str) -> float | None:
+        same = re.findall(
+            rf"{label_re}[^\n0-9$\u20ac\u00a3\u20b9]{{0,40}}(?:{curr})?[ \t]*{amt_pat}",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if same:
+            parsed = parse_amount(same[-1])
+            if parsed is not None:
+                return parsed
+        for m in reversed(
+            list(
+                re.finditer(
+                    rf"{label_re}([^0-9$\u20ac\u00a3\u20b9]{{0,40}}({curr})?\s*{amt_pat})",
+                    text,
+                    flags=re.IGNORECASE,
+                )
+            )
+        ):
+            gap = m.group(1)
+            raw_num = m.group(3)
+            has_curr = bool(m.group(2))
+            has_dec = bool(re.search(r"\.\d{2}$", raw_num))
+            if _cross_total_hdr_re.search(gap):
+                continue
+            if not (has_curr or has_dec):
+                continue
+            parsed = parse_amount(raw_num)
+            if parsed is not None:
+                return parsed
+        return None
+
     amount_val: float | None = parse_amount(ai.get("amount"))
     if amount_val is None:
-        grand_match = re.findall(
-            rf"(?:sales\s+receipt\s+total|receipt\s+total|grand\s+total|invoice\s+total|"
-            rf"order\s+total|total\s+due|amount\s+due|amount\s+paid|balance\s+due|net\s+total)"
-            rf"[^0-9$\u20ac\u00a3\u20b9]{{0,40}}(?:{curr})?\s*{amt_pat}",
-            text,
-            flags=re.IGNORECASE,
+        amount_val = _find_total_amount(
+            r"(?:sales\s+receipt\s+total|receipt\s+total|grand\s+total|invoice\s+total|"
+            r"order\s+total|total\s+due|amount\s+due|amount\s+paid|balance\s+due|net\s+total)"
         )
-        if grand_match:
-            amount_val = parse_amount(grand_match[-1])
     if amount_val is None:
-        total_match = re.findall(
-            rf"(?<!sub)\btotal\b[^0-9$\u20ac\u00a3\u20b9]{{0,40}}(?:{curr})?\s*{amt_pat}",
-            text,
-            flags=re.IGNORECASE,
-        )
-        if total_match:
-            amount_val = parse_amount(total_match[-1])
+        amount_val = _find_total_amount(r"(?<!sub)\btotal\b")
     if amount_val is None:
         any_money = re.findall(r"[$\u20ac\u00a3\u20b9]\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?)", text)
         nums = [parse_amount(x) for x in any_money]
@@ -817,8 +999,15 @@ def handle_ingest() -> dict[str, Any]:
     intake = json.loads(Path(intake_path).read_text(encoding="utf-8"))
     settings = get_settings()
     raw_text, source_name = load_ingest_text(intake)
-
-    csv_rows = try_parse_csv_rows(raw_text, settings["default_category"]) if raw_text else None
+    has_pasted_text = bool(str(intake.get("text") or "").strip())
+    files = intake.get("files") or []
+    has_tabular_file = any(
+        str(f.get("name") or "").lower().endswith((".csv", ".tsv", ".txt"))
+        or str(f.get("mime") or "").lower().startswith("text/")
+        for f in files
+    )
+    allow_csv = has_pasted_text or not files or has_tabular_file
+    csv_rows = try_parse_csv_rows(raw_text, settings["default_category"]) if (raw_text and allow_csv) else None
     if csv_rows:
         return {
             "review": {

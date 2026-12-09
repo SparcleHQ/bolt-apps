@@ -298,6 +298,86 @@ class ExpenseV2Tests(unittest.TestCase):
             self.assertIn("Front and rear brake cables", recent[0]["body"])
             self.assertGreater(len(recent[0]["body"]), 350)
 
+    def test_universal_receipt_layouts_acme_thermal_and_ai_fences(self) -> None:
+        acme_ocr = (
+            "Acme Inc.\nACME\n1 Glenwood Dr.\nNew York, NY 10034\n"
+            "BILL TO\nJohn Smith\n8708 South Catherine Street\nBrooklyn, NY 11218\n"
+            "SHIP TO\n8831 South Gates Drive\nHuntington, NY 11743\n"
+            "RECEIPT #\nUS-011\nRECEIPT DATE\n27/04/2026\nP.O. #\n10/02/2026\n"
+            "RECEIPT TOTAL\n$200\n"
+            "QTY\nDESCRIPTION\nUNIT PRICE\nAMOUNT\n"
+            "1\nFishing Rod\n50.00\n50.00\n"
+            "2\nThe Boy the Mole the Fox and the\nHorse\n50.00\n50.00\n"
+            "3\n100.00\n100.00\nDesk table with drawer\n"
+            "TOTAL\n200.00\n"
+        )
+        thermal_ocr = (
+            "Blue Oak Roasters Cafe\n742 Evergreen Terrace\nApr 27, 2026\n"
+            "Oat Milk Latte\n$5.25\n"
+            "Almond Croissant\n$4.50\n"
+            "Subtotal\n$9.75\nTax\n$0.80\nTotal $10.55\n"
+        )
+        tabular_qty_first = (
+            "Hardware Depot Co.\nInvoice #HD-99\n2026-05-03\n"
+            "QTY DESCRIPTION UNIT PRICE AMOUNT\n"
+            "2 Brass Nozzle $12.50 $25.00\n"
+            "1x Garden Hose $30.00\n"
+            "TOTAL $55.00\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            app_data = td_path / "app_data"
+            cases = [
+                ("acme.png", acme_ocr, "Acme Inc.", "200.00", "2026-04-27", 3, "The Boy the Mole the Fox and the Horse"),
+                ("cafe.png", thermal_ocr, "Blue Oak Roasters Cafe", "10.55", "2026-04-27", 2, "Oat Milk Latte"),
+                ("hd.png", tabular_qty_first, "Hardware Depot Co.", "55.00", "2026-05-03", 2, "Brass Nozzle"),
+            ]
+            for name, text, exp_m, exp_a, exp_d, exp_cnt, exp_item in cases:
+                intake = td_path / f"{name}.json"
+                intake.write_text(
+                    json.dumps(
+                        {
+                            "stage": "ingest",
+                            "files": [
+                                {
+                                    "name": name,
+                                    "path": str(td_path / name),
+                                    "mime": "image/png",
+                                    "size_bytes": 100,
+                                    "extracted_text": text,
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                out = self._run(
+                    {
+                        "BOLT_APP_DATA_DIR": str(app_data),
+                        "BOLT_ACCEPT_STAGE": "ingest",
+                        "BOLT_ACCEPT_FILES_JSON": str(intake),
+                    }
+                )
+                rev = out["review"]
+                self.assertEqual(rev["values"]["merchant"], exp_m, name)
+                self.assertEqual(rev["values"]["amount"], exp_a, name)
+                self.assertEqual(rev["values"]["date"], exp_d, name)
+                rows = rev["line_items"]["rows"]
+                self.assertEqual(len(rows), exp_cnt, f"{name}: {rows}")
+                self.assertTrue(any(exp_item in r["cells"]["description"] for r in rows), f"{name}: {rows}")
+
+            # Verify read_only empty row and BOLT_APP_SETTINGS_JSON fallback.
+            empty_overview = self._run(
+                {
+                    "BOLT_APP_DATA_DIR": str(app_data),
+                    "BOLT_APP_SETTINGS_JSON": json.dumps({"currency": "EUR", "monthly_budget": "3500", "default_category": "Meals"}),
+                },
+                ["overview", "-"],
+            )
+            self.assertEqual(empty_overview[0]["read_only"], True)
+            self.assertEqual(empty_overview[0]["kpi_unit"], "EUR")
+            self.assertEqual(empty_overview[0]["kpi_max"], 3500.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -369,7 +369,7 @@ def _extract_receipt_notes(text: str, ai_notes: str) -> str:
                 notes_parts.append(line)
 
     for pat in (
-        r"(sales\s+tax[^\n]{0,30}[0-9]+(?:\.[0-9]{2})?)",
+        r"(?:^|\n)[ \t]*((?:sales\s+tax|tax|vat|gst|hst)\b[^\n]{0,30}[0-9]+(?:\.[0-9]{2})?)",
         r"(payment\s+is\s+due[^\n]{0,60})",
     ):
         m = re.search(pat, text, flags=re.IGNORECASE)
@@ -432,7 +432,7 @@ def _make_item_row(idx: int, desc: str, qty_val: float | None, unit_p: float | N
     return {
         "id": f"item-{idx}",
         "cells": {
-            "description": re.sub(r"\s+", " ", desc).strip()[:120],
+            "description": re.sub(r"[\s\-:|/]+$", "", re.sub(r"\s+", " ", desc).strip())[:120],
             "qty": _fmt_num(q),
             "unit_price": f"{u:.2f}" if u is not None else "",
             "amount": f"{a:.2f}" if a is not None else "",

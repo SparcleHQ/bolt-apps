@@ -512,6 +512,56 @@ class ExpenseV2Tests(unittest.TestCase):
             self.assertEqual(rows[1]["cells"]["amount"], "30.00")
             self.assertEqual(rows[2]["cells"]["amount"], "15.00")
 
+    def test_joes_diner_receipt_notes_tax_and_trimmed_item_desc(self) -> None:
+        joes_ocr = (
+            "Joe's Diner\n"
+            "Ocean City, NJ\n"
+            "Phone: (609) 555-5678\n"
+            "Date: April 5, 2024  1:26 PM\n"
+            "1x Burger  $10.00\n"
+            "1 x Salad  $8.00\n"
+            "2 x Soft Drink  $10.00\n"
+            "1 x Pie - $7.00  $10.00\n"
+            "Tax  $4.50\n"
+            "$45.00\n"
+            "Thank you for visiting!\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            intake = td_path / "joes.json"
+            intake.write_text(
+                json.dumps(
+                    {
+                        "stage": "ingest",
+                        "files": [
+                            {
+                                "name": "joes.png",
+                                "path": str(td_path / "joes.png"),
+                                "mime": "image/png",
+                                "size_bytes": 100,
+                                "extracted_text": joes_ocr,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out = self._run(
+                {
+                    "BOLT_APP_DATA_DIR": str(td_path / "app_data"),
+                    "BOLT_ACCEPT_STAGE": "ingest",
+                    "BOLT_ACCEPT_FILES_JSON": str(intake),
+                }
+            )
+            rev = out["review"]
+            self.assertEqual(rev["values"]["merchant"], "Joe's Diner")
+            self.assertEqual(rev["values"]["amount"], "45.00")
+            self.assertEqual(rev["values"]["date"], "2024-04-05")
+            self.assertEqual(rev["values"]["category"], "Meals")
+            self.assertIn("Tax $4.50", rev["values"]["notes"])
+            rows = rev["line_items"]["rows"]
+            self.assertEqual([r["cells"]["description"] for r in rows], ["Burger", "Salad", "Soft Drink", "Pie"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,19 @@ def connect_db() -> sqlite3.Connection:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS expense_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            expense_id INTEGER NOT NULL,
+            description TEXT NOT NULL,
+            qty REAL NOT NULL DEFAULT 1,
+            unit_price REAL NOT NULL DEFAULT 0,
+            amount REAL NOT NULL DEFAULT 0,
+            FOREIGN KEY(expense_id) REFERENCES expenses(id) ON DELETE CASCADE
+        )
+        """
+    )
     conn.commit()
     return conn
 
@@ -117,15 +130,16 @@ def parse_amount(raw: Any) -> float | None:
         return None
 
 
-def try_local_ai_extract(text: str) -> dict[str, str] | None:
+def try_local_ai_extract(text: str) -> dict[str, Any] | None:
     url = os.environ.get("BOLT_CAPABILITY_URL", "").strip()
     token = os.environ.get("BOLT_CAPABILITY_TOKEN", "").strip()
     if not url or not token or not text.strip():
         return None
     prompt = (
         "Extract receipt fields as JSON with keys merchant, date (YYYY-MM-DD), "
-        "amount (decimal string), category (one of Meals, Travel, Groceries, Software, Utilities, Shopping, Other), "
-        "and notes:\n\n" + text[:6000]
+        "amount (grand total decimal string), category (one of Meals, Travel, Groceries, Software, Utilities, Shopping, Other), "
+        "notes (receipt #, tax, payment terms, or memo), and line_items (list of objects with keys description, qty, unit_price, amount):\n\n"
+        + text[:6000]
     )
     body = json.dumps({"task": "extract_json", "prompt": prompt, "text": text[:6000]}).encode("utf-8")
     req = urllib.request.Request(
@@ -145,56 +159,328 @@ def try_local_ai_extract(text: str) -> dict[str, str] | None:
         parsed = json.loads(data["output"])
         if not isinstance(parsed, dict):
             return None
-        return {k: str(v) for k, v in parsed.items() if v is not None}
+        return parsed
     except (OSError, urllib.error.URLError, ValueError, json.JSONDecodeError):
         return None
 
 
-def parse_single_receipt(text: str, default_cat: str) -> dict[str, str]:
+_MERCHANT_SKIP_RE = re.compile(
+    r"^(?:sales\s+receipt|receipt|invoice|tax\s+invoice|sold\s+to|ship\s+to|bill\s+to|"
+    r"receipt\s*#|receipt\s+date|p\.?\s*o\.?\s*#|due\s+date|date|description|unit\s+price|"
+    r"qty|quantity|amount|subtotal|sales\s+tax|tax|total|terms\s*&?\s*conditions)\b",
+    re.IGNORECASE,
+)
+_ADDRESS_NOISE_RE = re.compile(
+    r"(?:^\d+\s+[A-Za-z]|,\s*[A-Z]{2}\s+\d{5}\b|^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$|"
+    r"^\d{4}-\d{2}-\d{2}$|^[$\u20ac\u00a3]?\s*[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?$)",
+    re.IGNORECASE,
+)
+_BUSINESS_HINT_RE = re.compile(
+    r"\b(?:inc\.?|llc|corp\.?|ltd\.?|co\.?|repair|coffee|cafe|market|store|shop|"
+    r"restaurant|bakery|grocer|pharmacy|hotel|airlines?|services?)\b",
+    re.IGNORECASE,
+)
+_SUMMARY_OR_HEADER_RE = re.compile(
+    r"^(?:subtotal|sub\s+total|sales\s+tax|tax\b|total\b|grand\s+total|receipt\s+total|"
+    r"sales\s+receipt|amount\s+due|balance\s+due|description\b|unit\s+price\b|qty\b|"
+    r"amount\b|sold\s+to\b|ship\s+to\b|bill\s+to\b|receipt\s*#|p\.?\s*o\.?\s*#|"
+    r"due\s+date|receipt\s+date|terms\b|payment\b|please\s+make\s+checks)",
+    re.IGNORECASE,
+)
+
+
+def _pick_merchant(lines: list[str], ai_merchant: str) -> str:
+    if ai_merchant and not _MERCHANT_SKIP_RE.match(ai_merchant):
+        return ai_merchant[:80]
+
+    candidates: list[str] = []
+    skip_party_block = 0
+    for ln in lines[:25]:
+        low = ln.lower()
+        if re.match(r"^(?:sold|ship|bill)\s+to\b", low):
+            skip_party_block = 3
+            continue
+        if _MERCHANT_SKIP_RE.match(ln) or _ADDRESS_NOISE_RE.match(ln):
+            continue
+        if not any(c.isalpha() for c in ln):
+            continue
+        if skip_party_block > 0:
+            skip_party_block -= 1
+            if not _BUSINESS_HINT_RE.search(ln):
+                continue
+        candidates.append(ln[:80])
+
+    for cand in candidates:
+        if _BUSINESS_HINT_RE.search(cand):
+            return cand
+    if candidates:
+        return candidates[0]
+    return ai_merchant[:80] if ai_merchant else (lines[0][:80] if lines else "Receipt")
+
+
+def _extract_receipt_notes(text: str, ai_notes: str) -> str:
+    notes_parts: list[str] = []
+    if ai_notes.strip():
+        notes_parts.append(ai_notes.strip())
+
+    patterns = [
+        (r"(?:receipt\s*#|invoice\s*#)\s*[:\-]?\s*([A-Za-z0-9\-/]+)", "Receipt #"),
+        (r"(?:p\.?\s*o\.?\s*#)\s*[:\-]?\s*([A-Za-z0-9\-/]+)", "P.O.# "),
+        (r"(sales\s+tax[^\n]{0,30}[0-9]+(?:\.[0-9]{2})?)", ""),
+        (r"(payment\s+is\s+due[^\n]{0,60})", ""),
+    ]
+    for pat, prefix in patterns:
+        m = re.search(pat, text, flags=re.IGNORECASE)
+        if not m:
+            continue
+        val = re.sub(r"\s+", " ", m.group(1)).strip()
+        line = f"{prefix}{val}".strip()
+        if line and line.lower() not in "\n".join(notes_parts).lower():
+            notes_parts.append(line)
+
+    return "\n".join(notes_parts)[:2000]
+
+
+def _fmt_num(val: float | None) -> str:
+    if val is None:
+        return ""
+    if val.is_integer():
+        return str(int(val))
+    return f"{val:.2f}".rstrip("0").rstrip(".")
+
+
+def parse_receipt_line_items(
+    text: str, ai_items: Any = None
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+
+    if isinstance(ai_items, list) and ai_items:
+        for idx, item in enumerate(ai_items):
+            if not isinstance(item, dict):
+                continue
+            desc = str(item.get("description") or item.get("name") or "").strip()
+            amt = parse_amount(item.get("amount"))
+            unit_p = parse_amount(item.get("unit_price"))
+            qty_raw = item.get("qty", 1)
+            qty_val = parse_amount(qty_raw)
+            if not desc and amt is None:
+                continue
+            rows.append(
+                {
+                    "id": f"item-{idx + 1}",
+                    "cells": {
+                        "description": desc[:120],
+                        "qty": _fmt_num(qty_val if qty_val is not None else 1.0),
+                        "unit_price": f"{unit_p:.2f}" if unit_p is not None else "",
+                        "amount": f"{amt:.2f}" if amt is not None else "",
+                    },
+                    "selected": True,
+                }
+            )
+        if rows:
+            return rows[:50]
+
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in text.splitlines() if ln.strip()]
+
+    # Strategy A: row-by-row items, either 4-col (`desc unit_price qty amount`) or `desc amount`.
+    for ln in lines:
+        if _SUMMARY_OR_HEADER_RE.match(ln):
+            continue
+        if _ADDRESS_NOISE_RE.match(ln):
+            continue
+        m3 = re.match(
+            r"^(.+?)\s+[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})\s+([0-9]+(?:\.[0-9]+)?)\s+[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})$",
+            ln,
+        )
+        if m3:
+            desc, u_raw, q_raw, a_raw = m3.group(1).strip(), m3.group(2), m3.group(3), m3.group(4)
+            unit_p = parse_amount(u_raw)
+            qty_val = parse_amount(q_raw)
+            amt = parse_amount(a_raw)
+            if desc and not _SUMMARY_OR_HEADER_RE.match(desc) and amt is not None:
+                rows.append(
+                    {
+                        "id": f"item-{len(rows) + 1}",
+                        "cells": {
+                            "description": desc[:120],
+                            "qty": _fmt_num(qty_val if qty_val is not None else 1.0),
+                            "unit_price": f"{unit_p:.2f}" if unit_p is not None else "",
+                            "amount": f"{amt:.2f}",
+                        },
+                        "selected": True,
+                    }
+                )
+                continue
+
+        m1 = re.match(
+            r"^(.+?)\s+[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})$",
+            ln,
+        )
+        if m1:
+            desc, a_raw = m1.group(1).strip(), m1.group(2)
+            amt = parse_amount(a_raw)
+            if (
+                desc
+                and any(c.isalpha() for c in desc)
+                and not _SUMMARY_OR_HEADER_RE.match(desc)
+                and not re.match(r"^(?:subtotal|sub\s+total|tax|sales\s+tax|total)\b", desc, re.IGNORECASE)
+                and amt is not None
+            ):
+                rows.append(
+                    {
+                        "id": f"item-{len(rows) + 1}",
+                        "cells": {
+                            "description": desc[:120],
+                            "qty": "1",
+                            "unit_price": f"{amt:.2f}",
+                            "amount": f"{amt:.2f}",
+                        },
+                        "selected": True,
+                    }
+                )
+
+    if rows:
+        return rows[:50]
+
+    # Strategy B: Vision OCR columnar blocks (e.g. DESCRIPTION ... UNIT PRICE ... QTY ... AMOUNT).
+    col_markers = {"description": -1, "unit_price": -1, "qty": -1, "amount": -1}
+    for i, ln in enumerate(lines):
+        low = ln.lower()
+        if low == "description" and col_markers["description"] == -1:
+            col_markers["description"] = i
+        elif low in ("unit price", "price") and col_markers["unit_price"] == -1:
+            col_markers["unit_price"] = i
+        elif low in ("qty", "quantity") and col_markers["qty"] == -1:
+            col_markers["qty"] = i
+        elif low == "amount" and col_markers["amount"] == -1:
+            col_markers["amount"] = i
+
+    if col_markers["description"] >= 0 and col_markers["amount"] >= 0:
+        header_positions = sorted((pos, name) for name, pos in col_markers.items() if pos >= 0)
+
+        def block_lines(col_name: str) -> list[str]:
+            idx_pos = next((j for j, (_, nm) in enumerate(header_positions) if nm == col_name), -1)
+            if idx_pos < 0:
+                return []
+            start = header_positions[idx_pos][0] + 1
+            end = header_positions[idx_pos + 1][0] if idx_pos + 1 < len(header_positions) else len(lines)
+            out_lines: list[str] = []
+            for raw_ln in lines[start:end]:
+                if _SUMMARY_OR_HEADER_RE.match(raw_ln):
+                    break
+                out_lines.append(raw_ln)
+            return out_lines
+
+        descs = [d for d in block_lines("description") if any(c.isalpha() for c in d)]
+        unit_prices = [parse_amount(x) for x in block_lines("unit_price")]
+        unit_prices = [x for x in unit_prices if x is not None]
+        qtys = [parse_amount(x) for x in block_lines("qty")]
+        qtys = [x for x in qtys if x is not None]
+        amts = [parse_amount(x) for x in block_lines("amount")]
+        amts = [x for x in amts if x is not None]
+
+        count = min(len(descs), len(amts)) if amts else len(descs)
+        for i in range(count):
+            unit_p = unit_prices[i] if i < len(unit_prices) else (amts[i] if i < len(amts) else None)
+            qty_val = qtys[i] if i < len(qtys) else 1.0
+            amt_val = amts[i] if i < len(amts) else (round(unit_p * qty_val, 2) if unit_p is not None else None)
+            rows.append(
+                {
+                    "id": f"item-{i + 1}",
+                    "cells": {
+                        "description": descs[i][:120],
+                        "qty": _fmt_num(qty_val),
+                        "unit_price": f"{unit_p:.2f}" if unit_p is not None else "",
+                        "amount": f"{amt_val:.2f}" if amt_val is not None else "",
+                    },
+                    "selected": True,
+                }
+            )
+        if rows:
+            return rows[:50]
+
+    return rows
+
+
+def parse_single_receipt(text: str, default_cat: str) -> tuple[dict[str, str], list[dict[str, Any]]]:
+    if not text.strip():
+        return (
+            {
+                "merchant": "",
+                "amount": "",
+                "date": dt.date.today().strftime("%Y-%m-%d"),
+                "category": default_cat,
+                "notes": "",
+            },
+            [
+                {
+                    "id": "item-1",
+                    "cells": {"description": "", "qty": "1", "unit_price": "", "amount": ""},
+                    "selected": True,
+                }
+            ],
+        )
+
     ai = try_local_ai_extract(text) or {}
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
 
-    merchant = ai.get("merchant") or (lines[0][:80] if lines else "Receipt")
-    if merchant.lower().startswith("receipt"):
-        for ln in lines[1:4]:
-            if any(c.isalpha() for c in ln):
-                merchant = ln[:80]
-                break
+    merchant = _pick_merchant(lines, str(ai.get("merchant") or ""))
 
-    # Find highest total/amount line or currency pattern.
+    # Find grand total first (supporting multi-word labels & Vision newlines),
+    # then non-subtotal total, then largest currency amount.
     amount_val: float | None = parse_amount(ai.get("amount"))
     if amount_val is None:
+        grand_match = re.findall(
+            r"(?:sales\s+receipt\s+total|receipt\s+total|grand\s+total|invoice\s+total|"
+            r"order\s+total|total\s+due|amount\s+due|balance\s+due)"
+            r"[^0-9]{0,40}[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if grand_match:
+            amount_val = parse_amount(grand_match[-1])
+    if amount_val is None:
         total_match = re.findall(
-            r"(?:total|amount|balance\s*due|charged)\D{0,12}[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})",
+            r"(?<!sub)\btotal\b[^0-9]{0,40}[$\u20ac\u00a3]?\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})",
             text,
             flags=re.IGNORECASE,
         )
         if total_match:
             amount_val = parse_amount(total_match[-1])
     if amount_val is None:
-        any_money = re.findall(r"[$\u20ac\u00a3]\s*([0-9]+(?:\.[0-9]{2})?)", text)
+        any_money = re.findall(r"[$\u20ac\u00a3]\s*([0-9]+(?:,[0-9]{3})*\.[0-9]{2})", text)
         nums = [parse_amount(x) for x in any_money]
         valid_nums = [n for n in nums if n is not None]
         if valid_nums:
             amount_val = max(valid_nums)
 
-    date_str = ai.get("date")
+    date_str = str(ai.get("date") or "")
     if not date_str:
-        m = re.search(r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b", text)
+        labeled_date = re.search(
+            r"(?:receipt\s+date|invoice\s+date|date)\D{0,20}(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
+            text,
+            flags=re.IGNORECASE,
+        )
+        m = labeled_date or re.search(r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b", text)
         date_str = normalize_date(m.group(1)) if m else dt.date.today().strftime("%Y-%m-%d")
     else:
         date_str = normalize_date(date_str)
 
-    cat = ai.get("category") if ai.get("category") in CATEGORIES else guess_category(text, default_cat)
-    notes = ai.get("notes") or ""
+    ai_cat = str(ai.get("category") or "")
+    cat = ai_cat if ai_cat in CATEGORIES else guess_category(text, default_cat)
+    notes = _extract_receipt_notes(text, str(ai.get("notes") or ""))
+    line_items = parse_receipt_line_items(text, ai.get("line_items"))
 
-    return {
-        "merchant": merchant,
-        "amount": f"{amount_val:.2f}" if amount_val is not None else "",
-        "date": date_str,
-        "category": cat,
-        "notes": notes,
-    }
+    return (
+        {
+            "merchant": merchant,
+            "amount": f"{amount_val:.2f}" if amount_val is not None else "",
+            "date": date_str,
+            "category": cat,
+            "notes": notes,
+        },
+        line_items,
+    )
 
 
 def try_parse_csv_rows(raw_text: str, default_cat: str) -> list[dict[str, Any]] | None:
@@ -299,21 +585,42 @@ def handle_ingest() -> dict[str, Any]:
             }
         }
 
-    vals = parse_single_receipt(raw_text, settings["default_category"])
+    vals, line_items = parse_single_receipt(raw_text, settings["default_category"])
     return {
         "review": {
             "kind": "form",
-            "title": "Confirm Expense",
+            "title": "New Expense" if not raw_text.strip() else "Confirm Expense",
             "submit_label": "Save expense",
             "fields": [
                 {"name": "merchant", "type": "text", "label": "Merchant", "required": True},
                 {"name": "amount", "type": "number", "label": f"Amount ({settings['currency']})", "required": True, "min": 0},
                 {"name": "date", "type": "date", "label": "Date", "required": True},
                 {"name": "category", "type": "select", "label": "Category", "required": True, "options": CATEGORIES},
-                {"name": "notes", "type": "text", "label": "Notes"},
+                {
+                    "name": "notes",
+                    "type": "textarea",
+                    "label": "Notes",
+                    "rows": 3,
+                    "max_length": 2000,
+                    "placeholder": "Receipt #, tax, payment terms, or memo...",
+                },
             ],
             "values": vals,
-            "preview_text": raw_text[:4000] if raw_text else None,
+            "line_items": {
+                "title": "Line items",
+                "columns": [
+                    {"key": "description", "label": "Description", "type": "text"},
+                    {"key": "qty", "label": "Qty", "type": "number"},
+                    {"key": "unit_price", "label": "Unit price", "type": "number"},
+                    {"key": "amount", "label": "Amount", "type": "number"},
+                ],
+                "rows": line_items,
+                "allow_add": True,
+                "allow_remove": True,
+                "sum_column": "amount",
+                "sum_target_field": "amount",
+            },
+            "preview_text": raw_text[:4000] if raw_text.strip() else None,
             "meta": {"source": source_name},
         }
     }
@@ -331,18 +638,37 @@ def handle_commit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     if kind == "form":
         vals = payload.get("values") or {}
         amt = parse_amount(vals.get("amount")) or 0.0
-        conn.execute(
+        cur = conn.execute(
             "INSERT INTO expenses (spent_on, merchant, category, amount, notes, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 normalize_date(str(vals.get("date") or "")),
                 str(vals.get("merchant") or "Expense")[:80],
                 str(vals.get("category") or "Other"),
                 amt,
-                str(vals.get("notes") or "")[:240],
+                str(vals.get("notes") or "")[:2000],
                 meta_source,
                 now,
             ),
         )
+        expense_id = cur.lastrowid
+        for li in payload.get("line_items") or []:
+            cells = li.get("cells") or {}
+            desc = str(cells.get("description") or "").strip()[:120]
+            li_amt = parse_amount(cells.get("amount"))
+            if not desc and li_amt is None:
+                continue
+            qty_val = parse_amount(cells.get("qty"))
+            unit_p = parse_amount(cells.get("unit_price"))
+            conn.execute(
+                "INSERT INTO expense_items (expense_id, description, qty, unit_price, amount) VALUES (?, ?, ?, ?, ?)",
+                (
+                    expense_id,
+                    desc or "Line item",
+                    qty_val if qty_val is not None else 1.0,
+                    unit_p if unit_p is not None else (li_amt or 0.0),
+                    li_amt or 0.0,
+                ),
+            )
     elif kind == "table":
         for row in payload.get("rows") or []:
             cells = row.get("cells") or {}
@@ -354,7 +680,7 @@ def handle_commit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                     str(cells.get("merchant") or "Expense")[:80],
                     str(cells.get("category") or "Other"),
                     amt,
-                    str(cells.get("notes") or "")[:240],
+                    str(cells.get("notes") or "")[:2000],
                     meta_source,
                     now,
                 ),
@@ -456,18 +782,40 @@ def build_view_rows(conn: sqlite3.Connection, view: str) -> list[dict[str, Any]]
                         "kpi_foot": "Current period",
                     }
                 )
+        items_by_expense: dict[int, list[sqlite3.Row]] = {}
+        for item_row in conn.execute("SELECT * FROM expense_items ORDER BY id ASC").fetchall():
+            items_by_expense.setdefault(int(item_row["expense_id"]), []).append(item_row)
+
         for r in all_rows[:30]:
             amt_str = f"{currency} {float(r['amount']):.2f}"
+            row_items = items_by_expense.get(int(r["id"]), [])
+            sub_parts = [str(r["spent_on"]), str(r["category"])]
+            if row_items:
+                sub_parts.append(f"{len(row_items)} {'item' if len(row_items) == 1 else 'items'}")
+            body_parts: list[str] = []
+            if row_items:
+                body_parts.append("Line items:")
+                for it in row_items:
+                    qty_s = _fmt_num(float(it["qty"]))
+                    unit_s = f"{float(it['unit_price']):.2f}"
+                    amt_s = f"{currency} {float(it['amount']):.2f}"
+                    body_parts.append(f"- {it['description']} ({qty_s} x {unit_s} = {amt_s})")
+            if str(r["notes"]).strip():
+                if body_parts:
+                    body_parts.append("")
+                body_parts.append(str(r["notes"]).strip())
+            if not body_parts:
+                body_parts.append(f"Logged from {r['source']}")
             items.append(
                 {
                     "id": f"exp-{r['id']}",
                     "title": f"{r['merchant']} - {amt_str}",
-                    "subtitle": f"{r['spent_on']} · {r['category']}",
+                    "subtitle": " · ".join(sub_parts),
                     "f1": r["spent_on"],
                     "f2": r["category"],
                     "f3": amt_str,
                     "f4": r["source"],
-                    "body": r["notes"] or f"Logged from {r['source']}",
+                    "body": "\n".join(body_parts),
                     "copy_text": f"{r['spent_on']} | {r['merchant']} | {r['category']} | {amt_str}",
                     "kpi_label": r["category"],
                     "kpi_value": round(float(r["amount"]), 2),

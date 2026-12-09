@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "vault-slot-demo",
+  "title": "Vault Slot Demo",
+  "role": "Developers testing unlock-free Bolt Vault slots and secret injection",
+  "saves": "Storing API keys securely in Bolt Vault and wiring them cleanly to app scripts",
+  "summary": "Declare app vault slots, store or link secrets in Bolt Vault, inject them into Python env, and verify stdout redaction.",
+  "author": {
+    "name": "Bolt Apps examples",
+    "link": "https://github.com/SparcleHQ/bolt-apps"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands",
+    "vault_grant"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

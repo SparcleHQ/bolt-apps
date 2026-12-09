@@ -1,0 +1,72 @@
+schema_version: 2
+runtime: bridge
+id: vault-slot-demo
+chip: vault-slot-demo
+title: "Vault Slot Demo"
+icon: key
+description: "End-to-end sample demonstrating Bolt Vault slots (Bolt Vault storage + silent unlock-free env injection + stdout secret scrubbing)."
+placeholder_examples: ["overview", "inspect"]
+emits: Generic
+args:
+  - { name: view, from: "query.word(0)", default: overview }
+vault_slots:
+  - name: api_token
+    label: "API Token"
+    required: true
+    description: "Injected as BOLT_VAULT_API_TOKEN (stored in Bolt Vault or linked from an existing Vault item)."
+    placeholder: "sk-demo-..."
+  - name: signing_secret
+    label: "Webhook Signing Secret"
+    required: false
+    env: DEMO_SIGNING_SECRET
+    description: "Optional secret injected under custom env DEMO_SIGNING_SECRET."
+    placeholder: "whsec_..."
+settings:
+  - name: environment
+    type: select
+    label: "Environment"
+    default: "staging"
+    options: [development, staging, production]
+bridge:
+  command:
+    macos: "python3 {{scripts_dir}}/vault-slot-demo__app.py {{view}}"
+    linux: "python3 {{scripts_dir}}/vault-slot-demo__app.py {{view}}"
+    windows: "python {{scripts_dir}}/vault-slot-demo__app.py {{view}}"
+  parse: json
+  timeout_seconds: 15
+presentation:
+  widget: list
+  title_field: title
+  subtitle_field: subtitle
+  view_arg: view
+  right_widget:
+    kind: cards
+    mode: list_data
+    bind:
+      layout: "tiles"
+      title: "{{row.kpi_label}}"
+      value: "{{row.kpi_value}}"
+      subtitle: "{{row.kpi_note}}"
+      badge: "{{row.kpi_badge}}"
+      footer: "{{row.kpi_foot}}"
+  views:
+    overview: {}
+    inspect:
+      right_widget:
+        kind: entity_preview
+        mode: selected_row
+        bind:
+          title: "{{row.title}}"
+          subtitle: "{{row.subtitle}}"
+          fields:
+            - { label: "Env var", value: "{{row.f1}}" }
+            - { label: "Status", value: "{{row.f2}}" }
+            - { label: "SHA-256 prefix", value: "{{row.f3}}" }
+            - { label: "HMAC proof", value: "{{row.f4}}" }
+          body: "{{row.body}}"
+          actions:
+            - "copy"
+actions:
+  - { id: overview, kind: utility, label: "Overview", target_chip: vault-slot-demo, query_template: "overview" }
+  - { id: inspect, kind: utility, label: "Inspect env & scrubbing", target_chip: vault-slot-demo, query_template: "inspect" }
+  - { id: copy, kind: composer, target: row, label: "Copy proof", insert: "{{row.copy_text}}" }

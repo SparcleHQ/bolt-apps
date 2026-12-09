@@ -378,6 +378,190 @@ class ExpenseV2Tests(unittest.TestCase):
             self.assertEqual(empty_overview[0]["kpi_unit"], "EUR")
             self.assertEqual(empty_overview[0]["kpi_max"], 3500.0)
 
+    def test_acme_receipt_visual_rows_and_raw_columnar_ocr(self) -> None:
+        acme_visual_rows = (
+            "Acme Inc.  АСМЕ\n"
+            "1 Glenwood Dr.\n"
+            "New York, NY 10034\n"
+            "BILL TO  SHIP TO  RECEIPT #  US-011\n"
+            "John Smith  8831 South Gates Drive  RECEIPT DATE 27/04/2026\n"
+            "8708 South Catherine Street Huntington, NY 11743  P.O. #  10/02/2026\n"
+            "Brooklyn, NY 11218\n"
+            "RECEIPT TOTAL  $200\n"
+            "QTY  DESCRIPTION  UNIT PRICE  AMOUNT\n"
+            "Fishing Rod  50.00  50.00\n"
+            "2  TorsBoy the Mole the Fox and the  50.00  50.00\n"
+            "100.00  100.00\n"
+            "Desk table with drawer\n"
+            "TOTAL  200.00\n"
+        )
+        acme_raw_columnar = (
+            "Acme Inc.\n1 Glenwood Dr.\nNew York, NY 10034\n"
+            "BILL TO\nJohn Smith\n8708 South Catherine Street\nBrooklyn, NY 11218\n"
+            "SHIP TO\n8831 South Gates Drive\nHuntington, NY 11743\n"
+            "RECEIPT TOTAL\nQTY\n2\nDESCRIPTION\nFishing Rod\n"
+            "TorsBoy the Mole the Fox and the\nDesk table with drawer\nАСМЕ\n"
+            "RECEIPT #\nRECEIPT DATE\nP.O. #\nUS-011\n27/04/2026\n10/02/2026\n$200\n"
+            "UNIT PRICE\n50.00\n50.00\n100.00\nTOTAL\nAMOUNT\n50.00\n50.00\n100.00\n200.00\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            app_data = td_path / "app_data"
+            for idx, ocr_text in enumerate((acme_visual_rows, acme_raw_columnar)):
+                intake = td_path / f"acme-{idx}.json"
+                intake.write_text(
+                    json.dumps(
+                        {
+                            "stage": "ingest",
+                            "files": [
+                                {
+                                    "name": f"acme-{idx}.png",
+                                    "path": str(td_path / f"acme-{idx}.png"),
+                                    "mime": "image/png",
+                                    "size_bytes": 100,
+                                    "extracted_text": ocr_text,
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                out = self._run(
+                    {
+                        "BOLT_APP_DATA_DIR": str(app_data),
+                        "BOLT_ACCEPT_STAGE": "ingest",
+                        "BOLT_ACCEPT_FILES_JSON": str(intake),
+                    }
+                )
+                rev = out["review"]
+                self.assertEqual(rev["kind"], "form")
+                self.assertEqual(rev["values"]["merchant"], "Acme Inc.")
+                self.assertEqual(rev["values"]["amount"], "200.00")
+                self.assertEqual(rev["values"]["date"], "2026-04-27")
+                self.assertIn("US-011", rev["values"]["notes"])
+                self.assertIn("10/02/2026", rev["values"]["notes"])
+                self.assertNotIn("#RECEIPT", rev["values"]["notes"])
+
+                rows = rev["line_items"]["rows"]
+                self.assertEqual(len(rows), 3, f"case {idx}: {rows}")
+                descs = [r["cells"]["description"] for r in rows]
+                self.assertEqual(descs[0], "Fishing Rod")
+                self.assertIn("TorsBoy the Mole the Fox and the", descs[1])
+                self.assertEqual(descs[2], "Desk table with drawer")
+                self.assertFalse(any("acme" in d.lower() or "асме" in d.lower() for d in descs), descs)
+                total_sum = sum(float(r["cells"]["amount"]) for r in rows)
+                self.assertAlmostEqual(total_sum, 200.0, places=2)
+
+    def test_east_repair_visual_row_ocr(self) -> None:
+        east_visual = (
+            "SALES RECEIPT\n"
+            "SOLD TO  SHIP TO  RECEIPT #  US-001\n"
+            "John Smith  John Smith  RECEIPT DATE  11/02/2019\n"
+            "2 Court Square  3787 Pineview Drive\n"
+            "New York, NY 12210  Cambridge, MA 12210  P.O.#  2312/2019\n"
+            "DUE DATE  26/02/2019\n"
+            "East Repair Inc.\n"
+            "1912 Harvest Lane\n"
+            "New York, NY 12210\n"
+            "DESCRIPTION  UNIT PRICE  QTY  AMOUNT\n"
+            "Front and rear brake cables  100.00  100.00\n"
+            "New set of pedal arms  15.00  2  30.00\n"
+            "Labor 3hrs  5.00 3  15.00\n"
+            "SUBTOTAL  145.00\n"
+            "Sales Tax 6.25%  9.06\n"
+            "SALES RECEIPT TOTAL\n"
+            "$154.06\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            intake = td_path / "east-vis.json"
+            intake.write_text(
+                json.dumps(
+                    {
+                        "stage": "ingest",
+                        "files": [
+                            {
+                                "name": "east.png",
+                                "path": str(td_path / "east.png"),
+                                "mime": "image/png",
+                                "size_bytes": 100,
+                                "extracted_text": east_visual,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out = self._run(
+                {
+                    "BOLT_APP_DATA_DIR": str(td_path / "app_data"),
+                    "BOLT_ACCEPT_STAGE": "ingest",
+                    "BOLT_ACCEPT_FILES_JSON": str(intake),
+                }
+            )
+            rev = out["review"]
+            self.assertEqual(rev["values"]["merchant"], "East Repair Inc.")
+            self.assertEqual(rev["values"]["amount"], "154.06")
+            self.assertEqual(rev["values"]["date"], "2019-11-02")
+            self.assertIn("US-001", rev["values"]["notes"])
+            self.assertIn("2312/2019", rev["values"]["notes"])
+            rows = rev["line_items"]["rows"]
+            self.assertEqual(len(rows), 3, rows)
+            self.assertEqual(rows[0]["cells"]["description"], "Front and rear brake cables")
+            self.assertEqual(rows[0]["cells"]["amount"], "100.00")
+            self.assertEqual(rows[1]["cells"]["amount"], "30.00")
+            self.assertEqual(rows[2]["cells"]["amount"], "15.00")
+
+    def test_joes_diner_receipt_notes_tax_and_trimmed_item_desc(self) -> None:
+        joes_ocr = (
+            "Joe's Diner\n"
+            "Ocean City, NJ\n"
+            "Phone: (609) 555-5678\n"
+            "Date: April 5, 2024  1:26 PM\n"
+            "1x Burger  $10.00\n"
+            "1 x Salad  $8.00\n"
+            "2 x Soft Drink  $10.00\n"
+            "1 x Pie - $7.00  $10.00\n"
+            "Tax  $4.50\n"
+            "$45.00\n"
+            "Thank you for visiting!\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            intake = td_path / "joes.json"
+            intake.write_text(
+                json.dumps(
+                    {
+                        "stage": "ingest",
+                        "files": [
+                            {
+                                "name": "joes.png",
+                                "path": str(td_path / "joes.png"),
+                                "mime": "image/png",
+                                "size_bytes": 100,
+                                "extracted_text": joes_ocr,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out = self._run(
+                {
+                    "BOLT_APP_DATA_DIR": str(td_path / "app_data"),
+                    "BOLT_ACCEPT_STAGE": "ingest",
+                    "BOLT_ACCEPT_FILES_JSON": str(intake),
+                }
+            )
+            rev = out["review"]
+            self.assertEqual(rev["values"]["merchant"], "Joe's Diner")
+            self.assertEqual(rev["values"]["amount"], "45.00")
+            self.assertEqual(rev["values"]["date"], "2024-04-05")
+            self.assertEqual(rev["values"]["category"], "Meals")
+            self.assertIn("Tax $4.50", rev["values"]["notes"])
+            rows = rev["line_items"]["rows"]
+            self.assertEqual([r["cells"]["description"] for r in rows], ["Burger", "Salad", "Soft Drink", "Pie"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,115 @@
+schema_version: 2
+runtime: bridge
+id: expense-v2
+chip: expense-v2
+title: "Expense Tracker v2"
+icon: wallet
+description: "Drop receipts, PDFs, or bank CSVs. Uses on-device OCR + local AI, editable review form/table, private SQLite storage, and a spending dashboard."
+placeholder_examples: ["Drop a receipt or paste text", "overview", "chart", "categories", "recent"]
+emits: Generic
+args:
+  - { name: view, from: "query.word(0)", default: overview }
+  - { name: arg, from: "query.word(1)", default: "-" }
+storage:
+  mode: sqlite
+  quota_mb: 100
+settings:
+  - name: currency
+    type: select
+    label: Currency
+    required: true
+    default: USD
+    options: [USD, EUR, GBP, INR, CAD, AUD]
+  - name: monthly_budget
+    type: number
+    label: Monthly budget
+    default: 2000
+    min: 0
+  - name: default_category
+    type: select
+    label: Default category
+    default: Other
+    options: [Meals, Travel, Groceries, Software, Utilities, Shopping, Other]
+accepts:
+  review: auto
+  files:
+    extensions: [png, jpg, jpeg, webp, pdf, csv, tsv, txt]
+    mime_types: ["image/*", "application/pdf", "text/csv", "text/tab-separated-values", "text/plain"]
+    max_mb: 25
+    max_files: 10
+    action_label: "Scan receipt or import statement"
+  paste:
+    kinds: [image, text, table]
+    action_label: "Parse expense with local AI"
+capabilities:
+  - ocr
+  - extract_text
+  - local_ai
+bridge:
+  command:
+    macos: "python3 {{scripts_dir}}/expense-v2__app.py {{view}} {{arg}}"
+    linux: "python3 {{scripts_dir}}/expense-v2__app.py {{view}} {{arg}}"
+    windows: "python {{scripts_dir}}/expense-v2__app.py {{view}} {{arg}}"
+  parse: json
+  timeout_seconds: 30
+presentation:
+  widget: list
+  title_field: title
+  subtitle_field: subtitle
+  searchable: true
+  view_arg: view
+  right_widget:
+    kind: cards
+    mode: list_data
+    bind:
+      layout: "tiles"
+      title: "{{row.kpi_label}}"
+      value: "{{row.kpi_value}}"
+      unit: "{{row.kpi_unit}}"
+      max: "{{row.kpi_max}}"
+      trend: "{{row.trend}}"
+      subtitle: "{{row.kpi_note}}"
+      badge: "{{row.kpi_badge}}"
+      footer: "{{row.kpi_foot}}"
+  views:
+    overview: {}
+    chart:
+      right_widget:
+        kind: chart
+        mode: list_data
+        bind:
+          type: "bar"
+          x: "label"
+          y: "value"
+          label: "label"
+    categories:
+      right_widget:
+        kind: cards
+        mode: list_data
+        bind:
+          layout: "tiles"
+          title: "{{row.kpi_label}}"
+          value: "{{row.kpi_value}}"
+          unit: "{{row.kpi_unit}}"
+          max: "{{row.kpi_max}}"
+          subtitle: "{{row.kpi_note}}"
+          badge: "{{row.kpi_badge}}"
+    recent:
+      right_widget:
+        kind: entity_preview
+        mode: selected_row
+        bind:
+          title: "{{row.title}}"
+          subtitle: "{{row.subtitle}}"
+          fields:
+            - { label: "Date", value: "{{row.f1}}" }
+            - { label: "Category", value: "{{row.f2}}" }
+            - { label: "Amount", value: "{{row.f3}}" }
+            - { label: "Source", value: "{{row.f4}}" }
+          body: "{{row.body}}"
+          actions:
+            - "copy"
+actions:
+  - { id: chart, kind: utility, label: "Spending chart", target_chip: expense-v2, query_template: "chart" }
+  - { id: recent, kind: utility, label: "Recent expenses", target_chip: expense-v2, query_template: "recent" }
+  - { id: copy, kind: composer, target: row, label: "Copy summary", insert: "{{row.copy_text}}" }

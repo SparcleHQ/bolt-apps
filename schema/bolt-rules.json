@@ -1204,7 +1204,12 @@
    "submit",
    "recognize",
    "transform",
-   "permissions"
+   "permissions",
+   "storage",
+   "vault_slots",
+   "settings",
+   "accepts",
+   "capabilities"
   ],
   "bridge": {
    "all": [

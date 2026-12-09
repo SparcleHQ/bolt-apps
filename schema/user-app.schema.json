@@ -1229,6 +1229,97 @@
           }
         }
       }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional per-app private storage declaration (Bolt Apps v2).",
+      "properties": {
+        "mode": {
+          "enum": ["none", "kv", "sqlite", "files"]
+        },
+        "quota_mb": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2048
+        }
+      }
+    },
+    "vault_slots": {
+      "type": "array",
+      "description": "Optional unlock-free app-scoped secret slots resolved at invoke time (Bolt Apps v2).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "label"],
+        "properties": {
+          "name": { "type": "string" },
+          "label": { "type": "string" },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" },
+          "env": { "type": "string" },
+          "placeholder": { "type": "string" }
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "description": "Optional non-secret user configuration fields stored per app (Bolt Apps v2).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "label", "type"],
+        "properties": {
+          "name": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "enum": ["text", "number", "boolean", "select", "path"] },
+          "default": {},
+          "required": { "type": "boolean" },
+          "description": { "type": "string" },
+          "placeholder": { "type": "string" },
+          "options": { "type": "array" },
+          "min": { "type": "number" },
+          "max": { "type": "number" }
+        }
+      }
+    },
+    "accepts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional dropped files and clipboard paste kinds accepted inside the active app chip (Bolt Apps v2).",
+      "properties": {
+        "review": { "enum": ["auto", "form", "table", "direct"] },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "extensions": { "type": "array", "items": { "type": "string" } },
+            "mime_types": { "type": "array", "items": { "type": "string" } },
+            "max_mb": { "type": "number", "minimum": 1 },
+            "max_files": { "type": "integer", "minimum": 1 },
+            "action_label": { "type": "string" }
+          }
+        },
+        "paste": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "items": { "enum": ["text", "table", "image", "files", "json"] }
+            },
+            "action_label": { "type": "string" }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Optional local capability endpoints granted to the app over the ephemeral loopback bridge (Bolt Apps v2).",
+      "items": {
+        "enum": ["ocr", "extract_text", "local_ai"]
+      }
     }
   },
   "allOf": [

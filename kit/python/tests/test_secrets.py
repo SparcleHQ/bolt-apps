@@ -60,6 +60,67 @@ class SecretTests(unittest.TestCase):
         self.assertFalse(s)
         self.assertIn("other users", s.problem)
 
+    @unittest.skipUnless(os.name == "nt", "Windows NTFS ACLs")
+    def test_windows_world_readable_env_file_is_refused(self):
+        import subprocess
+        self.env_file()
+        p = k.env_file_path("demo")
+        subprocess.run(["icacls", p, "/grant", "Everyone:R"], check=True, capture_output=True)
+        try:
+            s = self.get(os_="windows")
+            self.assertFalse(s)
+            self.assertIn("other users", s.problem)
+        finally:
+            subprocess.run(["icacls", p, "/remove", "Everyone"], check=False, capture_output=True)
+
+    def test_icacls_world_readable_parser(self):
+        fn = k.secrets._icacls_world_readable
+        self.assertFalse(fn("C:\\Users\\alice\\.env BUILTIN\\Administrators:(I)(F)\n                 NT AUTHORITY\\SYSTEM:(I)(F)\n                 DESKTOP\\alice:(I)(F)\n"))
+        self.assertTrue(fn("C:\\Users\\alice\\.env Everyone:(R)\n                 DESKTOP\\alice:(F)\n"))
+        self.assertTrue(fn("C:\\Users\\alice\\.env BUILTIN\\Users:(I)(RX)\n"))
+        self.assertTrue(fn("C:\\Users\\alice\\.env NT AUTHORITY\\Authenticated Users:(R)\n"))
+        self.assertFalse(fn("C:\\Users\\alice\\.env Everyone:(DENY)(R)\n                 DESKTOP\\alice:(F)\n"))
+        self.assertFalse(fn("C:\\Users\\alice\\.env Everyone:(N)\n                 DESKTOP\\alice:(F)\n"))
+        self.assertTrue(fn("C:\\Users\\alice\\dir(n)\\.env Everyone:(R)\n"))
+        self.assertTrue(fn(""))
+
+    @unittest.skipIf(os.name == "nt", "POSIX stubs")
+    def test_windows_world_readable_with_stub_icacls(self):
+        self.env_file()
+        p = k.env_file_path("demo")
+        stub(self.tools, "icacls", 'printf "C:\\\\path Everyone:(R)\\n"')
+        self.assertTrue(k.secrets._windows_world_readable(p, dirs=[self.tools]))
+        stub(self.tools, "icacls", 'printf "C:\\\\path DESKTOP\\\\alice:(F)\\n"')
+        self.assertFalse(k.secrets._windows_world_readable(p, dirs=[self.tools]))
+        stub(self.tools, "icacls", 'exit 5')
+        self.assertTrue(k.secrets._windows_world_readable(p, dirs=[self.tools]))
+        empty_dir = tempfile.mkdtemp()
+        self.assertTrue(k.secrets._windows_world_readable(p, dirs=[empty_dir]))
+
+    def test_from_file_uses_windows_acl_check_when_no_getuid(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        self.env_file()
+        p = k.env_file_path("demo")
+        fake_os = SimpleNamespace(
+            name="nt",
+            lstat=os.lstat,
+            open=os.open,
+            fdopen=os.fdopen,
+            O_RDONLY=os.O_RDONLY,
+            path=os.path,
+        )
+        with patch.object(k.secrets, "os", fake_os):
+            with patch.object(k.secrets, "_windows_world_readable", return_value=True) as chk:
+                s = k.secrets._from_file("demo", "MY_KEY", path=p)
+                self.assertFalse(s)
+                self.assertIn("other users", s.problem)
+                chk.assert_called_once_with(p)
+            with patch.object(k.secrets, "_windows_world_readable", return_value=False) as chk:
+                s = k.secrets._from_file("demo", "MY_KEY", path=p)
+                self.assertEqual((s.value, s.source), ("file-secret-1", "file"))
+                chk.assert_called_once_with(p)
+
     @unittest.skipIf(os.name == "nt", "POSIX stubs")
     def test_failing_keychain_tool_is_not_a_hit(self):
         stub(self.tools, "security", 'exit 44')

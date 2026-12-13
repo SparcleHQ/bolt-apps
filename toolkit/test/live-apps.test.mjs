@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assessYaml, plainPermission, listingPermissions } from '../lib/assess.mjs';
+import { assessYaml, isDeclarativeLiveGalleryEligible, plainPermission, listingPermissions } from '../lib/assess.mjs';
 import { liveProblems } from '../lib/boltrules.mjs';
 import { checkManifests } from '../lib/verify.mjs';
 import { parseYaml } from '../lib/yamlsubset.mjs';
@@ -207,4 +207,130 @@ test('all 7 live starter packs have min_bolt_version 0.1.186, valid non-empty te
 			assert.ok(vj.confirm.permissions.some((p) => p.id === 'vault_grant'), 'nemoclaw-nim confirm includes vault_grant');
 		}
 	}
+});
+
+test('assessYaml sets declarativeLive only for zero-script non-loopback https/wss live apps with allowed_hosts and bounded actions', () => {
+	const nimYaml = fs.readFileSync(path.join(REPO, 'kit/examples/nemoclaw-nim/utilities/nemoclaw-nim.yaml'), 'utf8');
+	const nim = assessYaml(nimYaml, 'nemoclaw-nim', { pack: true });
+	assert.equal(nim.tier, 3);
+	assert.equal(nim.declarativeLive, true);
+	assert.equal(isDeclarativeLiveGalleryEligible(nim), true);
+
+	const pulseYaml = fs.readFileSync(path.join(REPO, 'kit/examples/live-pulse-ws/utilities/live-pulse-ws.yaml'), 'utf8');
+	const pulse = assessYaml(pulseYaml, 'live-pulse-ws', { pack: true });
+	assert.equal(pulse.tier, 3);
+	assert.equal(pulse.declarativeLive, false);
+	assert.equal(isDeclarativeLiveGalleryEligible(pulse), false);
+
+	const badCases = [
+		['missing allowed_hosts', liveYaml(['transport: sse', 'endpoint: https://api.example.com/v1', 'surface: chat'])],
+		['empty allowed_hosts', liveYaml(['transport: sse', 'endpoint: https://api.example.com/v1', 'surface: chat', 'allowed_hosts: []'])],
+		['mismatched allowed_hosts', liveYaml(['transport: sse', 'endpoint: https://api.example.com/v1', 'surface: chat', 'allowed_hosts: [other.example.com]'])],
+		['loopback wss', liveYaml(['transport: ws', 'endpoint: wss://localhost:8443/ws', 'surface: chat', 'allowed_hosts: [localhost]'])],
+		['detect block', liveYaml(['transport: http', 'endpoint: https://api.example.com/v1', 'surface: dashboard', 'allowed_hosts: [api.example.com]'], 'detect:\n  binary: curl')],
+		['unbounded url action', liveYaml(['transport: http', 'endpoint: https://api.example.com/v1', 'surface: dashboard', 'allowed_hosts: [api.example.com]'], 'actions:\n  - { id: open, kind: url, label: Open, url_template: "{{link}}" }')],
+		['run action', liveYaml(['transport: http', 'endpoint: https://api.example.com/v1', 'surface: dashboard', 'allowed_hosts: [api.example.com]'], 'actions:\n  - { id: go, kind: run, label: Go, query_template: refresh }')],
+	];
+	for (const [name, y] of badCases) {
+		const a = assessYaml(y, 'demo-live', { pack: true });
+		assert.equal(a.declarativeLive, false, name);
+		assert.equal(isDeclarativeLiveGalleryEligible(a), false, name);
+	}
+
+	const boundedAction = assessYaml(
+		liveYaml(
+			['transport: http', 'endpoint: https://api.example.com/v1', 'surface: dashboard', 'allowed_hosts: [api.example.com]'],
+			'actions:\n  - { id: open, kind: url, label: Docs, url_template: "https://docs.example.com/{{id}}" }',
+		),
+		'demo-live',
+		{ pack: true },
+	);
+	assert.equal(boundedAction.declarativeLive, true);
+	assert.equal(isDeclarativeLiveGalleryEligible(boundedAction), true);
+});
+
+test('--allow-live accepts zero-script declarative live apps and still rejects loopback, missing allowed_hosts, and script apps with tier3_not_accepted', () => {
+	// Copy nemoclaw-nim into a clean temp app directory (without the loopback note in README.md).
+	const d = tmp(), nimDir = path.join(d, 'apps', 'nemoclaw-nim');
+	fs.cpSync(path.join(REPO, 'kit/examples/nemoclaw-nim'), nimDir, { recursive: true });
+	write(path.join(nimDir, 'README.md'), '# nemoclaw-nim\n\nDeclarative HTTPS SSE app using Bolt Vault (`nvidia-nim-api-key`).\n');
+
+	// Without --allow-live, gallery lint still rejects runtime: live with tier3_not_accepted.
+	const noFlag = run(d, 'lint', 'apps/nemoclaw-nim', '--json');
+	assert.equal(noFlag.status, 1);
+	assert.ok(JSON.parse(noFlag.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+
+	// With --allow-live, lint and pack succeed and verify passes cleanly.
+	const okLint = run(d, 'lint', 'apps/nemoclaw-nim', '--allow-live', '--json');
+	assert.equal(okLint.status, 0, okLint.stdout + okLint.stderr);
+	assert.deepEqual(JSON.parse(okLint.stdout).reports[0].findings, []);
+
+	const k = path.join(d, 'k.pem'), out = path.join(d, 'nemoclaw-nim.boltpack');
+	assert.equal(run(d, 'keygen', '--out', k).status, 0);
+	const okPack = run(d, 'pack', 'apps/nemoclaw-nim', '--allow-live', '--key', k, '--out', out);
+	assert.equal(okPack.status, 0, okPack.stdout + okPack.stderr);
+	const v = run(d, 'verify', out, '--json');
+	assert.equal(v.status, 0, v.stdout + v.stderr);
+	const vj = JSON.parse(v.stdout);
+	assert.equal(vj.confirm.tier, 3);
+	assert.ok(vj.confirm.permissions.some((p) => p.id === 'network:integrate.api.nvidia.com'));
+	assert.ok(vj.confirm.permissions.some((p) => p.id === 'vault_grant'));
+
+	// Declared permissions and tier consistency are still enforced under --allow-live.
+	const listing = JSON.parse(fs.readFileSync(path.join(nimDir, 'bolt-app.json'), 'utf8'));
+	write(path.join(nimDir, 'bolt-app.json'), JSON.stringify({ ...listing, tier: 2, permissions: ['network'] }));
+	const badDecl = run(d, 'lint', 'apps/nemoclaw-nim', '--allow-live', '--json');
+	assert.equal(badDecl.status, 1);
+	const badCodes = JSON.parse(badDecl.stdout).reports[0].findings.map((f) => f.code);
+	assert.ok(badCodes.includes('tier_understated'));
+	assert.ok(badCodes.includes('permission_undeclared'));
+	write(path.join(nimDir, 'bolt-app.json'), JSON.stringify(listing));
+
+	// Adding scripts/* to a declarative live app must still fail with tier3_not_accepted under --allow-live.
+	write(path.join(nimDir, 'scripts', 'nemoclaw-nim__extra.py'), 'print(1)\n');
+	const withScript = run(d, 'lint', 'apps/nemoclaw-nim', '--allow-live', '--json');
+	assert.equal(withScript.status, 1);
+	assert.ok(JSON.parse(withScript.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+	fs.rmSync(path.join(nimDir, 'scripts'), { recursive: true, force: true });
+
+	// Removing allowed_hosts must still fail with tier3_not_accepted under --allow-live.
+	const nimYamlPath = path.join(nimDir, 'utilities', 'nemoclaw-nim.yaml');
+	const nimYaml = fs.readFileSync(nimYamlPath, 'utf8');
+	write(nimYamlPath, nimYaml.replace(/  allowed_hosts:\n    - integrate\.api\.nvidia\.com\n/, ''));
+	const noHosts = run(d, 'lint', 'apps/nemoclaw-nim', '--allow-live', '--json');
+	assert.equal(noHosts.status, 1);
+	assert.ok(JSON.parse(noHosts.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+
+	// Loopback live-pulse-ws must still fail with tier3_not_accepted under --allow-live.
+	const pulseLint = run(REPO, 'lint', 'kit/examples/live-pulse-ws', '--allow-live', '--json');
+	assert.equal(pulseLint.status, 1);
+	assert.ok(JSON.parse(pulseLint.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+
+	// Direct lint on kit/examples/nemoclaw-nim with --allow-live must NOT emit tier3_not_accepted.
+	const repoNim = run(REPO, 'lint', 'kit/examples/nemoclaw-nim', '--allow-live', '--json');
+	assert.ok(!JSON.parse(repoNim.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+
+	// Bridge script app and http_local app must still fail with tier3_not_accepted under --allow-live.
+	const bDir = path.join(d, 'apps', 'bridge-demo');
+	write(path.join(bDir, 'bolt-app.json'), JSON.stringify({
+		schema_version: 1, id: 'bridge-demo', title: 'Bridge', role: 'Test', saves: 'Time',
+		author: { name: 'Tester' }, tier: 3, permissions: ['runs_commands'],
+		tests: [{ kind: 'transform', name: 't', target: 'bridge-demo', input: '', expect: '' }],
+	}));
+	write(path.join(bDir, 'utilities', 'bridge-demo.yaml'), 'schema_version: 1\nruntime: bridge\nid: bridge-demo\nchip: bridge-demo\ntitle: "Bridge"\nemits: Generic\nbridge:\n  command:\n    macos: "python3 {{scripts_dir}}/bridge-demo__run.py"\n  parse: json\n  timeout_seconds: 10\npresentation:\n  widget: list\n');
+	write(path.join(bDir, 'scripts', 'bridge-demo__run.py'), 'print("[]")\n');
+	const br = run(d, 'lint', 'apps/bridge-demo', '--allow-live', '--json');
+	assert.equal(br.status, 1);
+	assert.ok(JSON.parse(br.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
+
+	const hDir = path.join(d, 'apps', 'http-demo');
+	write(path.join(hDir, 'bolt-app.json'), JSON.stringify({
+		schema_version: 1, id: 'http-demo', title: 'HTTP', role: 'Test', saves: 'Time',
+		author: { name: 'Tester' }, tier: 3, permissions: ['network'],
+		tests: [{ kind: 'transform', name: 't', target: 'http-demo', input: '', expect: '' }],
+	}));
+	write(path.join(hDir, 'utilities', 'http-demo.yaml'), 'schema_version: 1\nruntime: http_local\nid: http-demo\nchip: http-demo\ntitle: "HTTP"\nemits: Generic\nhttp:\n  port: 8080\n  request: { path: /x }\n  parse: json\n  timeout_seconds: 5\npresentation:\n  widget: list\n');
+	const hr = run(d, 'lint', 'apps/http-demo', '--allow-live', '--json');
+	assert.equal(hr.status, 1);
+	assert.ok(JSON.parse(hr.stdout).reports[0].findings.some((f) => f.code === 'tier3_not_accepted'));
 });

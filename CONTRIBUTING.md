@@ -22,7 +22,7 @@ Make the app the way you would for yourself, and use it for a few days.
 
 - **Snippet:** Settings, Search & Commands, Snippets.
 - **Search engine:** Settings, Search & Commands, Search Engines.
-- **User App:** a `runtime: transform` YAML file in your User Apps folder (Settings,
+- **User App:** a `runtime: transform` or zero-script declarative `runtime: live` YAML file in your User Apps folder (Settings,
   Desktop App, User Apps, Open folder).
 
 Reference: [Extend Bolt](https://sparcle.app/docs/extend/).
@@ -55,10 +55,16 @@ bolt-apps lint apps/<id> --json
 bolt-apps verify apps/<id>
 ```
 
+For zero-script declarative `runtime: live` apps with a non-loopback `https://` or `wss://`
+endpoint and `live.allowed_hosts`, pass `--allow-live` to `lint` and `pack`. Without
+`--personal`, `lint` also scans `bolt-app.json`, `README.md`, `snippets/`, `search_engines/`
+and `utilities/` for secrets (`sensitive_secret`), non-example email addresses (`sensitive_email`),
+and internal or local URLs (`sensitive_internal_url`).
+
 Fix every error and paste both outputs into your pull request. [CHECKER.md](CHECKER.md)
 lists every finding code.
 
-`bolt-apps check apps/<id>` will replace them once it is published for snippets, search
+`bolt-apps check apps/<id>` will replace `verify` once it is published for snippets, search
 engines and transforms (today it exits 2 and says so). It loads your app with Bolt's own
 code in a clean setup, runs your tests, works out the tier and the permissions, and looks
 for secrets and personal data. When it runs for your app, paste its output instead.
@@ -87,7 +93,7 @@ recognition; they do not decide whether an app is accepted.
 ## What gets rejected
 
 - Anything the checker refuses (see [CHECKER.md](CHECKER.md)).
-- Tier 3 content (commands, files, network, AI agent tools) without a Sparcle review. The gallery takes tier 1 and 2 only. If you want a tier 3 app for yourself, build it with `bolt-apps pack <folder> --personal` and install it by dropping the file on the Bolt launcher or Bolt Apps (not Admin settings); see [toolkit/README.md](toolkit/README.md).
+- Tier 3 content (commands, files, network, AI agent tools) without a Sparcle review. By default the gallery takes tier 1 and 2 only; passing `--allow-live` opts in zero-script declarative `runtime: live` apps (a non-loopback `https://` or `wss://` endpoint, `live.allowed_hosts`, and bounded actions) after review. Script (`bridge`), `http_local`, and loopback apps are not accepted in the gallery; build them for yourself with `bolt-apps pack <folder> --personal` and install by dropping the file on the Bolt launcher or Bolt Apps (not Admin settings); see [toolkit/README.md](toolkit/README.md).
 - Real personal data, customer data, secrets, keys, tokens or internal links.
 - An app that copies another one without adding anything, or drops the original author's
   credit (keep `derived_from`).

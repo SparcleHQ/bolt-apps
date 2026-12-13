@@ -18,15 +18,18 @@ Examples of what to report privately:
 ## How apps here are checked
 
 - The toolkit in this repository (`./bolt-apps lint` and `verify`) recomputes an app's tier
-  and permissions from its files and fails an app whose listing understates them. `ship` and
-  `run` refuse an app folder that holds a real-looking key or token. Nothing yet scans an app's
-  files for personal data, such as an email address or a home-folder path in a fixture, and
-  `lint` and `verify` do not scan for secrets. A scan is planned; until it exists, the review
-  below is what catches them. The codes `sensitive_secret`, `sensitive_email` and
-  `sensitive_internal_url` in CHECKER.md belong to Bolt's own checker; this toolkit does not emit them.
-- Only tier 1 and tier 2 apps are accepted from the community. Anything that runs
-  commands, reads files, calls the network or gives an AI agent tools is accepted only
-  after a review by Sparcle.
+  and permissions from its files and fails an app whose listing understates them. In gallery
+  mode (without `--personal`), `lint` scans `bolt-app.json`, `README.md`, `snippets/`,
+  `search_engines/` and `utilities/` for secrets (`sensitive_secret`), non-example email
+  addresses (`sensitive_email`), and internal or local URLs (`sensitive_internal_url`). `ship`
+  and `run` also refuse an app folder that holds a real-looking key or token. Human review
+  and Bolt's own checker still catch anything beyond those pattern checks (such as home-folder
+  paths in a fixture).
+- Community submissions accept tier 1 and tier 2 apps, plus zero-script declarative
+  `runtime: live` apps (`--allow-live`) with a non-loopback `https://` or `wss://` endpoint,
+  `live.allowed_hosts`, and bounded actions after review. Anything that runs commands, bundles
+  scripts, calls local endpoints or gives an AI agent local tools is accepted only after a
+  review by Sparcle.
 - A person at Sparcle reviews every app before it is merged. "Reviewed by Sparcle" means
   Sparcle checked that version's declared permissions and behaviour. It is not a guarantee.
 - What Bolt enforces, and what it does not yet, is listed at

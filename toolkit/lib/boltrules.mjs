@@ -249,8 +249,8 @@ const LIVE_FORBIDDEN_HEADERS = new Set([
 	'authorization', 'proxy-authorization', 'cookie', 'cookie2', 'set-cookie', 'x-api-key', 'x-auth-token',
 	'host', 'content-length', 'connection', 'keep-alive', 'proxy-authenticate', 'proxy-connection', 'te', 'trailer', 'trailers', 'transfer-encoding', 'upgrade',
 ]);
-const isLoopbackHost = (h) => { if (h === 'localhost' || h === '[::1]') return true; const q = ipv4Parts(h); return !!(q && q[0] === 127); };
-function internalHostReason(h, { checkMulticast = false, checkMetadata = false } = {}) {
+export const isLoopbackHost = (h) => { if (h === 'localhost' || h === '[::1]') return true; const q = ipv4Parts(h); return !!(q && q[0] === 127); };
+export function internalHostReason(h, { checkMulticast = false, checkMetadata = false } = {}) {
 	if (!h) return 'empty';
 	if (h.startsWith('[')) {
 		const g = ipv6Groups(h.slice(1, -1));

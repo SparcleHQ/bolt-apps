@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseYaml, Unreadable, get, str } from './yamlsubset.mjs';
-import { RULES, gateProblem, featureGate, exactRowRef, whereMaps, structureProblems, bindProblems, envProblems, timeoutProblems, httpProblems, liveProblems, actionProblems, paneNavProblems, activateProblems } from './boltrules.mjs';
+import { RULES, gateProblem, featureGate, exactRowRef, whereMaps, structureProblems, bindProblems, envProblems, timeoutProblems, httpProblems, liveProblems, actionProblems, paneNavProblems, activateProblems, isLoopbackHost, internalHostReason } from './boltrules.mjs';
 export function httpsLiteralHost(t) {
 	const rest = String(t).trim();
 	if (!rest.startsWith('https://')) return null;
@@ -60,13 +60,43 @@ export function scriptsDirProblem(yaml, root) {
 }
 // Why this reader cannot interpret the file ([] when it can). Anything listed here is reported as unknown, never low.
 export function unreadable(yaml) { try { parseYaml(yaml); return []; } catch (e) { if (e instanceof Unreadable) return [e.message]; throw e; } }
-// Returns { tier, permissions, reasons, runtime, id, problems, refs, unknown, tree } for one utilities/*.yaml.
+// True when a parsed runtime: live app is pure declarative (no detect/bridge/http, no script refs,
+// non-loopback https/wss endpoint, non-empty live.allowed_hosts covering the endpoint host, no unbounded actions).
+function isDeclarativeLive(root, runtime, perms, problems, refs) {
+	if (runtime !== 'live') return false;
+	if (get(root, 'detect') || get(root, 'bridge') || get(root, 'http')) return false;
+	if (refs && refs.size > 0) return false;
+	if (perms.has('opens_any_link') || perms.has('runs_own_command_on_press') || [...perms].some((p) => p.startsWith('action:'))) return false;
+	if (problems.some((p) => p.level !== 'warning' && /^(live_|action_|runtime_not_allowed)/.test(p.code))) return false;
+	const lv = get(root, 'live')?.value;
+	if (!lv || lv.t !== 'm') return false;
+	const endpoint = str(get(lv, 'endpoint')?.value) || '';
+	let url;
+	try { url = new URL(endpoint); } catch { return false; }
+	if (url.username || url.password) return false;
+	if (url.protocol !== 'https:' && url.protocol !== 'wss:') return false;
+	const epHost = url.hostname.toLowerCase().replace(/\.$/, '');
+	if (!epHost || isLoopbackHost(epHost) || internalHostReason(epHost, { checkMulticast: true, checkMetadata: true })) return false;
+	const ah = get(lv, 'allowed_hosts')?.value;
+	if (!ah || ah.t !== 'l' || ah.items.length === 0) return false;
+	const allowed = [];
+	for (const it of ah.items) {
+		const h = (str(it) || '').trim().toLowerCase().replace(/\.$/, '');
+		if (!h || h.includes('*') || isLoopbackHost(h) || internalHostReason(h, { checkMulticast: true, checkMetadata: true })) return false;
+		allowed.push(h);
+	}
+	return allowed.includes(epHost);
+}
+export function isDeclarativeLiveGalleryEligible(a) {
+	return Boolean(a && !a.unknown && a.runtime === 'live' && a.declarativeLive === true);
+}
+// Returns { tier, permissions, reasons, runtime, id, problems, refs, unknown, tree, declarativeLive } for one utilities/*.yaml.
 // When the file is outside the readable subset, unknown is true and tier is 3 (the highest), so nothing reads low.
 export function assessYaml(yaml, name = 'the app', opts = {}) {
 	const problems = [], reasons = [], perms = new Set();
 	let root; try { root = parseYaml(yaml); } catch (e) {
 		if (!(e instanceof Unreadable)) throw e;
-		return { id: name, runtime: undefined, tier: 3, permissions: ['runs_commands'], reasons: [`${name} could not be read by this tool (${e.message}), so what it can do is unknown`], problems: [], refs: scriptRefs(yaml), unknown: true, why: e.message, tree: null };
+		return { id: name, runtime: undefined, tier: 3, permissions: ['runs_commands'], reasons: [`${name} could not be read by this tool (${e.message}), so what it can do is unknown`], problems: [], refs: scriptRefs(yaml), unknown: true, why: e.message, tree: null, declarativeLive: false };
 	}
 	const runtime = str(get(root, 'runtime')?.value), id = str(get(root, 'id')?.value) || name;
 	let tier = 1;
@@ -94,9 +124,9 @@ export function assessYaml(yaml, name = 'the app', opts = {}) {
 	if (detect) { tier = 3; perms.add('runs_commands'); reasons.push(`${id} checks for a program on your computer (${str(get(detect.value, 'binary')?.value) || '?'})`); }
 	if (get(root, 'recognize')) perms.add('reads_launcher_input');
 	const actions = get(root, 'actions')?.value;
-	if (actions && !(actions.t === 'l' || (actions.t === 's' && actions.v === ''))) { return { id, runtime, tier: 3, permissions: ['runs_commands'], reasons: [`${id} has actions this tool could not read, so what it can do is unknown`], problems, refs: treeRefs(root), unknown: true, why: 'actions that are not a list', tree: root }; }
+	if (actions && !(actions.t === 'l' || (actions.t === 's' && actions.v === ''))) { return { id, runtime, tier: 3, permissions: ['runs_commands'], reasons: [`${id} has actions this tool could not read, so what it can do is unknown`], problems, refs: treeRefs(root), unknown: true, why: 'actions that are not a list', tree: root, declarativeLive: false }; }
 	for (const it of actions?.items || []) {
-		if (it.t !== 'm') return { id, runtime, tier: 3, permissions: ['runs_commands'], reasons: [`${id} has an action this tool could not read, so what it can do is unknown`], problems, refs: treeRefs(root), unknown: true, why: 'an action that is not a mapping', tree: root };
+		if (it.t !== 'm') return { id, runtime, tier: 3, permissions: ['runs_commands'], reasons: [`${id} has an action this tool could not read, so what it can do is unknown`], problems, refs: treeRefs(root), unknown: true, why: 'an action that is not a mapping', tree: root, declarativeLive: false };
 		const kind = str(get(it, 'kind')?.value) ?? '';
 		if (kind === 'url') {
 			const host = httpsLiteralHost(str(get(it, 'url_template')?.value) || '');
@@ -109,7 +139,9 @@ export function assessYaml(yaml, name = 'the app', opts = {}) {
 	const sd = scriptsDirProblem(yaml, root); if (sd) problems.push(sd);
 	problems.push(...pipeNotSupportedProblems(root));
 	problems.push(...launcherRules(root, opts));
-	return { id, runtime, tier, permissions: [...perms].sort(), reasons, problems, refs: treeRefs(root), unknown: false, tree: root };
+	const refs = treeRefs(root);
+	const declarativeLive = isDeclarativeLive(root, runtime, perms, problems, refs);
+	return { id, runtime, tier, permissions: [...perms].sort(), reasons, problems, refs, unknown: false, tree: root, declarativeLive };
 }
 
 // Transform steps the runtime knows by name but does not run yet: it throws "recognized but not yet supported" when the step runs.

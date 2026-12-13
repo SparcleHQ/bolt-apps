@@ -35,8 +35,10 @@ A **Bolt App** is a small add-on for Bolt that you build as a folder and install
 Bolt Apps extend what Bolt can do. Start with a snippet or a search prefix. Build an app that
 reshapes or recognizes what you paste, then pack it into a `.boltpack`, the main way to install
 one. For your own use you can also add a command or script that
-returns rows (the [toolkit](toolkit/README.md) packs it with `--personal`); the gallery takes tier 1
-and 2 apps only, so that kind stays yours. Skills and agents import from Settings, Agents, Import.
+returns rows (the [toolkit](toolkit/README.md) packs it with `--personal`); the gallery accepts tier 1
+and 2 apps plus zero-script declarative `runtime: live` apps with non-loopback `https://` or
+`wss://` endpoints and `live.allowed_hosts` (`--allow-live`), while script and local apps stay
+yours. Skills and agents import from Settings, Agents, Import.
 Connectors, detectors and compliance packs are for company admins. Every app has a safety tier, so
 you know what it can reach before you add it.
 
@@ -54,10 +56,11 @@ into a **Boltpack** (`.boltpack`), the signed file Bolt installs.
 |---|---|---|
 | Snippet | `snippets/` | Text you type as `;key`, with fill-in fields and filters |
 | Search engine | `search_engines/` | A prefix that searches a site |
-| User App | `utilities/` | A launcher `=key` that reshapes what you paste (`runtime: transform`) |
+| User App | `utilities/` | A launcher `=key` that reshapes what you paste (`runtime: transform`) or connects declaratively (`runtime: live`) |
 
 Bolt supports more kinds than these (skills, agents, connectors, detectors, compliance
-packs). The gallery starts with the three above. See
+packs). The gallery supports snippets, search engines, transforms, and the opt-in zero-script
+declarative `runtime: live` lane (`--allow-live`). See
 [Extend Bolt](https://sparcle.app/docs/extend/) for everything Bolt can load today, and [Live Apps and Agents](docs/live-apps-and-agents.md) for declarative `runtime: live` apps and starter packs (`hermes-live`, `acp-agent-live`, `openclaw-live`, `nemoclaw-nim`, `ollama-live`, `live-metrics-http`, `live-pulse-ws`).
 
 ## See it in action
@@ -155,7 +158,7 @@ claims a lower one.
 |---|---|---|
 | 1 | **Data only.** Text and links: snippets, search engines. | Accepted after the check and a quick human look |
 | 2 | **Acts inside Bolt** on what you paste or type, with the permissions it declares shown when you add it. No commands, no network. | Accepted after the check and a quick human look |
-| 3 | **Touches your system or the network.** Runs commands, reads files, calls outside services, gives an AI agent tools. | Only when **Reviewed by Sparcle**, or approved inside your own company. Never accepted from the community without that review. |
+| 3 | **Touches your system or the network.** Runs commands, reads files, calls outside services, gives an AI agent tools. | Zero-script declarative `runtime: live` apps (non-loopback `https://` or `wss://` endpoint, `live.allowed_hosts`, bounded actions) can be linted and packed for the community lane with `--allow-live` and **Reviewed by Sparcle**. Script, `bridge`, `http_local` and loopback apps stay personal (`--personal`) or approved inside your own company. |
 
 **Reviewed by Sparcle** means Sparcle checked this version's declared permissions and
 behaviour. It is not a guarantee.

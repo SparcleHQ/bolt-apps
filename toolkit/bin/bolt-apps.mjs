@@ -16,7 +16,9 @@ import { readPack, contentHash, sha, PACK_MAX_BYTES } from '../lib/pack.mjs';
 export { readPack, contentHash } from '../lib/pack.mjs';
 import { checkManifests, confirmPreview, checkPackShape, topLevelKeyProblems, FIXES } from '../lib/verify.mjs';
 import { get, str, notYamlHint } from '../lib/yamlsubset.mjs';
-import { assessYaml, plainPermission, listingPermissions, plainName, dataFilesUsed, escapeProblem, ASSESS_CODES, MAX_HASHED_FILE_BYTES } from '../lib/assess.mjs';
+import { assessYaml, isDeclarativeLiveGalleryEligible, plainPermission, listingPermissions, plainName, dataFilesUsed, escapeProblem, ASSESS_CODES, MAX_HASHED_FILE_BYTES } from '../lib/assess.mjs';
+export { isDeclarativeLiveGalleryEligible } from '../lib/assess.mjs';
+import { scanSensitive } from '../lib/sensitive.mjs';
 import { iconProblem, chipMismatch, pipeNotSupportedProblems } from '../lib/assess.mjs';
 import { versionProblem, layoutProblems, namespaceProblems } from '../lib/boltrules.mjs';
 import { cmdMigrate } from '../lib/migrate.mjs';
@@ -56,14 +58,19 @@ export function engineConfigProblems(dir, id) {
 // Skip only these OS and Git names, including case variants on case-insensitive file systems. Other root and content dot files are checked.
 const LEFTOVER = /^(\.DS_Store|Thumbs\.db|desktop\.ini|\.git|\.gitignore|\.gitattributes)$/i;
 // opts.personal: the app is for its author's own use (tier 3 and script apps allowed). The gallery rules are the default.
+// opts.allowLive: gallery opt-in for zero-script declarative runtime: live apps with non-loopback https/wss endpoints and allowed_hosts.
 export function lintApp(dir, opts = {}) {
 	const personal = opts.personal === true;
+	const allowLive = opts.allowLive === true;
 	const out = [], add = (level, code, message, p) => out.push({ level, code, message, path: p });
 	const E = (c, m, p) => add('error', c, m, p), W = (c, m, p) => add('warning', c, m, p);
+	const scanGalleryText = (text, rel) => { if (!personal) for (const sf of scanSensitive(text, rel)) out.push(sf); };
 	const id = path.basename(path.resolve(dir));
-	let app;
-	try { app = JSON.parse(rd(path.join(dir, 'bolt-app.json'))); } catch (e) { E('listing_unreadable', `bolt-app.json is missing or not JSON: ${e.message}`, 'bolt-app.json'); return { id, out, app: null, files: {} }; }
+	let app, listingRaw;
+	try { listingRaw = rd(path.join(dir, 'bolt-app.json')); app = JSON.parse(listingRaw); } catch (e) { E('listing_unreadable', `bolt-app.json is missing or not JSON: ${e.message}`, 'bolt-app.json'); return { id, out, app: null, files: {} }; }
 	if (!isObj(app)) { E('listing_unreadable', 'bolt-app.json must be a JSON object', 'bolt-app.json'); return { id, out, app: null, files: {} }; }
+	scanGalleryText(listingRaw, 'bolt-app.json');
+	try { const readmePath = path.join(dir, 'README.md'); if (fs.statSync(readmePath).isFile()) scanGalleryText(rd(readmePath), 'README.md'); } catch { /* README.md optional */ }
 	if (app.schema_version !== 1) E('schema_version', 'schema_version must be 1', 'bolt-app.json');
 	if (app.id !== id || !ID.test(String(app.id))) E('id_mismatch', `id must match ${ID} and equal the folder name "${id}"`, 'bolt-app.json');
 	for (const k of ['title', 'role', 'saves']) if (typeof app[k] !== 'string' || !app[k].trim()) E('field_missing', `${k} is required`, 'bolt-app.json');
@@ -110,6 +117,9 @@ export function lintApp(dir, opts = {}) {
 			}
 		} else E('unknown_file', 'only bolt-app.json, README.md, snippets/, search_engines/ and utilities/ are allowed', ent.name);
 	}
+	const hasScripts = (() => {
+		try { return fs.statSync(path.join(dir, 'scripts')).isDirectory(); } catch { return false; }
+	})();
 	const targets = new Set(), perms = new Set(), yids = []; let tier = 0;
 	const engine = personal && typeof app.id === 'string' && fs.existsSync(path.join(dir, 'scripts', `${app.id}__engine.py`));   // built from the portal template: the app file is generated as utilities/<id>.yaml
 	const need = (...p) => p.forEach((x) => perms.add(x));
@@ -118,7 +128,9 @@ export function lintApp(dir, opts = {}) {
 	const afterRegen = (rel, regen) => { const t = `utilities/${app.id}.yaml`, R = regen.charAt(0).toUpperCase() + regen.slice(1); return rel === t ? R : rel.toLowerCase() === t.toLowerCase() ? `Rename it (the names differ only in case, so a file system that ignores case treats them as one file): mv ${rel} ${t}, then ${regen}` : `${R}, then delete ${rel}`; };
 	for (const f of files.snippets) {
 		const p = `snippets/${f}`; tier = Math.max(tier, 1);
-		let s; try { s = JSON.parse(rd(path.join(dir, p))); } catch (e) { E('bad_json', e.message, p); continue; }
+		const raw = rd(path.join(dir, p));
+		scanGalleryText(raw, p);
+		let s; try { s = JSON.parse(raw); } catch (e) { E('bad_json', e.message, p); continue; }
 		if (!isObj(s)) { E('bad_json', 'must be a JSON object', p); continue; }
 		if (!KEY.test(s.key || '')) E('snippet_key', `key must match ${KEY}`, p);
 		if (!s.label) E('field_missing', 'label is required', p);
@@ -128,7 +140,9 @@ export function lintApp(dir, opts = {}) {
 	}
 	for (const f of files.search_engines) {
 		const p = `search_engines/${f}`; tier = Math.max(tier, 1);
-		let s; try { s = JSON.parse(rd(path.join(dir, p))); } catch (e) { E('bad_json', e.message, p); continue; }
+		const raw = rd(path.join(dir, p));
+		scanGalleryText(raw, p);
+		let s; try { s = JSON.parse(raw); } catch (e) { E('bad_json', e.message, p); continue; }
 		if (!isObj(s)) { E('bad_json', 'must be a JSON object', p); continue; }
 		if (!PREFIX.test(s.id || '')) E('search_prefix', `id (the prefix) must match ${PREFIX}`, p);
 		if (!s.name) E('field_missing', 'name is required', p);
@@ -139,6 +153,7 @@ export function lintApp(dir, opts = {}) {
 	}
 	for (const f of files.utilities) {
 		const p = `utilities/${f}`; const y = rd(path.join(dir, p));
+		scanGalleryText(y, p);
 		const esc_ = personal ? escapeProblem(y) : null; if (esc_) E(esc_.code, esc_.message, p);
 		{ const ia = assessYaml(y, undefined, {}); const ic = ia.tree ? str(get(ia.tree, 'icon')?.value) : undefined; const ip = ic && iconProblem(ic); if (ip) W('icon_unknown', `${p}: ${ip} (a warning here: the launcher still shows the app; an icon in scripts/config.json is an error because the kit refuses it)`, p); }
 		const a = assessYaml(y, undefined, { platforms: app.platforms, pack: personal, minBolt: app.min_bolt_version, minBoltKnown: true }), rt = a.runtime, yid = a.unknown || !a.tree ? undefined : (str(get(a.tree, 'id')?.value) || '').trim() || undefined;
@@ -163,6 +178,15 @@ export function lintApp(dir, opts = {}) {
 			continue;
 		}
 		if (rt === undefined) { E('field_missing', 'runtime is required', p); continue; }
+		if (rt === 'live' && allowLive) {
+			tier = Math.max(tier, 3);
+			if (hasScripts) { E('tier3_not_accepted', 'runtime: live with scripts/ is not accepted in the gallery; declarative live apps must have zero local scripts', p); continue; }
+			if (!isDeclarativeLiveGalleryEligible(a)) { E('tier3_not_accepted', `${a.reasons[0] || 'this runtime: live app is not eligible for --allow-live'}; only zero-script declarative runtime: live apps with a non-loopback https:// or wss:// endpoint, non-empty live.allowed_hosts covering it, no detect/bridge/http blocks, and bounded actions are allowed here`, p); continue; }
+			need(...listingPermissions(a.permissions).filter((x) => PERMS.includes(x) || x.startsWith('opens_links:')));
+			for (const x of checkManifests([{ path: p, kind: 'user_utility', content: Buffer.from(y) }], { platforms: app.platforms, appId: app.id, minBolt: app.min_bolt_version, minBoltKnown: true }).findings) if (x.code !== 'script_mentions') out.push({ level: x.level, code: x.code, message: x.message, path: p, ...(x.line ? { line: x.line } : {}) });
+			if (!yid) E('field_missing', 'id is required', p); else targets.add(`transform:${yid}`), targets.add(`recognizer:${yid}`);
+			continue;
+		}
 		if (rt !== 'transform') { tier = 3; E('tier3_not_accepted', `runtime "${rt}" runs commands or the network; only runtime: transform is allowed here`, p); continue; }
 		if (a.tier >= 3 || a.permissions.includes('runs_own_command_on_press')) { tier = 3; E('tier3_not_accepted', `${a.reasons[0] || (a.tier < 3 ? 'it has a button that runs a command (Bolt rates it tier 2, the gallery does not take it)' : 'it can act outside Bolt')}; only apps that act inside Bolt (no detect block, fixed https links) are allowed here`, p); continue; }
 		tier = Math.max(tier, 2); need(...a.permissions.filter((x) => PERMS.includes(x) || x.startsWith('opens_links:')));
@@ -235,12 +259,12 @@ function appDirs(target) {
 	return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, 'bolt-app.json'))).map((e) => path.join(root, e.name));
 }
 function cmdLint(args) {
-	const json = args.includes('--json'), personal = args.includes('--personal'), target = args.find((a) => !a.startsWith('--')) || '.';
+	const json = args.includes('--json'), personal = args.includes('--personal'), allowLive = args.includes('--allow-live'), target = args.find((a) => !a.startsWith('--')) || '.';
 	if (!fs.existsSync(target)) die(`no such folder: ${target}`);
 	const dirs = appDirs(target); if (!dirs.length) die(`no Bolt Apps under ${target} (an app folder has a bolt-app.json)`);
 	let bad = 0; const reports = [];
 	for (const d of dirs) {
-		const r = lintApp(d, { personal }), errs = r.out.filter((x) => x.level === 'error'); if (errs.length) bad++;
+		const r = lintApp(d, { personal, allowLive }), errs = r.out.filter((x) => x.level === 'error'); if (errs.length) bad++;
 		// A script app or a tier 3 app fails the gallery rules (unknown_file, tier3_not_accepted) but is fine for your own use: say so, the way pack does.
 		const hint = !personal && errs.some((e) => e.code === 'tier3_not_accepted' || e.code === 'unknown_file') && (() => { const pl = lintApp(d, { personal: true }); return pl.tier >= 3 && pl.out.every((x) => x.level !== 'error'); })()
 			? `this app runs programs or reaches the network (tier 3), so the gallery cannot take it, but it is fine for your own use. Check it that way with: ./bolt-apps lint ${d} --personal` : '';
@@ -310,9 +334,9 @@ const KINDS = { snippets: 'snippet', search_engines: 'search_engine', utilities:
 const INTERPRETERS = { '.py': 'python3', '.sh': 'sh' };
 function cmdPack(args) {
 	const dir = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--key' && args[args.indexOf(a) - 1] !== '--out' && args[args.indexOf(a) - 1] !== '--version' && args[args.indexOf(a) - 1] !== '--notes');
-	if (!dir || !fs.existsSync(path.join(dir, 'bolt-app.json'))) die('usage: ./bolt-apps pack <app-folder> [--key file] [--out file.boltpack] [--version 1.0.0] [--notes "text"] [--personal]');
-	const personal = args.includes('--personal');
-	const r = lintApp(dir, { personal }), errs = r.out.filter((x) => x.level === 'error');
+	if (!dir || !fs.existsSync(path.join(dir, 'bolt-app.json'))) die('usage: ./bolt-apps pack <app-folder> [--key file] [--out file.boltpack] [--version 1.0.0] [--notes "text"] [--personal] [--allow-live]');
+	const personal = args.includes('--personal'), allowLive = args.includes('--allow-live');
+	const r = lintApp(dir, { personal, allowLive }), errs = r.out.filter((x) => x.level === 'error');
 	const HINT = 'The gallery takes tier 1 and 2 only. Use `pack --personal` to build a pack for your own use.';
 	if (!personal && errs.some((e) => e.code === 'tier3_not_accepted' || e.code === 'unknown_file') && (() => { const pl = lintApp(dir, { personal: true }); return pl.tier >= 3 && pl.out.every((x) => x.level !== 'error'); })()) {
 		die('this app runs programs or reaches the network (tier 3), so it cannot go to the gallery. To build a pack for your own use, add --personal:\n  ./bolt-apps pack ' + dir + ' --personal\n' + HINT, 1);
@@ -426,13 +450,13 @@ const HELP = `bolt-apps: author toolkit for Bolt Apps
   migrate <app-folder> [--dry-run]                        move an app off deprecated keys (none are deprecated in 184: it says so and writes nothing)
   ship <app-folder>                                       lint, check, pack, verify with the next version picked; prints how to install
   doctor [app-folder]                                     check node, python, your key, folders and what would block an install
-  lint [path] [--personal] [--json]                       offline shape checks (--personal: your own tier 3 or script app)
+  lint [path] [--personal] [--allow-live] [--json]          offline shape checks (--personal: your own tier 3 or script app; --allow-live: zero-script declarative runtime: live)
   check <app-folder> [--os macos|linux|windows] [--case text] [--shared] [--update-golden] [--json]
                                                           run a script app's check.json cases against stubbed commands and goldens
   kit vendor [--flat] <app-folder>                        copy the current bolt_app_kit into an app with a check.json
   kit export-shared <empty-folder> [--source-sha <sha>]   write the one read-only kit folder Bolt ships (manifest.json, bolt_app_kit.py, LICENSE)
   keygen [--out file]                                     make your signing key (default ~/.bolt-apps/key.pem); run once before the first pack
-  pack <app-folder> [--key file] [--out file] [--version X] [--notes text] [--personal]
+  pack <app-folder> [--key file] [--out file] [--version X] [--notes text] [--personal] [--allow-live]
                                                           build and self-sign a .boltpack (raise --version on every rebuild)
   verify <app-folder | file.boltpack> [--json]            the checks Bolt runs at install, offline, with the fix for each problem
   help, --help                                            this list

@@ -99,7 +99,7 @@ for (const f of SRC) {
 }
 for (const c of emitted) universe.add(c);
 // codes the unpublished checker inside Bolt emits; CHECKER.md says so and the toolkit does not
-const BOLT_ONLY = new Set(['sensitive_secret', 'sensitive_email', 'sensitive_internal_url', 'test_failed', 'snippet_invalid', 'search_engine_invalid', 'user_app_invalid', 'listing_invalid', 'parse_error', 'signature_invalid', 'owned_by_other']);
+const BOLT_ONLY = new Set(['test_failed', 'snippet_invalid', 'search_engine_invalid', 'user_app_invalid', 'listing_invalid', 'parse_error', 'signature_invalid', 'owned_by_other']);
 const known = new Set([...universe, ...BOLT_ONLY]);
 {
 	const add = (o) => { if (Array.isArray(o)) o.forEach(add); else if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { known.add(k); add(v); }); else if (typeof o === 'string') known.add(o); };

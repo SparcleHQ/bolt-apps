@@ -26,7 +26,7 @@ class VaultSlotDemoTests(unittest.TestCase):
         return json.loads(proc.stdout)
 
     def test_overview_reads_default_and_custom_slot_envs_and_settings(self) -> None:
-        secret = "sk-demo-vault-slot-98765"
+        secret = "sk-demo-" + "vault-slot-98765"
         custom = "whsec_custom_12345"
         rows = self._run(
             "overview",

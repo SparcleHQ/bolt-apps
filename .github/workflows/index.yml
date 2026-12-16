@@ -12,9 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: read
-  issues: read
+  contents: read
 
 concurrency:
   group: index
@@ -23,8 +21,14 @@ concurrency:
 jobs:
   index:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      issues: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Checker wired?
         env:
@@ -36,14 +40,15 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ vars.BOLT_APPS_CHECKER_REPO }}
           ref: ${{ vars.BOLT_APPS_CHECKER_REF || 'main' }}
           token: ${{ secrets.BOLT_APPS_CHECKER_TOKEN }}
+          persist-credentials: false
           path: _checker
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -65,6 +70,8 @@ jobs:
         run: node scripts/build-ranking.mjs
 
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- INDEX.json RANKING.md && [ -z "$(git status --porcelain -- INDEX.json RANKING.md)" ]; then
             echo "No change."; exit 0
@@ -73,4 +80,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add INDEX.json RANKING.md
           git commit -m "index: rebuild INDEX.json and RANKING.md"
-          git push
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=${auth_header}" push

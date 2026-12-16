@@ -6,12 +6,13 @@ Small things people add to [Boltex by Sparcle](https://sparcle.app/boltex/) (for
 snippet that cleans a list, a search prefix for a site you use every day, a launcher key
 that turns pasted CSV into a Markdown table.
 
-> **The gallery is not open yet.** You can read everything here, use the toolkit and build apps for yourself today.
-> This repository will become the community gallery of Boltex Apps (`bolt-apps`). It opens once the
-> rules and docs here are ready for public submissions. Fixes to the toolkit, the kit, the
-> examples and the docs are welcome as pull requests under Apache-2.0 with a Developer
-> Certificate of Origin sign-off (`git commit -s`). Pull requests that add a new app to
-> `apps/` are closed until the gallery opens.
+> **Community app submissions are open now.** You can build and submit community apps to
+> `apps/` (tier 1, tier 2, and reviewed zero-script declarative `runtime: live` apps with
+> `--allow-live`), alongside fixes to the toolkit, kit, examples, and docs under Apache-2.0
+> with a Developer Certificate of Origin sign-off (`git commit -s`). Eligible merged apps can
+> also enter the [Boltex Builders Challenge](https://sparcle.app/challenge/) ($100/month per
+> category from December 2026 through May 2027) and share work in
+> [GitHub Discussions](https://github.com/SparcleHQ/bolt-apps/discussions).
 
 ## Explore this repository
 
@@ -25,7 +26,7 @@ that turns pasted CSV into a Markdown table.
 | [Quickstart & Rules Table](kit/examples/QUICKSTART.md) | Decision tree, four commands, ten hard rules, and platform limits |
 | [Anatomy of a Boltex App](docs/anatomy.md) | Which YAML key draws which part of the Boltex launcher and right pane |
 | [Roadmap](docs/roadmap.md) | What works today, `0.1.186+` / `1.0+` live support, and d3 plot prototypes |
-| [Contributing](CONTRIBUTING.md) | How to submit fixes under Apache-2.0 with DCO sign-off |
+| [Contributing](CONTRIBUTING.md) | How to submit a community app or fix under Apache-2.0 with DCO sign-off |
 
 ## What a Boltex App is
 
@@ -226,18 +227,18 @@ Walkthrough with the row formats: <https://sparcle.app/docs/extend/rich-apps/>. 
 
 ## Contributing
 
-App submissions are not open yet (see the note at the top); fixes to the toolkit, kit, examples and docs are welcome now. When the gallery opens:
+Community app pull requests to `apps/` and fixes to the toolkit, kit, examples and docs are open now:
 
-1. Build the app in Bolt with made-up data.
-2. Run `bolt-apps check` on its folder ([CHECKER.md](CHECKER.md)).
-3. Open a pull request using the template, with every commit signed off.
+1. Build the app in Boltex with made-up data.
+2. Run `./bolt-apps lint apps/<id> --json` and `./bolt-apps verify apps/<id>` (see [CHECKER.md](CHECKER.md); pass `--allow-live` for declarative `runtime: live` apps).
+3. Open a pull request using the template, with a 15-to-60-second screen recording or GIF if entering the [Boltex Builders Challenge](https://sparcle.app/challenge/), and sign off every commit (`git commit -s`).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) if you are a person and [AGENTS.md](AGENTS.md) if
 you are an AI coding agent.
 
 ## Credit for authors
 
-Authors get recognition, not money:
+Every merged gallery app earns permanent author credit:
 
 - your name and link on the app's card and on Bolt's install screen;
 - an author profile with the apps you made;
@@ -245,7 +246,7 @@ Authors get recognition, not money:
 - an "added N times" count;
 - a monthly spotlight, only if you tick the consent box in your pull request.
 
-Thumbs-up reactions and counts are recognition only. Nothing depends on them.
+Thumbs-up reactions and counts are recognition only. Nothing depends on them. Eligible merged apps may also enter the time-limited [Boltex Builders Challenge](https://sparcle.app/challenge/) ($100/month per category from December 2026 through May 2027), governed by the published rules and terms.
 
 ## Community
 
@@ -267,7 +268,7 @@ and [legal notes](docs/LEGAL.md) (as is, no safety use). Company policies:
 [privacy](https://sparcle.app/privacy/) and [terms](https://sparcle.app/terms/). The Apache licence
 covers this repository, not the Boltex application.
 
-**Apps you build:** this repository is Apache-2.0 open source and contributions to the toolkit, kit, examples and docs are welcome under the same licence (DCO sign-off); new apps in the gallery are not open yet. An app you build with it is yours: you choose its licence (open source, internal or commercial). If you copy kit or engine code into your app, keep the Apache-2.0 notice (a copy of the LICENSE file) with that code. Boltex by Sparcle, the desktop application, is proprietary and is not part of this repo; apps Sparcle ships inside Boltex are Sparcle's unless their folder says otherwise. More in [legal notes](docs/LEGAL.md).
+**Apps you build:** this repository is Apache-2.0 open source and contributions to the toolkit, kit, examples and docs are welcome under the same licence (DCO sign-off), including community apps submitted to `apps/`. An app you build with it is yours: you choose its licence (open source, internal or commercial). If you copy kit or engine code into your app, keep the Apache-2.0 notice (a copy of the LICENSE file) with that code. Boltex by Sparcle, the desktop application, is proprietary and is not part of this repo; apps Sparcle ships inside Boltex are Sparcle's unless their folder says otherwise. More in [legal notes](docs/LEGAL.md).
 
 ## Licence
 

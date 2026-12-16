@@ -8,15 +8,15 @@ Boltex by Sparcle (formerly Bolt) or in any app here.
 Email **security@sparcle.app**. Scope, response times and safe harbour are in our
 [vulnerability disclosure policy](https://sparcle.app/trust/vulnerability-disclosure/).
 
-## Bug Bounty (6-month program)
+## Bug Bounty (6-month program, Policy v0.5)
 
 From December 2026 through May 2027, Sparcle runs a focused bug bounty on Boltex's local security boundaries:
 
-- **P0 Critical ($250 to $500):** User Apps OS sandbox escape (Seatbelt, Landlock/seccomp, AppContainer), Vault or Keychain secret extraction, remote code execution via `.boltpack` or deep link, or bypassing enabled local PII masking to leak raw secrets to a cloud model.
-- **P1 High ($100 to $150):** Local API or IPC capability bypass, browser-extension bridge auth bypass, or Shadow-IT upload filter bypass on supported AI sites.
+- **P0 Critical ($250 to $500):** Core Boltex desktop/runtime security boundaries only: User Apps OS sandbox escape (Seatbelt, Landlock/seccomp, AppContainer), Vault or Keychain secret extraction, remote code execution via `.boltpack` or deep link, or server-side structural bypass of enabled local PII masking to leak raw secrets to a cloud model. Browser-extension-only issues are not eligible for P0.
+- **P1 High ($100 to $150):** Core local API or IPC capability bypass, browser-extension bridge authentication bypass (excluding local-CA or already-compromised-device attacks), or structural bypass of enabled Shadow-IT upload or egress enforcement affecting normal honest-user workflows on core supported AI hosts (verified end-to-end against an unmodified paired latest release). Third-party SPA DOM/selector quirks and site-specific extractor edge cases are P2 Hall of Fame only.
 - **P2 Medium / P3 Low:** Hall of Fame credit on [sparcle.app/trust/vulnerability-disclosure](https://sparcle.app/trust/vulnerability-disclosure/) and in release notes (no cash payout for P2/P3).
 
-A clear, reproducible proof-of-concept (PoC) is required. Automated scanner dumps without a PoC and marketing-site header/DNS reports are out of scope. See full rules at [sparcle.app/bounty](https://sparcle.app/bounty).
+Awards are capped at **$250 per-researcher monthly**, **$500 total program monthly**, and a **$3,000 total 6-month ceiling**, with no rollover of unused monthly funds or closed-period reports. Each researcher may have at most **2 open reports** in triage at a time, and every submission requires a **15-to-60-second screen recording or single runnable end-to-end PoC script** against the latest shipped, unmodified, paired deployment. Automated scanner dumps without live reproduction and marketing-site header/DNS reports are out of scope. See full rules and current pool status at [sparcle.app/trust/vulnerability-disclosure](https://sparcle.app/trust/vulnerability-disclosure/).
 
 Examples of what to report privately:
 

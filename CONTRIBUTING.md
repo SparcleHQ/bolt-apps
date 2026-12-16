@@ -1,10 +1,9 @@
 # Contributing a Boltex App
 
-> **The gallery of community apps is not open yet: app submissions open later.** This guide
-> describes how they will work. Fixes to the toolkit, the kit, the examples and the docs are
-> welcome as pull requests under Apache-2.0 with a Developer Certificate of Origin sign-off
-> (`git commit -s`). Pull requests that add a new app to `apps/` are closed until the gallery
-> opens (see the [README](README.md)).
+> **Community app submissions are open now.** Pull requests that add a community app to
+> `apps/` (tier 1, tier 2, and reviewed zero-script declarative `runtime: live` apps with
+> `--allow-live`), alongside fixes to the toolkit, the kit, the examples and the docs, are
+> welcome under Apache-2.0 with a Developer Certificate of Origin sign-off (`git commit -s`).
 
 AI coding agents: read [AGENTS.md](AGENTS.md) instead; it is the same process in a stricter
 form.
@@ -16,7 +15,7 @@ form.
 | Contribution | Status | What to run and include |
 |---|---|---|
 | Toolkit, kit, examples, `demo-servers/`, or docs | **Welcome now** | Run `node --test toolkit/test/*.test.mjs` and `(cd kit/python && python3 -m unittest discover -s tests)`. If `kit/python/bolt_app_kit/` changed, re-vendor examples with `./bolt-apps kit vendor --flat <app>`. Sign off every commit (`git commit -s`). |
-| New apps in `apps/` | **Closed for now** | Closed until the community gallery opens. Follow sections 1 to 4 below to prepare an app locally or pack for yourself with `--personal`. |
+| New apps in `apps/` | **Open now** | Run `bolt-apps lint apps/<id> --json` and `bolt-apps verify apps/<id>` (add `--allow-live` for declarative `runtime: live` apps). Include a 15-to-60-second screen recording or GIF in the PR description if entering the Builders Challenge. Sign off every commit (`git commit -s`). |
 
 ## 1. Build it in Boltex
 
@@ -142,4 +141,4 @@ it came from in your pull request.
 Your name and link from `bolt-app.json` are shown on the app's card and on Boltex's install
 screen. We feature authors in a monthly spotlight only if you tick the spotlight box in
 the pull request template; you can withdraw at any time by commenting on your pull
-request. There is no payment or prize for contributing.
+request. Standard gallery contributions are voluntary with no guaranteed payment; eligible merged apps may enter the monthly Boltex Builders Challenge (December 2026 through May 2027) under the rules at [sparcle.app/challenge](https://sparcle.app/challenge/).

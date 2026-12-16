@@ -1,7 +1,7 @@
 <!--
-The gallery of community apps is not open yet. Pull requests to the toolkit, kit, examples,
-demo servers, or docs are welcome now; pull requests that add a new app to apps/ are closed
-until the gallery opens (see README.md and CONTRIBUTING.md). Sign off every commit: git commit -s
+Both Path 1 (toolkit, kit, examples, demo servers, or docs) and Path 2 (community app
+submissions to apps/ for tier 1, tier 2, and reviewed declarative runtime: live apps) are
+open now. Delete the unused Path section and sign off every commit: git commit -s
 -->
 
 ## Path 1: Toolkit, kit, examples, demo servers, or docs
@@ -28,15 +28,15 @@ node --test toolkit/test/*.test.mjs
 
 ---
 
-## Path 2: Community app submission (`apps/`, once the gallery opens)
+## Path 2: Community app submission (`apps/`)
 
-<!-- App submissions to apps/ are closed until the community gallery opens. -->
+<!-- Community submissions to apps/ accept tier 1, tier 2, and reviewed zero-script declarative runtime: live (--allow-live) apps. -->
 
 ### App
 
 - **Id:** `apps/<id>`
 - **Kind:** <!-- snippet / search engine / User App (transform); list each one -->
-- **Tier:** <!-- 1 data only, 2 acts inside Bolt. Tier 3 is not accepted from the community. -->
+- **Tier:** <!-- 1 data only, 2 acts inside Bolt, or declarative runtime: live (allow-live). Script/bridge tier 3 apps are not accepted. -->
 - **Permissions:** <!-- exactly as in bolt-app.json, e.g. reads_clipboard, copies_to_clipboard -->
 
 ### What it does and what it saves
@@ -60,6 +60,7 @@ node --test toolkit/test/*.test.mjs
 - [ ] If this app is based on another, `derived_from` names it and its author keeps credit.
 - [ ] I have the right to submit this under the Apache License 2.0, and every commit carries a DCO sign-off (`git commit -s`).
 
-### Spotlight (optional)
+### Spotlight and Builders Challenge (optional)
 
 - [ ] OK to feature me in spotlights (my name, link and this app). Leave unticked to opt out.
+- [ ] Entering the monthly Boltex Builders Challenge (https://sparcle.app/challenge/) with a 15-to-60-second screen recording or GIF attached above.

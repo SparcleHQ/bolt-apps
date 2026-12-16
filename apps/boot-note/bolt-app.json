@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "boot-note",
+  "title": "Windows restart note",
+  "role": "People asking for help after a Windows restart",
+  "saves": "Picking a few diagnostic fields out of a long event without copying device names or file paths",
+  "summary": "Type =bootnote and paste one Event Viewer XML event to make a short support note. Check it before sharing.",
+  "author": {
+    "name": "mephistojyb",
+    "link": "https://github.com/mephistojyb"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "keeps the decimal code and UTC time but drops identity and GUID",
+      "target": "bootnote",
+      "input": "<Event>\n  <System>\n    <Provider Name=\"Microsoft-Windows-Kernel-Power\" Guid=\"{00000000-0000-0000-0000-000000000000}\" />\n    <EventID>41</EventID>\n    <TimeCreated SystemTime=\"2026-12-14T03:20:10.1234567Z\" />\n    <Computer>EXAMPLE-PC</Computer>\n  </System>\n  <EventData>\n    <Data Name=\"BugcheckCode\">159</Data>\n    <Data Name=\"SleepInProgress\">0</Data>\n    <Data Name=\"Account\">demo@example.com</Data>\n  </EventData>\n</Event>",
+      "expect": "Kernel-Power | ID 41 | 2026-12-14T03:20:10Z | BugcheckCode 159 | SleepInProgress 0"
+    },
+    {
+      "kind": "transform",
+      "name": "accepts a compact storage event with qualifiers",
+      "target": "bootnote",
+      "input": "<Event><System><Provider Name='disk'/><EventID Qualifiers='32772'>153</EventID><Computer>EXAMPLE-STATION</Computer></System><EventData><Data>File 42</Data></EventData></Event>",
+      "expect": "disk | ID 153"
+    },
+    {
+      "kind": "transform",
+      "name": "preserves a zero code without inferring a cause",
+      "target": "bootnote",
+      "input": "- <EventData>\r\n  <Data Name=\"BugcheckCode\">0</Data>\r\n  <Data Name=\"BootAppStatus\">0</Data>\r\n  </EventData>",
+      "expect": "BugcheckCode 0 | BootAppStatus 0"
+    },
+    {
+      "kind": "transform",
+      "name": "rejects free text and malformed diagnostic values",
+      "target": "bootnote",
+      "input": "<Event><Provider Name=\"EXAMPLE-PC\" /><EventID>41 demo@example.com</EventID><Data Name=\"BugcheckCode\">C:\\Example\\notes</Data><Computer>EXAMPLE-PC</Computer></Event>",
+      "expect": ""
+    }
+  ]
+}

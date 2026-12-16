@@ -65,13 +65,21 @@ class Fail(Exception):
 
 
 class _Redirects(urllib.request.HTTPRedirectHandler):
-    hosts = ()
+    def __init__(self, allowed_hosts):
+        self.allowed_hosts = tuple(h.lower() for h in allowed_hosts if isinstance(h, str) and h)
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        u = urllib.parse.urlparse(newurl)
-        if u.scheme != "https" or u.hostname not in self.hosts:
+        old = urllib.parse.urlparse(req.full_url)
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        u = urllib.parse.urlparse(resolved)
+        if u.scheme != "https" or not u.hostname or u.hostname.lower() not in self.allowed_hosts:
             raise Fail("fail", "redirected to a host this app does not use")
-        return urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        new_req = urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, resolved)
+        if new_req is not None and ((old.hostname or "").lower(), old.port or 443) != (u.hostname.lower(), u.port or 443):
+            for hdrs in (new_req.headers, new_req.unredirected_hdrs):
+                for k in [k for k in hdrs if k.lower() in ("authorization", "cookie")]:
+                    del hdrs[k]
+        return new_req
 
 
 def http(cfg, url, body=None, token=None):
@@ -84,8 +92,7 @@ def http(cfg, url, body=None, token=None):
         h["Content-Type"] = "application/json"
     if token and u.hostname == "api.github.com":   # the token goes to GitHub only
         h["Authorization"] = "Bearer " + token
-    _Redirects.hosts = tuple(cfg["hosts"])
-    op = urllib.request.build_opener(_Redirects)
+    op = urllib.request.build_opener(_Redirects(cfg["hosts"]))
     req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=h)
     try:
         with op.open(req, timeout=cfg["api"]["call_timeout_s"]) as r:

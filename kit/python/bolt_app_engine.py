@@ -280,7 +280,7 @@ def load_config(path, check_paths=True):
             cfg = json.load(f)
     except (OSError, ValueError) as e:
         raise ConfigError("Could not read %s (%s)" % (os.path.basename(path), e.__class__.__name__))
-    problems = validate_config(cfg, check_paths=check_paths)
+    problems = validate_config(cfg, check_paths=check_paths, cfg_path=path)
     if problems:
         raise ConfigError("config.json: " + "; ".join(problems[:3]))
     return cfg
@@ -298,7 +298,7 @@ def icon_problems(o, path, out):
             icon_problems(v, "%s[%d]" % (path, i), out)
 
 
-def validate_config(cfg, check_paths=True):
+def validate_config(cfg, check_paths=True, cfg_path=None):
     p = []
     if not isinstance(cfg, dict):
         return ["must be an object"]
@@ -312,6 +312,11 @@ def validate_config(cfg, check_paths=True):
             p.append("app.%s is required" % k)
     if isinstance(app.get("id"), str) and app.get("id") and not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z", app.get("id")):
         p.append("app.id must be 1 to 64 letters, digits, _ or -")
+    if check_paths and isinstance(api, dict) and "fixture_file" in api:
+        try:
+            _fixture_file_path(cfg, cfg_path or os.path.join(HERE, "config.json"))
+        except ConfigError as e:
+            p.append(str(e))
     if mode == "form":
         fm = cfg.get("form") or {}
         if not fm.get("inputs") or not isinstance((fm.get("submit") or {}).get("label"), str):
@@ -354,14 +359,19 @@ def validate_config(cfg, check_paths=True):
             p.append("endpoint %s: hydrate needs {path with {id}, limit 1 to %d} on a list endpoint" % (n, MAX_ROWS))
         if ep.get("flatten") is not None and not isinstance(ep["flatten"], (str, bool)):
             p.append("endpoint %s: flatten is true or the name of the field that keeps the key" % n)
-    base_host = _host_of(api["base_url"]) if isinstance(api.get("base_url"), str) else None
-    allowed = set([base_host] + [h for h in (api.get("allowed_hosts") or []) if isinstance(h, str)])
+    allowed = _allowed_hosts(api)
     for n, ep in eps.items():
-        path = ep.get("path") if isinstance(ep, dict) else None
-        if isinstance(path, str) and re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", path):
-            h = _host_of(path)
-            if not path.startswith("https://") or h not in allowed:
-                p.append("endpoint %s: a full address must be https on the host of api.base_url or one listed in api.allowed_hosts (host %s)" % (n, h))
+        if not isinstance(ep, dict):
+            continue
+        if ep.get("path") is not None:
+            err = _endpoint_path_error(ep.get("path"), allowed, n)
+            if err:
+                p.append(err)
+        h = ep.get("hydrate")
+        if isinstance(h, dict) and h.get("path") is not None:
+            err = _endpoint_path_error(h.get("path"), allowed, "%s.hydrate" % n)
+            if err:
+                p.append(err)
     if mode == "lookup":
         lk = cfg.get("lookup") or {}
         chain = bool(lk.get("steps")) and all(n in eps for n in lk["steps"]) and isinstance(lk.get("rows"), list)
@@ -518,6 +528,25 @@ def _env_file_path(app, api):
     return _confine_path(api["env_file"], [base], "api.env_file", allow_leaf_symlink=True)
 
 
+def _fixture_file_path(cfg, cfg_path):
+    """Confine api.fixture_file to the directory containing cfg_path, refusing symlinks and traversal."""
+    api = cfg.get("api") or {}
+    raw = api.get("fixture_file", "fixtures.json")
+    if not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+        raise ConfigError("api.fixture_file must be a non-empty file path")
+    stripped = raw.strip()
+    if ".." in re.split(r"[\\/]+", stripped) or stripped == ".":
+        raise ConfigError("api.fixture_file must not contain '..' path segments or '.'")
+    base = os.path.dirname(os.path.abspath(cfg_path))
+    if os.path.isabs(stripped) or stripped.startswith(("~", "/", "\\")) or re.match(r"^[A-Za-z]:", stripped):
+        candidate = stripped
+    else:
+        cn = os.path.basename(cfg_path)
+        prefix = cn[:-len("config.json")] if cn.endswith("config.json") else ""
+        candidate = os.path.join(base, prefix + stripped)
+    return _confine_path(candidate, [base], "api.fixture_file", allow_leaf_symlink=False)
+
+
 def find_key(app, api):
     """(key, problem). Lookup order and rules are the kit's (secrets.py): environment, then the system keychain, then
     ~/.config/<app id>/.env (owner-only). The key is never printed, logged, cached or put in a row. problem is the kit's
@@ -589,17 +618,70 @@ class _SameHost(urllib.request.HTTPRedirectHandler):
 
 
 def _host_of(url):
-    return urllib.parse.urlparse(url).hostname
+    try:
+        return urllib.parse.urlparse(url).hostname
+    except ValueError:
+        return None
+
+
+def _allowed_hosts(api):
+    """Return the set of lowercased hostnames allowed for endpoint and hydrate requests."""
+    hosts = []
+    if isinstance(api, dict):
+        if isinstance(api.get("base_url"), str) and api["base_url"]:
+            h = _host_of(api["base_url"])
+            if h:
+                hosts.append(h)
+        for h in (api.get("allowed_hosts") or []):
+            if isinstance(h, str) and h:
+                hosts.append(h.lower())
+    return set(h.lower() for h in hosts)
+
+
+def _endpoint_path_error(path, allowed, label):
+    """Validate an endpoint or hydrate path against https:// + allowed_hosts and relative path rules."""
+    if not isinstance(path, str) or not path:
+        return "endpoint %s: path must be a non-empty string" % label
+    if any(ord(c) < 32 or ord(c) == 127 for c in path):
+        return "endpoint %s: path contains invalid control characters" % label
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", path):
+        try:
+            u = urllib.parse.urlparse(path)
+        except ValueError:
+            u = None
+        h = u.hostname.lower() if u and u.hostname else None
+        if not path.startswith("https://") or not u or u.scheme != "https" or not h or h not in allowed or u.username is not None or u.password is not None or "@" in u.netloc:
+            return "endpoint %s: a full address must be https on the host of api.base_url or one listed in api.allowed_hosts (host %s)" % (label, h)
+        return None
+    if not path.startswith("/") or path.startswith("//") or path.startswith("/\\"):
+        return "endpoint %s: a relative path must start with / and not // or authority confusion" % label
+    return None
 
 
 def http_get(api, key, path, timeout):
+    allowed = _allowed_hosts(api)
+    err = _endpoint_path_error(path, allowed, "request")
+    if err:
+        raise ConfigError(err)
     headers = {"Accept": "application/json", "User-Agent": api.get("user_agent", "bolt-app-example/1.0")}
-    url = path if path.startswith("https:") else api["base_url"].rstrip("/") + path
+    if path.startswith("https://"):
+        url = path
+    else:
+        base_url = api.get("base_url")
+        if not isinstance(base_url, str) or not base_url:
+            raise ConfigError("api.base_url is required")
+        url = base_url.rstrip("/") + path
+    u = urllib.parse.urlparse(url)
+    if not u.hostname or u.hostname.lower() not in allowed or u.username is not None or u.password is not None or "@" in u.netloc or not https_or_loopback(url):
+        raise ConfigError("endpoint URL host is not allowed (%s)" % (u.hostname or ""))
     if key and _host_of(url) == _host_of(api["base_url"]):   # the key goes to the host it was made for, never to a second one
         if api.get("auth_in") == "query":   # a key some APIs want as a query parameter; it is redacted from the answer before anything keeps it
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode({api.get("auth_param", "api_key"): key})
         else:
             headers[api.get("auth_header", "X-API-Key")] = api.get("auth_prefix", "") + key   # an empty auth_prefix is allowed
+    final_u = urllib.parse.urlparse(url)
+    if not final_u.hostname or final_u.hostname.lower() not in allowed or final_u.username is not None or final_u.password is not None or "@" in final_u.netloc or not https_or_loopback(url):
+        raise ConfigError("endpoint URL host is not allowed (%s)" % (final_u.hostname or ""))
     req = urllib.request.Request(url, headers=headers, method="GET")
     with urllib.request.build_opener(_SameHost).open(req, timeout=timeout) as r:
         raw = r.read(MAX_ANSWER + 1)
@@ -1332,8 +1414,7 @@ def fixture_mode(cfg):
 
 
 def read_fixtures(cfg, cfg_path):
-    _cn = os.path.basename(cfg_path)
-    fp = os.path.join(os.path.dirname(os.path.abspath(cfg_path)), (_cn[:-len("config.json")] if _cn.endswith("config.json") else "") + (cfg.get("api") or {}).get("fixture_file", "fixtures.json"))
+    fp = _fixture_file_path(cfg, cfg_path)
     try:
         with open(fp, "r", encoding="utf-8") as f:
             return json.load(f)

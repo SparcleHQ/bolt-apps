@@ -14,5 +14,5 @@ presentation:
 
 transform:
   pipe:
-    - replace: { from: "([?&](?:token|access_token|api[_-]?key|key|secret|sig|signature|password|auth)=)[^&\\s#]+", to: "$1[redacted]", flags: "gi" }
-    - replace: { from: "(https?://)[^/@\\s]+@", to: "$1[redacted]@", flags: "g" }
+    - replace: { from: "([?&](?:token|access_token|api[_-]?key|key|secret|sig|signature|x-amz-signature|password|auth|code|session|session_id)=)[^&\\s#]+", to: "$1[redacted]", flags: "gi" }
+    - replace: { from: "([a-z][a-z0-9+.-]*://)[^/@\\s]+@", to: "$1[redacted]@", flags: "gi" }

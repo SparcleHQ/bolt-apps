@@ -23,6 +23,8 @@ Examples:
 
 Best effort only. This is not an egress guard and does not replace
 Boltex DLP masking: a secret in an unknown shape passes through, and
-grouped numbers with a card prefix may be masked by mistake. Read the
-output once before sending. Seventeen exact-output tests cover each
+grouped numbers with a card prefix may be masked by mistake. Bare hex or
+base64 blobs are deliberately left alone: they are usually checksums or
+ids a debug log needs, so mask those by hand if they are secrets. Read the
+output once before sending. Twenty-two exact-output tests cover each
 pattern plus clean text left untouched.

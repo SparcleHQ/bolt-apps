@@ -133,6 +133,41 @@
       "target": "scrublog",
       "input": "amex 3782 822463 10005 charged",
       "expect": "amex [card] charged"
+    },
+    {
+      "kind": "transform",
+      "name": "log: Slack, Stripe, npm, PyPI, Google tokens masked",
+      "target": "scrublog",
+      "input": "slack xoxb_demoexamplevalue stripe sk_live_demo1234567890 npm npm_demo1234567890abcd pypi pypi-demo1234567890abcd google AIzaDemo1234567890abcdefghij",
+      "expect": "slack [token] stripe [token] npm [token] pypi [token] google [token]"
+    },
+    {
+      "kind": "transform",
+      "name": "log: DSN password masked",
+      "target": "scrublog",
+      "input": "connect postgres://app:demo-pass@db.example.com:5432/prod failed",
+      "expect": "connect postgres://[redacted]@db.example.com:5432/prod failed"
+    },
+    {
+      "kind": "transform",
+      "name": "log: Basic auth and cookie masked",
+      "target": "scrublog",
+      "input": "Authorization: Basic ZGVtbzpwYXNz\nCookie: session=demo123; theme=dark",
+      "expect": "Authorization: Basic [redacted]\nCookie: [redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "log: hashes, UUID, timestamp, version untouched",
+      "target": "scrublog",
+      "input": "commit 6f79b6e sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 id 550e8400-e29b-41d4-a716-446655440000 at 2026-12-16T15:40:41Z version 1.0.2",
+      "expect": "commit 6f79b6e sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 id 550e8400-e29b-41d4-a716-446655440000 at 2026-12-16T15:40:41Z version 1.0.2"
+    },
+    {
+      "kind": "transform",
+      "name": "url: oauth code and session stripped",
+      "target": "scruburl",
+      "input": "https://example.com/cb?code=demo123456&session_id=demo789&page=2",
+      "expect": "https://example.com/cb?code=[redacted]&session_id=[redacted]&page=2"
     }
   ]
 }

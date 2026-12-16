@@ -16,9 +16,12 @@ transform:
   pipe:
     - replace: { from: "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----[\\s\\S]*?-----END (?:[A-Z]+ )?PRIVATE KEY-----", to: "[private-key]", flags: "g" }
     - replace: { from: "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b", to: "[jwt]", flags: "g" }
-    - replace: { from: "\\b(authorization\\s*:\\s*bearer\\s+)\\S+", to: "$1[redacted]", flags: "gi" }
-    - replace: { from: "(https?://)[^/@\\s]+@", to: "$1[redacted]@", flags: "g" }
-    - replace: { from: "\\b(?:sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}\\b", to: "[token]", flags: "g" }
+    - replace: { from: "\\b(authorization\\s*:\\s*(?:bearer|basic)\\s+)\\S+", to: "$1[redacted]", flags: "gi" }
+    - replace: { from: "\\b(cookie\\s*:\\s*)[^\\n]+", to: "$1[redacted]", flags: "gi" }
+    - replace: { from: "([a-z][a-z0-9+.-]*://)[^/@\\s]+@", to: "$1[redacted]@", flags: "gi" }
+    - replace: { from: "\\b(?:sk|rk|whsec|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}\\b", to: "[token]", flags: "g" }
+    - replace: { from: "\\b(?:npm_|pypi-)[A-Za-z0-9_-]{16,}\\b", to: "[token]", flags: "g" }
+    - replace: { from: "\\bAIza[0-9A-Za-z_-]{20,}\\b", to: "[token]", flags: "g" }
     - replace: { from: "\\b(?:AKIA|ASIA)[0-9A-Z]{12,}\\b", to: "[aws-key]", flags: "g" }
     - replace: { from: "\\b(?:4\\d{3}|5[1-5]\\d{2}|3[47]\\d{2}|6(?:011|5\\d{2}))([ -])\\d{4}\\1\\d{4}\\1\\d{3,4}\\b", to: "[card]", flags: "g" }
     - replace: { from: "\\b3[47]\\d{2}([ -])\\d{6}\\1\\d{5}\\b", to: "[card]", flags: "g" }

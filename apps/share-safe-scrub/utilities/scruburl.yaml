@@ -1,0 +1,18 @@
+schema_version: 1
+runtime: transform
+id: scruburl
+chip: scruburl
+title: Scrub a URL before sharing
+icon: shield
+description: Strip token-like query parameters from a pasted URL
+emits: Generic
+placeholder_examples:
+  - "paste after =scruburl"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - replace: { from: "([?&](?:token|access_token|api[_-]?key|key|secret|sig|signature|password|auth)=)[^&\\s#]+", to: "$1[redacted]", flags: "gi" }
+    - replace: { from: "(https?://)[^/@\\s]+@", to: "$1[redacted]@", flags: "g" }

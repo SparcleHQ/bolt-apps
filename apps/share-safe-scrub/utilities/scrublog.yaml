@@ -1,0 +1,23 @@
+schema_version: 1
+runtime: transform
+id: scrublog
+chip: scrublog
+title: Scrub a log before sharing
+icon: shield
+description: Mask emails, tokens, home paths and IPs in a pasted log
+emits: Generic
+placeholder_examples:
+  - "paste after =scrublog"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - replace: { from: "\\b(authorization\\s*:\\s*bearer\\s+)\\S+", to: "$1[redacted]", flags: "gi" }
+    - replace: { from: "\\b(?:sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}\\b", to: "[token]", flags: "g" }
+    - replace: { from: "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b", to: "[aws-key]", flags: "g" }
+    - replace: { from: "\\b(api[_-]?key|access[_-]?token|secret|password|passwd)\\s*[:=]\\s*\\S+", to: "$1=[redacted]", flags: "gi" }
+    - replace: { from: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", to: "[email]", flags: "g" }
+    - replace: { from: "/(?:home|Users)/[A-Za-z0-9._-]+", to: "~", flags: "g" }
+    - replace: { from: "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b", to: "[ip]", flags: "g" }

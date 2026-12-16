@@ -1,0 +1,17 @@
+schema_version: 1
+runtime: transform
+id: scrubenv
+chip: scrubenv
+title: Scrub a .env before sharing
+icon: shield
+description: Keep .env keys, replace every value with a placeholder
+emits: Generic
+placeholder_examples:
+  - "paste after =scrubenv"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - replace: { from: "^(\\s*(?:export\\s+)?[A-Za-z_][A-Za-z0-9_]*\\s*=).*$", to: "$1[redacted]", flags: "gm" }

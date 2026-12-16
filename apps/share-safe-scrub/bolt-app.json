@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "share-safe-scrub",
+  "title": "Share-Safe Scrub",
+  "role": "Anyone about to paste a log, .env or URL into an AI chat, ticket or group chat",
+  "saves": "Manually hunting emails, tokens, home paths and secret query parameters before sharing",
+  "summary": "Type =scrublog, =scrubenv or =scruburl and paste. Copy a masked version that is safer to share.",
+  "author": {
+    "name": "jeffmarket12",
+    "link": "https://github.com/jeffmarket12"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "log: email, bearer, key, home path and IP masked",
+      "target": "scrublog",
+      "input": "2026-12-16 ERROR user asha@example.com from 203.0.113.7\nAuthorization: Bearer sk-demo-1234567890\napi_key=sk-demo-abcdefghij path /home/asha/app.log",
+      "expect": "2026-12-16 ERROR user [email] from [ip]\nAuthorization: Bearer [redacted]\napi_key=[redacted] path ~/app.log"
+    },
+    {
+      "kind": "transform",
+      "name": "log: nothing sensitive stays untouched",
+      "target": "scrublog",
+      "input": "INFO server started on port 8080",
+      "expect": "INFO server started on port 8080"
+    },
+    {
+      "kind": "transform",
+      "name": "env: keys kept, values replaced",
+      "target": "scrubenv",
+      "input": "DATABASE_URL=postgres://db.example.com/app\nexport API_KEY=sk-demo-1234567890\n# comment line\nEMPTY=",
+      "expect": "DATABASE_URL=[redacted]\nexport API_KEY=[redacted]\n# comment line\nEMPTY=[redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "url: token query and userinfo stripped",
+      "target": "scruburl",
+      "input": "https://user:pass@example.com/report?token=abc123&page=2&api_key=xyz789",
+      "expect": "https://[redacted]@example.com/report?token=[redacted]&page=2&api_key=[redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "url: clean link untouched",
+      "target": "scruburl",
+      "input": "https://example.com/docs?page=2",
+      "expect": "https://example.com/docs?page=2"
+    }
+  ]
+}

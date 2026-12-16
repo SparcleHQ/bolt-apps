@@ -168,6 +168,34 @@
       "target": "scruburl",
       "input": "https://example.com/cb?code=demo123456&session_id=demo789&page=2",
       "expect": "https://example.com/cb?code=[redacted]&session_id=[redacted]&page=2"
+    },
+    {
+      "kind": "transform",
+      "name": "log: labelled SSN masked",
+      "target": "scrublog",
+      "input": "applicant ssn: 123-45-6789 verified",
+      "expect": "applicant ssn: [ssn] verified"
+    },
+    {
+      "kind": "transform",
+      "name": "log: labelled phone masked",
+      "target": "scrublog",
+      "input": "contact phone: +62 812-3456-7890 today",
+      "expect": "contact phone: [phone] today"
+    },
+    {
+      "kind": "transform",
+      "name": "log: SSN and phone labels without numbers untouched",
+      "target": "scrublog",
+      "input": "ssn: pending, phone: extension 123, phone model Galaxy A55",
+      "expect": "ssn: pending, phone: extension 123, phone model Galaxy A55"
+    },
+    {
+      "kind": "transform",
+      "name": "log: unlabelled SSN-shaped order id untouched",
+      "target": "scrublog",
+      "input": "order 123-45-6789 shipped",
+      "expect": "order 123-45-6789 shipped"
     }
   ]
 }

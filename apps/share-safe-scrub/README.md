@@ -8,7 +8,7 @@ your machine.
 
 | Utility | Masks |
 |---|---|
-| `=scrublog` | Bearer values, JWTs, `sk-`/`ghp_`/`github_pat_` tokens, AWS key ids, private key blocks, URL userinfo, grouped card numbers, `api_key=` style values, emails, home paths (Linux, macOS, Windows), IPv4 |
+| `=scrublog` | Bearer values, JWTs, `sk-`/`ghp_`/`github_pat_` tokens, AWS key ids, private key blocks, URL userinfo, grouped card numbers, labelled SSN/phone, `api_key=` style values, emails, home paths (Linux, macOS, Windows), IPv4 |
 | `=scrubenv` | Every `.env` value, keys kept |
 | `=scruburl` | Token-like query values and `user:pass@` userinfo |
 
@@ -26,5 +26,5 @@ Boltex DLP masking: a secret in an unknown shape passes through, and
 grouped numbers with a card prefix may be masked by mistake. Bare hex or
 base64 blobs are deliberately left alone: they are usually checksums or
 ids a debug log needs, so mask those by hand if they are secrets. Read the
-output once before sending. Twenty-two exact-output tests cover each
+output once before sending. Twenty-six exact-output tests cover each
 pattern plus clean text left untouched.

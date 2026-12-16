@@ -14,7 +14,7 @@ presentation:
 
 transform:
   pipe:
-    - replace: { from: ">[\\s-]+<", to: "><" }
+    - replace: { from: ">[\\s↵-]+<", to: "><" }
     - split: "<"
     - filter: { matches: "^(Provider Name=[\"'](Microsoft-Windows-(Kernel-Power|WHEA-Logger|WER-SystemErrorReporting|Kernel-General|Kernel-Boot|MemoryDiagnostics-Results)|disk|stornvme|storahci|volmgr|EventLog)[\"']( Guid=[\"']\\{[0-9a-fA-F-]{36}\\}[\"'])? ?/>|EventID( Qualifiers=[\"'][0-9]{1,5}[\"'])?>[0-9]{1,5}|TimeCreated SystemTime=[\"'][0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z[\"'] ?/>|Data Name=[\"'](BugcheckCode|SleepInProgress|BootAppStatus)[\"']>[0-9]{1,10})$" }
     - join: " | "

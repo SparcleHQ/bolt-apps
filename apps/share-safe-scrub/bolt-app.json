@@ -3,7 +3,7 @@
   "id": "share-safe-scrub",
   "title": "Share-Safe Scrub",
   "role": "Anyone about to paste a log, .env or URL into an AI chat, ticket or group chat",
-  "saves": "Manually hunting emails, tokens, home paths and secret query parameters before sharing",
+  "saves": "Manually hunting emails, tokens, JWTs, keys, cards, home paths and secret query parameters before sharing",
   "summary": "Type =scrublog, =scrubenv or =scruburl and paste. Copy a masked version that is safer to share.",
   "author": {
     "name": "jeffmarket12",
@@ -49,6 +49,90 @@
       "target": "scruburl",
       "input": "https://example.com/docs?page=2",
       "expect": "https://example.com/docs?page=2"
+    },
+    {
+      "kind": "transform",
+      "name": "log: JWT masked",
+      "target": "scrublog",
+      "input": "auth jwt eyJhbGciOiJIUzI1NiJ9.payloadpart123.signaturepart123 ok",
+      "expect": "auth jwt [jwt] ok"
+    },
+    {
+      "kind": "transform",
+      "name": "log: AWS access key id masked",
+      "target": "scrublog",
+      "input": "aws key AKIAIOSFODNN7EXA loaded",
+      "expect": "aws key [aws-key] loaded"
+    },
+    {
+      "kind": "transform",
+      "name": "log: GitHub tokens masked",
+      "target": "scrublog",
+      "input": "gh ghp_1234567890ab and github_pat_1234567890ab",
+      "expect": "gh [token] and [token]"
+    },
+    {
+      "kind": "transform",
+      "name": "log: private key block masked",
+      "target": "scrublog",
+      "input": "key:\n-----BEGIN DEMO PRIVATE KEY-----\nabc123\ndef456\n-----END DEMO PRIVATE KEY-----\ndone",
+      "expect": "key:\n[private-key]\ndone"
+    },
+    {
+      "kind": "transform",
+      "name": "log: URL userinfo masked",
+      "target": "scrublog",
+      "input": "fetch https://deploy:s3cretpass@ci.example.com/job/42 failed",
+      "expect": "fetch https://[redacted]@ci.example.com/job/42 failed"
+    },
+    {
+      "kind": "transform",
+      "name": "log: grouped card number masked",
+      "target": "scrublog",
+      "input": "paid with 4539 1488 0343 6467 today",
+      "expect": "paid with [card] today"
+    },
+    {
+      "kind": "transform",
+      "name": "log: dashed card number masked",
+      "target": "scrublog",
+      "input": "card 5500-0055-5555-5559 on file",
+      "expect": "card [card] on file"
+    },
+    {
+      "kind": "transform",
+      "name": "log: Windows home path masked",
+      "target": "scrublog",
+      "input": "crash at C:\\Users\\asha\\AppData\\Local\\app.log",
+      "expect": "crash at ~\\AppData\\Local\\app.log"
+    },
+    {
+      "kind": "transform",
+      "name": "log: ordinary numbers untouched",
+      "target": "scrublog",
+      "input": "order 1234 5678 9012 shipped, version 1.2.3, build 20261216",
+      "expect": "order 1234 5678 9012 shipped, version 1.2.3, build 20261216"
+    },
+    {
+      "kind": "transform",
+      "name": "env: comment and blank lines untouched",
+      "target": "scrubenv",
+      "input": "# config\n\nPORT=8080",
+      "expect": "# config\n\nPORT=[redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "url: tracking params kept, only secrets stripped",
+      "target": "scruburl",
+      "input": "https://example.com/p?utm_source=news&token=abc123",
+      "expect": "https://example.com/p?utm_source=news&token=[redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "log: Amex grouped card masked",
+      "target": "scrublog",
+      "input": "amex 3782 822463 10005 charged",
+      "expect": "amex [card] charged"
     }
   ]
 }

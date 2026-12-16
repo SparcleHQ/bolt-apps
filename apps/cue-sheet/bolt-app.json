@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "cue-sheet",
+  "title": "Cue Sheet",
+  "role": "Subtitle translators and editors reviewing bilingual clips",
+  "saves": "Keeps timing and line breaks attached to each caption when edits come back from a spreadsheet.",
+  "summary": "Use =cuesheet to turn SRT into three columns, edit after each pencil, then use =cueback to restore SRT.",
+  "author": {
+    "name": "Tablecraft Lab"
+  },
+  "tier": 2,
+  "permissions": [
+    "reads_launcher_input",
+    "copies_to_clipboard"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "Keep cue numbers and bilingual line breaks",
+      "target": "cuesheet",
+      "input": "007\n00:00:01,250 --> 00:00:03,800\nLast ferry.\n末班渡輪。\n\n9\n00:00:04,000 --> 00:00:06,300\nGate 2",
+      "expect": "Cue\tTiming\tCaption\n#007\t00:00:01,250 --> 00:00:03,800\t✎ Last ferry.\n↳\t\t✎ 末班渡輪。\n#9\t00:00:04,000 --> 00:00:06,300\t✎ Gate 2"
+    },
+    {
+      "kind": "transform",
+      "name": "Restore timing after a translated line changes",
+      "target": "cueback",
+      "input": "Cue\tTiming\tCaption\n#007\t00:00:01,250 --> 00:00:03,800\t✎ Last ferry.\n↳\t\t✎ 末班渡輪。\n#9\t00:00:04,000 --> 00:00:06,300\t✎ 二號閘口",
+      "expect": "007\n00:00:01,250 --> 00:00:03,800\nLast ferry.\n末班渡輪。\n\n9\n00:00:04,000 --> 00:00:06,300\n二號閘口"
+    },
+    {
+      "kind": "transform",
+      "name": "Handle Windows line endings and a byte order mark",
+      "target": "cuesheet",
+      "input": "﻿007\r\n00:00:01,250 --> 00:00:03,800\r\nLast ferry.\r\n末班渡輪。\r\n\r\n9\r\n00:00:04,000 --> 00:00:06,300\r\nGate 2\r\n\r\n",
+      "expect": "Cue\tTiming\tCaption\n#007\t00:00:01,250 --> 00:00:03,800\t✎ Last ferry.\n↳\t\t✎ 末班渡輪。\n#9\t00:00:04,000 --> 00:00:06,300\t✎ Gate 2"
+    },
+    {
+      "kind": "transform",
+      "name": "Shield formula-like text and encode cell delimiters",
+      "target": "cuesheet",
+      "input": "1\n00:00:01,250 --> 00:00:03,800\n=5+6\n\"70%\"\t%09\n@Dock",
+      "expect": "Cue\tTiming\tCaption\n#1\t00:00:01,250 --> 00:00:03,800\t✎ =5+6\n↳\t\t✎ %2270%25%22%09%2509\n↳\t\t✎ @Dock"
+    },
+    {
+      "kind": "transform",
+      "name": "Restore quotes, literal escapes and tabs",
+      "target": "cueback",
+      "input": "Cue\tTiming\tCaption\n#1\t00:00:01,250 --> 00:00:03,800\t✎ =5+6\n↳\t\t✎ %2270%25%22%09%2509\n↳\t\t✎ @Dock",
+      "expect": "1\n00:00:01,250 --> 00:00:03,800\n=5+6\n\"70%\"\t%09\n@Dock"
+    },
+    {
+      "kind": "transform",
+      "name": "Mark broken text cells without dropping the cue",
+      "target": "cueback",
+      "input": "Cue\tTiming\tCaption\n#1\t00:00:01,250 --> 00:00:03,800\tChanged",
+      "expect": "⚠ #1\t00:00:01,250 --> 00:00:03,800\tChanged"
+    },
+    {
+      "kind": "transform",
+      "name": "Show when the first cue is malformed",
+      "target": "cuesheet",
+      "input": "Title only",
+      "expect": "⚠ Title only"
+    }
+  ]
+}

@@ -62,6 +62,34 @@
       "target": "cuesheet",
       "input": "Title only",
       "expect": "⚠ Title only"
+    },
+    {
+      "kind": "transform",
+      "name": "Read a single-line launcher paste with a continuation and a blank cue boundary",
+      "target": "cuesheet",
+      "input": "007↵00:00:01,250 --> 00:00:03,800↵Last ferry.↵末班渡輪。↵↵9↵00:00:04,000 --> 00:00:06,300↵Gate 2↵",
+      "expect": "Cue\tTiming\tCaption\n#007\t00:00:01,250 --> 00:00:03,800\t✎ Last ferry.\n↳\t\t✎ 末班渡輪。\n#9\t00:00:04,000 --> 00:00:06,300\t✎ Gate 2"
+    },
+    {
+      "kind": "transform",
+      "name": "Restore real SRT breaks from launcher markers and literal TSV tabs",
+      "target": "cueback",
+      "input": "Cue\tTiming\tCaption↵#007\t00:00:01,250 --> 00:00:03,800\t✎ Last ferry.↵↳\t\t✎ 末班渡輪。↵#9\t00:00:04,000 --> 00:00:06,300\t✎ 二號閘口",
+      "expect": "007\n00:00:01,250 --> 00:00:03,800\nLast ferry.\n末班渡輪。\n\n9\n00:00:04,000 --> 00:00:06,300\n二號閘口"
+    },
+    {
+      "kind": "transform",
+      "name": "Protect a literal return arrow and percent codes in multiline text",
+      "target": "cuesheet",
+      "input": "3\n00:00:01,250 --> 00:00:03,800\nPress ↵ %0A %21B5",
+      "expect": "Cue\tTiming\tCaption\n#3\t00:00:01,250 --> 00:00:03,800\t✎ Press %21B5 %250A %2521B5"
+    },
+    {
+      "kind": "transform",
+      "name": "Decode literal arrows without treating caption escapes as rows",
+      "target": "cueback",
+      "input": "Cue\tTiming\tCaption↵#3\t00:00:01,250 --> 00:00:03,800\t✎ Press %21B5 %250A %2521B5",
+      "expect": "3\n00:00:01,250 --> 00:00:03,800\nPress ↵ %0A %21B5"
     }
   ]
 }

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "feedback-checklist",
+  "title": "Client feedback checklist",
+  "role": "Web designers and developers triaging client revisions",
+  "saves": "Reformatting pasted feedback as checkboxes and removing repeated comments",
+  "summary": "Type =feedback-checklist and paste line-separated client feedback. Copy a fresh Markdown checklist.",
+  "author": {
+    "name": "Anish Bhatta"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "normalizes bullets, whitespace, and exact duplicates",
+      "target": "feedback-checklist",
+      "input": "  • Fix navigation at 375px  \r\n2. Increase heading contrast\r\n\r\n- Fix navigation at 375px\n\t* Add the event date  ",
+      "expect": "- [ ] Fix navigation at 375px\n- [ ] Increase heading contrast\n- [ ] Add the event date"
+    },
+    {
+      "kind": "transform",
+      "name": "makes a fresh checklist from old and plain items",
+      "target": "feedback-checklist",
+      "input": "- [x] Update the logo\n– Check button spacing\n1) Review pricing\n# Keep heading text",
+      "expect": "- [ ] Update the logo\n- [ ] Check button spacing\n- [ ] Review pricing\n- [ ] # Keep heading text"
+    },
+    {
+      "kind": "transform",
+      "name": "drops empty lines and empty list markers",
+      "target": "feedback-checklist",
+      "input": "   \n -\n\t2.\n • \n- [ ] \n",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "name": "preserves numbered content, URL punctuation, and note order",
+      "target": "feedback-checklist",
+      "input": "  2.5rem padding on mobile\n- Keep offers.php?q=1&view=2\n2.5rem padding on mobile",
+      "expect": "- [ ] 2.5rem padding on mobile\n- [ ] Keep offers.php?q=1&view=2"
+    },
+    {
+      "kind": "transform",
+      "name": "restores newlines encoded by Boltex launcher paste",
+      "target": "feedback-checklist",
+      "input": "• Fix navigation at 375px ↵ 2. Increase heading contrast ↵ - Fix navigation at 375px ↵ * Add the event date",
+      "expect": "- [ ] Fix navigation at 375px\n- [ ] Increase heading contrast\n- [ ] Add the event date"
+    }
+  ]
+}

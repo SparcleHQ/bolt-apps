@@ -1,0 +1,26 @@
+schema_version: 1
+runtime: transform
+id: feedback-checklist
+chip: feedback-checklist
+title: Client feedback checklist
+icon: list
+description: Turn one client comment per line into a deduplicated Markdown checklist
+emits: Generic
+placeholder_examples:
+  - "paste client revisions after =feedback-checklist"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - replace: { from: "[ \\t]*↵[ \\t]*", to: "↵", flags: "g" }
+    - split: "↵"
+    - replace: { from: "\\r", to: "", flags: "g" }
+    - replace: { from: "^[ \\t]*(?:[-*+•–—]|[0-9]+[.)])(?:[ \\t]+|$)", to: "", flags: "gm" }
+    - replace: { from: "^[ \\t]*\\[[ xX]\\](?:[ \\t]+|$)", to: "", flags: "gm" }
+    - replace: { from: "^[ \\t]+|[ \\t]+$", to: "", flags: "gm" }
+    - lines
+    - filter: { matches: "[^\\s]" }
+    - dedupe
+    - replace: { from: "^(.+)$", to: "- [ ] $1", flags: "gm" }

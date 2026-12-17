@@ -32,7 +32,7 @@ class VaultSlotDemoTests(unittest.TestCase):
             "overview",
             {
                 "BOLT_VAULT_API_TOKEN": secret,
-                "DEMO_SIGNING_SECRET": custom,
+                "BOLT_VAULT_DEMO_SIGNING_SECRET": custom,
                 "BOLT_SETTING_ENVIRONMENT": "production",
             },
         )

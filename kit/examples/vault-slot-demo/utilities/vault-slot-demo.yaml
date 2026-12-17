@@ -18,8 +18,8 @@ vault_slots:
   - name: signing_secret
     label: "Webhook Signing Secret"
     required: false
-    env: DEMO_SIGNING_SECRET
-    description: "Optional secret injected under custom env DEMO_SIGNING_SECRET."
+    env: BOLT_VAULT_DEMO_SIGNING_SECRET
+    description: "Optional secret injected under custom env BOLT_VAULT_DEMO_SIGNING_SECRET."
     placeholder: "whsec_..."
 settings:
   - name: environment

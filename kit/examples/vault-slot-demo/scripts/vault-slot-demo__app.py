@@ -57,12 +57,12 @@ def build_overview(env_name: str, api_token: str, signing_secret: str) -> list[d
         {
             "id": "slot-signing-secret",
             "title": "Webhook Signing Secret",
-            "subtitle": f"DEMO_SIGNING_SECRET - {'Injected' if signing_secret else 'Not set (optional)'}",
-            "kpi_label": "DEMO_SIGNING_SECRET",
+            "subtitle": f"BOLT_VAULT_DEMO_SIGNING_SECRET - {'Injected' if signing_secret else 'Not set (optional)'}",
+            "kpi_label": "BOLT_VAULT_DEMO_SIGNING_SECRET",
             "kpi_value": f"hmac:{sign_hmac}" if signing_secret else "Optional (unset)",
             "kpi_note": f"SHA-256 {sign_fp} ({len(signing_secret)} chars)" if signing_secret else "Set in Settings to verify custom env override",
             "kpi_badge": "Custom env" if signing_secret else "Optional",
-            "kpi_foot": "Uses slot env override DEMO_SIGNING_SECRET",
+            "kpi_foot": "Uses slot env override BOLT_VAULT_DEMO_SIGNING_SECRET",
             "copy_text": f"Signing secret fingerprint={sign_fp} hmac={sign_hmac}",
         },
         {
@@ -101,9 +101,9 @@ def build_inspect(env_name: str, api_token: str, signing_secret: str) -> list[di
         },
         {
             "id": "inspect-signing-secret",
-            "title": "DEMO_SIGNING_SECRET",
+            "title": "BOLT_VAULT_DEMO_SIGNING_SECRET",
             "subtitle": "Injected" if signing_secret else "Optional slot unset",
-            "f1": "DEMO_SIGNING_SECRET",
+            "f1": "BOLT_VAULT_DEMO_SIGNING_SECRET",
             "f2": f"Injected ({len(signing_secret)} chars)" if signing_secret else "Unset",
             "f3": sign_fp,
             "f4": sign_hmac,
@@ -114,9 +114,9 @@ def build_inspect(env_name: str, api_token: str, signing_secret: str) -> list[di
                     f"LEAK_TEST_RAW={signing_secret}"
                 )
                 if signing_secret
-                else "No optional DEMO_SIGNING_SECRET configured in Settings."
+                else "No optional BOLT_VAULT_DEMO_SIGNING_SECRET configured in Settings."
             ),
-            "copy_text": f"DEMO_SIGNING_SECRET sha256={sign_fp} hmac={sign_hmac}",
+            "copy_text": f"BOLT_VAULT_DEMO_SIGNING_SECRET sha256={sign_fp} hmac={sign_hmac}",
         },
     ]
     return rows
@@ -126,7 +126,7 @@ def main(argv: list[str]) -> int:
     view = (argv[1] if len(argv) > 1 else "overview").strip().lower()
     env_name = load_setting("environment", "staging")
     api_token = os.environ.get("BOLT_VAULT_API_TOKEN", "")
-    signing_secret = os.environ.get("DEMO_SIGNING_SECRET", "")
+    signing_secret = os.environ.get("BOLT_VAULT_DEMO_SIGNING_SECRET", "")
 
     if view == "inspect":
         out = build_inspect(env_name, api_token, signing_secret)

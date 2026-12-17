@@ -15,13 +15,16 @@ chip: scrub-id
 title: Scrub ID (Indonesia PII)
 icon: activity
 description: "Mask Indonesian NIK, NPWP, +62 phone numbers, emails and labelled bank/e-wallet account numbers in a pasted block (pure, on-device)"
-placeholder_examples: ["NIK 3201234567890001 HP 081234567890 email budi@example.com"]
+placeholder_examples: ["NIK 3201231505900001 HP 081234567890 email budi@example.com"]
 emits: Generic
 
 recognize:
   patterns:
-    - regex: '\b\d{16}\b'
-    - regex: '(?:\+62[\s.-]?|62|0)8\d{7,12}\b'
+    # NIK narrowed to a plausible DDMM birth date (female day is +40) so
+    # ordinary 16-digit numbers do not trigger ambient recognition. The
+    # transform below still masks any 16-digit run, to be safe.
+    - regex: '\b\d{6}(?:0[1-9]|[12]\d|3[01]|4[1-9]|[56]\d|7[01])(?:0[1-9]|1[0-2])\d{6}\b'
+    - regex: '(?:\+62[\s.-]?|\b(?:62|0))8(?:[\s.-]?\d){7,12}\b'
     - regex: '[\w.+-]+@[\w-]+\.[\w.-]+'
   confidence: ambient
 
@@ -30,10 +33,9 @@ transform:
     - replace: { from: '\b(rekening|rek|bca|bri|bni|mandiri|dana|ovo|gopay|shopeepay)\b([\s.:#-]{0,4})\d[\d\s.-]{7,20}\d', to: '$1$2[account]', flags: gi }
     - replace: { from: '\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b', to: '[NPWP]' }
     - replace: { from: '\b\d{16}\b', to: '[NIK]' }
-    - replace: { from: '(?:\+62[\s.-]?|62|0)8(?:[\s.-]?\d){7,12}\b', to: '[phone]' }
+    - replace: { from: '(?:\+62[\s.-]?|\b(?:62|0))8(?:[\s.-]?\d){7,12}\b', to: '[phone]' }
     - replace: { from: '[\w.+-]+@[\w-]+\.[\w.-]+', to: '[email]' }
     - sanitize
 
 presentation:
-  widget: list
-  title_field: line
+  widget: detail

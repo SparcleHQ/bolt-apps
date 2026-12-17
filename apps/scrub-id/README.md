@@ -28,7 +28,7 @@ account number in a block of text before sharing it.
 Input:
 
 ```text
-NIK 3201234567890001 HP 081234567890 email budi@example.com
+NIK 3201231505900001 HP 081234567890 email budi@example.com
 Transfer ke BCA 1234567890 a.n. Budi
 ```
 

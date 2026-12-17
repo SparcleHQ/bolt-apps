@@ -21,6 +21,6 @@ recognize:
 transform:
   pipe:
     - trim
-    - replace: { from: "\\?(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?&", to: "?", flags: "gi" }
     - replace: { from: "&(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?", to: "", flags: "gi" }
+    - replace: { from: "\\?(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?&", to: "?", flags: "gi" }
     - replace: { from: "\\?(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?", to: "", flags: "gi" }

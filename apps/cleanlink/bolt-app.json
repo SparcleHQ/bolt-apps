@@ -49,6 +49,13 @@
             "target": "cleanlink"
         },
         {
+            "expect": "https://example.com/item?sku=ACME-123",
+            "input": "https://example.com/item?utm_source=ad&fbclid=AbC123&sku=ACME-123",
+            "kind": "transform",
+            "name": "consecutive leading tracking tags keep the question mark",
+            "target": "cleanlink"
+        },
+        {
             "kind": "recognizer",
             "name": "recognizes tracked links and nothing else",
             "negative": [

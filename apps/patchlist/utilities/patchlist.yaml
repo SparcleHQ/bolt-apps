@@ -1,0 +1,77 @@
+schema_version: 1
+runtime: transform
+id: patchlist
+chip: patchlist
+title: Patchlist
+icon: list
+description: Turn Git file changes into review tasks and carry unfinished work into the next pass.
+emits: Generic
+placeholder_examples:
+  - "Paste the output of git diff --name-status -M"
+  - "Paste a Patchlist checklist with completed items marked [x]"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - replace:
+        from: "\\r"
+        to: ""
+        flags: "g"
+    - replace:
+        from: "^- \\[[xX]\\] `A` Check coverage for `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `M(?:[0-9]{3})?` Retest `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `D` Find stale references to `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `R[0-9]{3}` Check links from `[^`\\t\\r\\n]+` to `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `C[0-9]{3}` Compare `[^`\\t\\r\\n]+` with its source `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `T` Verify the file type of `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^- \\[[xX]\\] `U` Resolve conflicts in `[^`\\t\\r\\n]+`(?:\\n|$)"
+        to: ""
+        flags: "gm"
+    - replace:
+        from: "^(A)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Check coverage for `$2`"
+        flags: "gm"
+    - replace:
+        from: "^(M(?:[0-9]{3})?)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Retest `$2`"
+        flags: "gm"
+    - replace:
+        from: "^(D)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Find stale references to `$2`"
+        flags: "gm"
+    - replace:
+        from: "^(R[0-9]{3})\\t([^`\\t\\r\\n]+)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Check links from `$2` to `$3`"
+        flags: "gm"
+    - replace:
+        from: "^(C[0-9]{3})\\t([^`\\t\\r\\n]+)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Compare `$3` with its source `$2`"
+        flags: "gm"
+    - replace:
+        from: "^(T)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Verify the file type of `$2`"
+        flags: "gm"
+    - replace:
+        from: "^(U)\\t([^`\\t\\r\\n]+)$"
+        to: "- [ ] `$1` Resolve conflicts in `$2`"
+        flags: "gm"

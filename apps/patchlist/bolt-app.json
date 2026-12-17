@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "id": "patchlist",
+  "title": "Patchlist",
+  "role": "Developers handing a code review to a teammate",
+  "saves": "Skips writing a task per file and combing through checked boxes at the next handoff.",
+  "summary": "Paste Git name-status rows into =patchlist. Get one Markdown review task per change. Paste the checklist back to carry open work forward.",
+  "author": {
+    "name": "nmman5404",
+    "link": "https://github.com/nmman5404"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "Preserve order and keep a rename on one task",
+      "target": "patchlist",
+      "input": "A\ttests/cart.txt\nR100\told guide.md\tguide.md\nD\tshop/v1.txt",
+      "expect": "- [ ] `A` Check coverage for `tests/cart.txt`\n- [ ] `R100` Check links from `old guide.md` to `guide.md`\n- [ ] `D` Find stale references to `shop/v1.txt`"
+    },
+    {
+      "kind": "transform",
+      "name": "Put the destination first for a partial copy",
+      "target": "patchlist",
+      "input": "C074\tbase.md\tBản mới.md",
+      "expect": "- [ ] `C074` Compare `Bản mới.md` with its source `base.md`"
+    },
+    {
+      "kind": "transform",
+      "name": "Keep rewrite scores and normalize CRLF",
+      "target": "patchlist",
+      "input": "M087\tui/[old].ts\r\nM\tui/new.ts",
+      "expect": "- [ ] `M087` Retest `ui/[old].ts`\n- [ ] `M` Retest `ui/new.ts`"
+    },
+    {
+      "kind": "transform",
+      "name": "Flag a type change and a conflict",
+      "target": "patchlist",
+      "input": "T\tcurrent\nU\tcache.txt",
+      "expect": "- [ ] `T` Verify the file type of `current`\n- [ ] `U` Resolve conflicts in `cache.txt`"
+    },
+    {
+      "kind": "transform",
+      "name": "Carry an unfinished move into a fresh handoff",
+      "target": "patchlist",
+      "input": "- [x] `A` Check coverage for `tests/cart.txt`\n- [ ] `R100` Check links from `old guide.md` to `guide.md`\n- [X] `D` Find stale references to `shop/v1.txt`\nM\tmap.md",
+      "expect": "- [ ] `R100` Check links from `old guide.md` to `guide.md`\n- [ ] `M` Retest `map.md`"
+    },
+    {
+      "kind": "transform",
+      "name": "Keep annotated and unrelated checked rows",
+      "target": "patchlist",
+      "input": "- [x] `M` Retest `lib.py` (needs docs)\n- [x] ask QA\n- [x] `U` Resolve conflicts in `cache.txt`\nNotes",
+      "expect": "- [x] `M` Retest `lib.py` (needs docs)\n- [x] ask QA\nNotes"
+    },
+    {
+      "kind": "transform",
+      "name": "Leave partial moves and unsupported rows visible",
+      "target": "patchlist",
+      "input": "R090\tbefore\n?\tread me\nA\tx`y",
+      "expect": "R090\tbefore\n?\tread me\nA\tx`y"
+    },
+    {
+      "kind": "transform",
+      "name": "Repeated paste does not create nested boxes",
+      "target": "patchlist",
+      "input": "- [ ] `A` Check coverage for `tests/cart.txt`\n- [ ] `R100` Check links from `old guide.md` to `guide.md`\n- [ ] `D` Find stale references to `shop/v1.txt`",
+      "expect": "- [ ] `A` Check coverage for `tests/cart.txt`\n- [ ] `R100` Check links from `old guide.md` to `guide.md`\n- [ ] `D` Find stale references to `shop/v1.txt`"
+    },
+    {
+      "kind": "transform",
+      "name": "Keep Git quoting and literal dollar signs",
+      "target": "patchlist",
+      "input": "M\t\"doc\\tword $2.md\"",
+      "expect": "- [ ] `M` Retest `\"doc\\tword $2.md\"`"
+    }
+  ]
+}

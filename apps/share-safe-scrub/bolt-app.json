@@ -196,6 +196,27 @@
       "target": "scrublog",
       "input": "order 123-45-6789 shipped",
       "expect": "order 123-45-6789 shipped"
+    },
+    {
+      "kind": "transform",
+      "name": "log: prefixed secret keys masked",
+      "target": "scrublog",
+      "input": "client_secret=demo123 auth_token: demo456 app_api_key=demo789 db_password=demo000",
+      "expect": "client_secret=[redacted] auth_token=[redacted] app_api_key=[redacted] db_password=[redacted]"
+    },
+    {
+      "kind": "transform",
+      "name": "log: hyphenated and quoted prefixed keys masked",
+      "target": "scrublog",
+      "input": "client-secret=demo123 \"refresh_token\": \"demo456\", region=eu",
+      "expect": "client-secret=[redacted] refresh_token=[redacted] region=eu"
+    },
+    {
+      "kind": "transform",
+      "name": "log: ordinary prefixed words untouched",
+      "target": "scrublog",
+      "input": "token_count=42 secret_santa=asha password_policy: minimum monkey=banana",
+      "expect": "token_count=42 secret_santa=asha password_policy: minimum monkey=banana"
     }
   ]
 }

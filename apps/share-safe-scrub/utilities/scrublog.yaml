@@ -27,7 +27,7 @@ transform:
     - replace: { from: "\\b((?:phone|telephone|tel|mobile|whatsapp)\\s*[:=]\\s*)\\+?\\d[\\d\\s().-]{6,}\\d\\b", to: "$1[phone]", flags: "gi" }
     - replace: { from: "\\b(?:4\\d{3}|5[1-5]\\d{2}|3[47]\\d{2}|6(?:011|5\\d{2}))([ -])\\d{4}\\1\\d{4}\\1\\d{3,4}\\b", to: "[card]", flags: "g" }
     - replace: { from: "\\b3[47]\\d{2}([ -])\\d{6}\\1\\d{5}\\b", to: "[card]", flags: "g" }
-    - replace: { from: "\\b(api[_-]?key|access[_-]?token|secret|password|passwd)\\s*[:=]\\s*\\S+", to: "$1=[redacted]", flags: "gi" }
+    - replace: { from: "[\"']?\\b((?:[A-Za-z][A-Za-z0-9]*[_-])*(?:api[_-]?key|secret[_-]?key|private[_-]?key|token|secret|password|passwd))[\"']?\\s*[:=]\\s*\\S+", to: "$1=[redacted]", flags: "gi" }
     - replace: { from: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", to: "[email]", flags: "g" }
     - replace: { from: "[A-Za-z]:(?:\\\\|/)Users(?:\\\\|/)[^\\\\/\\s]+", to: "~", flags: "g" }
     - replace: { from: "/(?:home|Users)/[A-Za-z0-9._-]+", to: "~", flags: "g" }

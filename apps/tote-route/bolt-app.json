@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "id": "tote-route",
+  "title": "Tote Route",
+  "role": "Small shop teams picking and packing several orders on one cart",
+  "saves": "Skips two manual sorts and keeps customer notes off the picking sheet.",
+  "summary": "Paste the same order rows into =pickrun to walk by bin and =packrun to check each tote. One malformed line stops the batch.",
+  "author": {
+    "name": "henry14kc",
+    "link": "https://github.com/henry14kc"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "one aisle visit for two totes, no notes",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3\tRush\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "A-03 | T-01 | PEN-7 x 2\nA-03 | T-02 | PEN-7 x 3\nB-04 | T-01 | INK-2 x 1"
+    },
+    {
+      "kind": "transform",
+      "name": "repeated rows on Windows count twice, even with different notes",
+      "target": "pickrun",
+      "input": "tote\tbin\tsku\tqty\tNote\r\nT-12\tD-05\tSET_5\t4\tgift\r\nT-12\tD-05\tSET_5\t4\trush\r\n",
+      "expect": "D-05 | T-12 | SET_5 x 4\nD-05 | T-12 | SET_5 x 4"
+    },
+    {
+      "kind": "transform",
+      "name": "a bad middle row blocks both valid rows",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\nT-01\tA-02\tPEN-7\t1\nT-02\tA-02\tPEN-7\t0\nT-03\tB-04\tINK-2\t3",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "missing header cannot silently lose the first item",
+      "target": "pickrun",
+      "input": "T-04\tA-02\tPEN-7\t1",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a header alone has no work",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\n",
+      "expect": "STOP | No order lines."
+    },
+    {
+      "kind": "transform",
+      "name": "no formula or free text where a stock code belongs",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\nT-07\tG-03\t=1+2\t1",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "check the column order before reading units",
+      "target": "pickrun",
+      "input": "Tote\tBin\tQty\tSKU\nT-04\tA-02\t2\t6",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "ignore blank lines but keep the largest supported quantity",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\n\nT-05\tA-09\tAB_1\t9999\n",
+      "expect": "A-09 | T-05 | AB_1 x 9999"
+    },
+    {
+      "kind": "transform",
+      "name": "each tote together, no notes",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3\tRush\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "T-01 | A-03 | PEN-7 x 2\nT-01 | B-04 | INK-2 x 1\nT-02 | A-03 | PEN-7 x 3"
+    },
+    {
+      "kind": "transform",
+      "name": "repeated rows on Windows count twice, even with different notes",
+      "target": "packrun",
+      "input": "tote\tbin\tsku\tqty\tNote\r\nT-12\tD-05\tSET_5\t4\tgift\r\nT-12\tD-05\tSET_5\t4\trush\r\n",
+      "expect": "T-12 | D-05 | SET_5 x 4\nT-12 | D-05 | SET_5 x 4"
+    },
+    {
+      "kind": "transform",
+      "name": "a bad middle row blocks both valid rows",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\nT-01\tA-02\tPEN-7\t1\nT-02\tA-02\tPEN-7\t0\nT-03\tB-04\tINK-2\t3",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "missing header cannot silently lose the first item",
+      "target": "packrun",
+      "input": "T-04\tA-02\tPEN-7\t1",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a header alone has no work",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\n",
+      "expect": "STOP | No order lines."
+    },
+    {
+      "kind": "transform",
+      "name": "no formula or free text where a stock code belongs",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\nT-07\tG-03\t=1+2\t1",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "check the column order before reading units",
+      "target": "packrun",
+      "input": "Tote\tBin\tQty\tSKU\nT-04\tA-02\t2\t6",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "ignore blank lines but keep the largest supported quantity",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\n\nT-05\tA-09\tAB_1\t9999\n",
+      "expect": "T-05 | A-09 | AB_1 x 9999"
+    },
+    {
+      "kind": "transform",
+      "name": "a single-line launcher paste uses folded row breaks",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote↵T-01\tB-04\tINK-2\t1\tGift↵T-02\tA-03\tPEN-7\t3\tRush↵T-01\tA-03\tPEN-7\t2\tGift↵",
+      "expect": "A-03 | T-01 | PEN-7 x 2\nA-03 | T-02 | PEN-7 x 3\nB-04 | T-01 | INK-2 x 1"
+    },
+    {
+      "kind": "transform",
+      "name": "a malformed quantity cannot hide in a folded paste",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote↵T-01\tB-04\tINK-2\t1\tGift↵T-02\tA-03\tPEN-7\t1.3\tRush↵T-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a paste with spaces instead of tabs is rejected",
+      "target": "pickrun",
+      "input": "Tote Bin SKU Qty Note\nT-01 B-04 INK-2 1 Gift\nT-02 A-03 PEN-7 3 Rush\nT-01 A-03 PEN-7 2 Gift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a pasted row cannot supply the validation markers",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3~urgent\tRush\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a quoted note spanning two cells is ambiguous",
+      "target": "pickrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3\t\"Rush\norder\"\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a single-line launcher paste uses folded row breaks",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote↵T-01\tB-04\tINK-2\t1\tGift↵T-02\tA-03\tPEN-7\t3\tRush↵T-01\tA-03\tPEN-7\t2\tGift↵",
+      "expect": "T-01 | A-03 | PEN-7 x 2\nT-01 | B-04 | INK-2 x 1\nT-02 | A-03 | PEN-7 x 3"
+    },
+    {
+      "kind": "transform",
+      "name": "a malformed quantity cannot hide in a folded paste",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote↵T-01\tB-04\tINK-2\t1\tGift↵T-02\tA-03\tPEN-7\t1.3\tRush↵T-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a paste with spaces instead of tabs is rejected",
+      "target": "packrun",
+      "input": "Tote Bin SKU Qty Note\nT-01 B-04 INK-2 1 Gift\nT-02 A-03 PEN-7 3 Rush\nT-01 A-03 PEN-7 2 Gift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a pasted row cannot supply the validation markers",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3~urgent\tRush\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    },
+    {
+      "kind": "transform",
+      "name": "a quoted note spanning two cells is ambiguous",
+      "target": "packrun",
+      "input": "Tote\tBin\tSKU\tQty\tNote\nT-01\tB-04\tINK-2\t1\tGift\nT-02\tA-03\tPEN-7\t3\t\"Rush\norder\"\nT-01\tA-03\tPEN-7\t2\tGift",
+      "expect": "STOP | Check every row and the tab-separated Tote, Bin, SKU, Qty header."
+    }
+  ]
+}

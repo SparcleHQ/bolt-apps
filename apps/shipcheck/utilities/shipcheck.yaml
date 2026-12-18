@@ -1,0 +1,45 @@
+schema_version: 1
+runtime: transform
+id: shipcheck
+chip: shipcheck
+title: "Shipcheck | Release notes to JQL"
+icon: GitMerge
+description: Find work outside Done with a Jira query. Add +all before notes for all statuses.
+emits: Generic
+placeholder_examples:
+  - "=shipcheck ACME-17, WEB-7"
+  - "=shipcheck +all ACME-17, WEB-7"
+
+presentation:
+  widget: list
+
+transform:
+  pipe:
+    # Reserve ~~ for scope and ~KEY for explicit issue links.
+    - replace: { from: '~', to: '!', flags: g }
+    - replace: { from: '^[\s↵]*\+all([\s↵]|$)', to: '~~ ' }
+
+    # Prefer a browse path, then a board selection. Drop unrelated HTTP links.
+    - replace: { from: 'https?://[^\s↵，。；,;<>|\[\]()?#]+/browse/', to: ' /browse/', flags: gi }
+    - replace: { from: 'https?://[^\s↵，。；,;<>|\[\]()]+[?&]selectedIssue=', to: ' /browse/', flags: gi }
+    - replace: { from: 'https?://[^\s↵，。；,;<>|\[\]()?#]+([?#][^\s↵，。；<>|)]*)?', to: ' ', flags: gi }
+    - replace: { from: '/browse/([A-Za-z0-9_.@-]+)([?#&/][^\s↵，。；<>|)]*)?', to: ' ~$1 ', flags: gi }
+
+    # Split branch slugs and prose without splitting dotted version numbers.
+    - replace: { from: '([0-9])-([a-z])', to: '$1 $2', flags: g }
+    - replace: { from: '[^A-Za-z0-9_@.~-]+', to: ' ', flags: g }
+    - replace: { from: '\.{1,3}( |$)', to: ' ', flags: g }
+    - split: ' '
+    - filter: { matches: '^(~~|[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}|~[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8})$' }
+    - filter: { not_matches: '^(UTF-(8|16|32)|ISO-(8601|27001)|SHA-(1|224|256|384|512)|SHA3-(224|256|384|512)|AES-(128|192|256))$' }
+
+    # Normalize only after filtering. Bare lowercase build labels stay out.
+    - join: ' '
+    - replace: { from: '~([A-Za-z])', to: '$1', flags: g }
+    - upper
+    - split: ' '
+    - dedupe
+    - join: ', '
+    - template: 'key in ({value}) AND statusCategory != Done'
+    - replace: { from: '^key in \(~~, (.+)\) AND statusCategory != Done$', to: 'key in ($1)' }
+    - replace: { from: '^key in \((~~)?\) AND statusCategory != Done$', to: 'No ticket keys found. Paste uppercase keys or a Jira /browse/ link.' }

@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "id": "shipcheck",
+  "title": "Shipcheck | Release notes to JQL",
+  "role": "Release managers and QA leads reviewing a build in Jira",
+  "saves": "Finding each ticket in a release thread, removing duplicates and writing a status filter by hand.",
+  "summary": "Paste a changelog after =shipcheck to build a Jira search for referenced tickets outside Done.",
+  "author": {
+    "name": "Ez"
+  },
+  "tier": 2,
+  "permissions": [
+    "reads_launcher_input",
+    "copies_to_clipboard"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "keeps first mention and drops chatter",
+      "target": "shipcheck",
+      "input": "[ACME-17] review↵https://example.com/browse/WEB-7,ACME-17",
+      "expect": "key in (ACME-17, WEB-7) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "separates adjacent keys",
+      "target": "shipcheck",
+      "input": "QA-1,UI2-2\tQA-1\r\nPAY-9",
+      "expect": "key in (QA-1, UI2-2, PAY-9) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "preserves branch order and ignores standard codes",
+      "target": "shipcheck",
+      "input": "feature/PAY-42-retry fix/WEB-7-cart QA-18 PAY-42 UTF-8 ISO-8601 SHA-256 CVE-2026-1234",
+      "expect": "key in (PAY-42, WEB-7, QA-18) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "no invalid empty JQL",
+      "target": "shipcheck",
+      "input": "chore: update build-122 and UTF-8",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "rejects malformed or embedded keys",
+      "target": "shipcheck",
+      "input": "A-1 BAD-0 QA-01 WEB-99abc idQA-2 API-3_4 XY-1234567890 BIGPROJECTNAME-123",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "does not include query clauses from pasted text",
+      "target": "shipcheck",
+      "input": "UI-1) OR project = ACME ORDER BY created",
+      "expect": "key in (UI-1) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "punctuation across languages",
+      "target": "shipcheck",
+      "input": "修复【API-7】，回归测试：UX-1。API-7",
+      "expect": "key in (API-7, UX-1) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "optional audit includes completed issues",
+      "target": "shipcheck",
+      "input": "+all ACME-2,WEB-9 ACME-2",
+      "expect": "key in (ACME-2, WEB-9)"
+    },
+    {
+      "kind": "transform",
+      "name": "no keys in audit mode",
+      "target": "shipcheck",
+      "input": "+all ↵ nothing here",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "scope cannot be changed midstream",
+      "target": "shipcheck",
+      "input": "QA-4 +all ACME-8 ~",
+      "expect": "key in (QA-4, ACME-8) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "ignore link metadata and decimal versions",
+      "target": "shipcheck",
+      "input": "https://example.com/browse/WEB-7?from=OLD-7 QA-4.2 UI-2.",
+      "expect": "key in (WEB-7, UI-2) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "rejects email-like and host tokens",
+      "target": "shipcheck",
+      "input": "UI-7@example.com WEB-7.example.com",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "keeps project digits and extremes",
+      "target": "shipcheck",
+      "input": "R2D2-10 A123456789-999999999",
+      "expect": "key in (R2D2-10, A123456789-999999999) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "normalizes only explicit links",
+      "target": "shipcheck",
+      "input": "https://example.com/browse/web-7?from=OLD-7 https://example.com/desk?selectedIssue=QA-5&other=TEN-9 WEB-7 build-2",
+      "expect": "key in (WEB-7, QA-5) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "board link and unrelated URL",
+      "target": "shipcheck",
+      "input": "https://example.com/board?old=OLD-8&selectedIssue=pAy-3#QA-2 https://example.com/?ref=ZZ-3",
+      "expect": "key in (PAY-3) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "markdown and Slack links",
+      "target": "shipcheck",
+      "input": "[QA-5](https://example.com/browse/qa-5) <https://example.com/browse/ui-1|UI-1>",
+      "expect": "key in (QA-5, UI-1) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "literal scope flags cannot leak",
+      "target": "shipcheck",
+      "input": "~~ +all ACME-5 ~abc-3",
+      "expect": "key in (ACME-5) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "explicit link disambiguates an encoding",
+      "target": "shipcheck",
+      "input": "UTF-8 /browse/utf-8",
+      "expect": "key in (UTF-8) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "audit with arrow and link",
+      "target": "shipcheck",
+      "input": "+all↵https://example.com/browse/qa-56↵QA-56",
+      "expect": "key in (QA-56)"
+    },
+    {
+      "kind": "transform",
+      "name": "displayed fallback stays a fallback",
+      "target": "shipcheck",
+      "input": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link.",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "treats query punctuation as metadata",
+      "target": "shipcheck",
+      "input": "https://example.com/issues/?jql=key%20in%20(AZ-1,AZ-2) /browse/QA-17?ids=OLD-3,OLD-4 /browse/FE-7?from=(OLD-1)",
+      "expect": "key in (QA-17, FE-7) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "East Asian separators and pasted leading return",
+      "target": "shipcheck",
+      "input": "↵+all https://example.com/page，WEB-4。https://example.com/browse/ui-2；QA-4...",
+      "expect": "key in (WEB-4, UI-2, QA-4)"
+    },
+    {
+      "kind": "transform",
+      "name": "common standards do not become issues",
+      "target": "shipcheck",
+      "input": "AES-256 SHA3-256 ISO-27001 SHA-1 UTF-16 ISO-8601",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    },
+    {
+      "kind": "transform",
+      "name": "the main demo",
+      "target": "shipcheck",
+      "input": "Release 2.8  /  checkout\n[PAY-42] Retry declined cards\nfeature/WEB-7-cart   •   verify on mobile\nhttps://example.com/browse/QA-18\nRetest PAY-42,WEB-7  ·  UTF-8 export",
+      "expect": "key in (PAY-42, WEB-7, QA-18) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "a second pass preserves the default query",
+      "target": "shipcheck",
+      "input": "key in (PAY-42, WEB-7, QA-18) AND statusCategory != Done",
+      "expect": "key in (PAY-42, WEB-7, QA-18) AND statusCategory != Done"
+    },
+    {
+      "kind": "transform",
+      "name": "empty paste",
+      "target": "shipcheck",
+      "input": "",
+      "expect": "No ticket keys found. Paste uppercase keys or a Jira /browse/ link."
+    }
+  ]
+}

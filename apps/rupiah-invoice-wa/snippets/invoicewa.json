@@ -1,0 +1,5 @@
+{
+  "key": "invoicewa",
+  "label": "Invoice WhatsApp (rupiah)",
+  "content": "Halo {input:Nama pelanggan}, terima kasih sudah belanja di {input:Nama toko=Toko Contoh}.\n\n*INVOICE {input:No invoice=INV-001}*\nTanggal: {date}\nItem: {input:Item}\nTotal: *Rp{input:Total}*\nTerbilang: {input:Terbilang} rupiah\n\nPembayaran: {input:Pembayaran=Transfer BCA 1234567890 a.n. Toko Contoh}\nHubungi {input:Nama toko=Toko Contoh} kalau ada pertanyaan. Terima kasih!"
+}

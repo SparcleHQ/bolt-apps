@@ -41,21 +41,29 @@ node --test toolkit/test/*.test.mjs
 
 ### What it does and what it saves
 
-<!-- One or two sentences. Who is it for? What do they do by hand today? -->
+<!-- One or two sentences. Who is it for? What does it save today? Note: passing lint/verify is a safety floor, not a merge guarantee; duplicate regex PII redactors, hardcoded lookup-table toys, and contrived single-use formats are declined. -->
+
+### Real Boltex demo (required for gallery review & Challenge)
+
+<!-- Attach a 15-to-60-second screen recording or GIF captured inside the actual Boltex desktop app.
+     Terminal, Node, or Python CLI-replay GIFs where Boltex was not run are not accepted. -->
 
 ### Checker output
 
 <!-- Paste the full output of: bolt-apps check apps/<id>
      Until check is published for snippets, search engines and transforms (it exits 2 and says so),
-     paste the output of: bolt-apps lint apps/<id> --json  and  bolt-apps verify apps/<id> -->
+     paste the output of: bolt-apps lint apps/<id> --json , bolt-apps verify apps/<id> , and
+     node --test toolkit/test/leak-scan.test.mjs -->
 
 ```
 ```
 
 ### Confirm
 
+- [ ] I installed and tested this app inside the Boltex desktop app (not just a CLI/Node replay script) and attached a real Boltex screen recording or GIF above.
+- [ ] This app is broadly useful and does not duplicate Boltex's built-in features (such as generic local PII masking) or an existing gallery app.
 - [ ] Every sample and test uses made-up data only (`@example.com`, `ACME-123`). No real names, emails, keys, tokens or internal links.
-- [ ] `bolt-apps check` passes with no errors (until it is published for this kind of app: `lint` and `verify` pass with no errors).
+- [ ] `bolt-apps check` passes with no errors (until it is published for this kind of app: `lint`, `verify`, and `node --test toolkit/test/leak-scan.test.mjs` pass with no errors).
 - [ ] Every content file has a test that fails when the app is wrong.
 - [ ] If this app is based on another, `derived_from` names it and its author keeps credit.
 - [ ] I have the right to submit this under the Apache License 2.0, and every commit carries a DCO sign-off (`git commit -s`).
@@ -63,4 +71,4 @@ node --test toolkit/test/*.test.mjs
 ### Spotlight and Builders Challenge (optional)
 
 - [ ] OK to feature me in spotlights (my name, link and this app). Leave unticked to opt out.
-- [ ] Entering the monthly Boltex Builders Challenge (https://sparcle.app/challenge/) with a 15-to-60-second screen recording or GIF attached above.
+- [ ] Entering the monthly Boltex Builders Challenge (https://sparcle.app/challenge/) with a 15-to-60-second screen recording or GIF captured inside the Boltex desktop app attached above.

@@ -82,8 +82,8 @@ or clone again, so your files do not show as modified.
 
 ## Review
 
-1. The checker runs again in CI. A red check blocks the merge.
-2. A person at Sparcle takes a quick look for safety and quality, usually within a week.
+1. The checker and repo-wide `leak-scan` run in CI. A red check blocks the merge.
+2. Passing `lint` and `verify` is a baseline safety floor, not an automatic merge guarantee. A maintainer at Sparcle reviews every submission for real-world usefulness, reliability, and gallery fit (usually within a week).
 3. When it is merged it appears in the gallery. An app a Sparcle reviewer checked gets the
    `reviewed` label, shown as **Reviewed by Sparcle**: Sparcle checked this version's
    declared permissions and behaviour. It is not a guarantee.
@@ -93,7 +93,10 @@ recognition; they do not decide whether an app is accepted.
 
 ## What gets rejected
 
-- Anything the checker refuses (see [CHECKER.md](CHECKER.md)).
+- Anything the checker refuses (see [CHECKER.md](CHECKER.md)), or anything that fails `node --test toolkit/test/leak-scan.test.mjs`.
+- Submissions without real Boltex desktop testing: terminal, Node, or Python "CLI replay" GIFs where Boltex was never run are declined.
+- Low-utility AI-generated slop: brittle regex lookup-table toys (such as hardcoded single-timezone conversions or single-digit arithmetic), contrived rigid formats normal users cannot adopt, or zero-effort boilerplate wrappers.
+- Redundant clones of Boltex's built-in capabilities (such as generic regex PII/secret redactors that duplicate Boltex's built-in local masking) unless they add genuinely missing regional formats or a distinct workflow.
 - Tier 3 content (commands, files, network, AI agent tools) without a Sparcle review. By default the gallery takes tier 1 and 2 only; passing `--allow-live` opts in zero-script declarative `runtime: live` apps (a non-loopback `https://` or `wss://` endpoint, `live.allowed_hosts`, and bounded actions) after review. Script (`bridge`), `http_local`, and loopback apps are not accepted in the gallery; build them for yourself with `bolt-apps pack <folder> --personal` and install by dropping the file on the Boltex launcher or Boltex Apps (not Admin settings); see [toolkit/README.md](toolkit/README.md).
 - Real personal data, customer data, secrets, keys, tokens or internal links.
 - An app that copies another one without adding anything, or drops the original author's

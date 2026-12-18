@@ -469,12 +469,70 @@ try:
 finally:
     _probe()
 `;
-function runScript(pyArg, script, osName, args, env, cwd) {
+const SANDBOX_EXEC_MACOS = '/usr/bin/sandbox-exec';
+const SENSITIVE_HOME_REL_DIRS = [
+	'.ssh', '.aws', '.bolt', '.bolt-iso', '.gnupg', '.kube', '.docker',
+	'.cargo', '.claude', '.cursor', '.vscode', '.config', '.npm',
+	'.netrc', '.git-credentials',
+	'Library/Keychains', 'Library/Application Support/Bolt', 'Library/Application Support/Boltex',
+];
+const sbplEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+const regexEscape = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const realpathOrResolve = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+export function buildMacosCheckSbpl({ realHome, cwd, appDir, sharedDir } = {}) {
+	const lines = [
+		'(version 1)',
+		'(allow default)',
+		'(deny network*)',
+	];
+	const cwdReal = cwd ? realpathOrResolve(cwd) : '';
+	const tmpRoot = cwdReal ? path.dirname(cwdReal) : '';
+	const homeReal = realHome ? realpathOrResolve(realHome) : '';
+	if (homeReal && homeReal !== cwdReal) {
+		lines.push(`(deny file-write* (subpath "${sbplEscape(homeReal)}"))`);
+		for (const rel of SENSITIVE_HOME_REL_DIRS) {
+			lines.push(`(deny file-read* file-write* (subpath "${sbplEscape(path.join(homeReal, rel))}"))`);
+		}
+		lines.push(`(deny file-read* file-write* (regex #"^${sbplEscape(regexEscape(homeReal))}/Library/Application Support/Bolt"))`);
+		if (tmpRoot) lines.push(`(allow file-read* file-write* (subpath "${sbplEscape(tmpRoot)}"))`);
+		if (appDir) lines.push(`(allow file-read* (subpath "${sbplEscape(realpathOrResolve(appDir))}"))`);
+		if (sharedDir) lines.push(`(allow file-read* (subpath "${sbplEscape(realpathOrResolve(sharedDir))}"))`);
+	}
+	return lines.join('\n') + '\n';
+}
+const LINUX_UNSHARE_PATH = ['/usr/bin/unshare', '/bin/unshare'].find((p) => fs.existsSync(p)) || null;
+let linuxUnshareSupported;
+export function canUseLinuxUnshare() {
+	if (linuxUnshareSupported !== undefined) return linuxUnshareSupported;
+	if (process.platform !== 'linux' || !LINUX_UNSHARE_PATH) return (linuxUnshareSupported = false);
+	try {
+		const r = spawnSync(LINUX_UNSHARE_PATH, ['-r', '-n', '/bin/true'], { stdio: 'ignore' });
+		linuxUnshareSupported = r.status === 0;
+	} catch { linuxUnshareSupported = false; }
+	return linuxUnshareSupported;
+}
+export function runScript(pyArg, script, osName, args, env, cwd, sandboxOpts = {}) {
 	return new Promise((resolve) => {
 		const t0 = Date.now();
 		const [py, ...pyPre] = Array.isArray(pyArg) ? pyArg : [pyArg];
 		const win = process.platform === 'win32';
-		const ch = spawn(py, [...pyPre, '-c', WRAPPER, script, PY_PLATFORM[osName], ...args], { env, cwd, stdio: ['ignore', 'pipe', 'pipe'], ...(win ? { windowsHide: true } : { detached: true }) });
+		let spawnCmd = py;
+		let spawnArgs = [...pyPre, '-c', WRAPPER, script, PY_PLATFORM[osName], ...args];
+		if (process.platform === 'darwin' && fs.existsSync(SANDBOX_EXEC_MACOS)) {
+			const realHome = sandboxOpts.realHome ?? process.env.HOME ?? os.homedir();
+			const sbpl = buildMacosCheckSbpl({
+				realHome,
+				cwd,
+				appDir: sandboxOpts.appDir || path.dirname(path.dirname(script)),
+				sharedDir: sandboxOpts.sharedDir || env?.BOLT_APP_SHARED_DIR,
+			});
+			spawnCmd = SANDBOX_EXEC_MACOS;
+			spawnArgs = ['-p', sbpl, py, ...spawnArgs];
+		} else if (canUseLinuxUnshare()) {
+			spawnCmd = LINUX_UNSHARE_PATH;
+			spawnArgs = ['-r', '-n', py, ...spawnArgs];
+		}
+		const ch = spawn(spawnCmd, spawnArgs, { env, cwd, stdio: ['ignore', 'pipe', 'pipe'], ...(win ? { windowsHide: true } : { detached: true }) });
 		let out = '', err = '', killed = false;
 		ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { err += d; });
 		const killTree = () => {
@@ -670,7 +728,7 @@ async function checkAppRun(appDir, cfg, report, opts) {
 			const winRoot = process.platform === 'win32' ? (process.env.SYSTEMROOT || 'C:\\Windows') : '';
 			const homeDrive = process.platform === 'win32' && /^[A-Za-z]:/.test(home) ? home.slice(0, 2) : 'C:';
 			const winEnv = process.platform === 'win32' ? { USERPROFILE: home, HOMEDRIVE: homeDrive, HOMEPATH: home.slice(homeDrive.length), SYSTEMDRIVE: homeDrive, LOGONSERVER: '\\\\BOLT', USERNAME: 'bolt', USERDOMAIN: 'BOLT', SYSTEMROOT: winRoot, WINDIR: winRoot, COMSPEC: process.env.COMSPEC || 'C:\\Windows\\System32\\cmd.exe', PATHEXT: '.COM;.EXE;.BAT;.CMD', TEMP: tmp, TMP: tmp, PYTHONUTF8: '1' } : {};
-			const r = await runScript(py, script, osName, kase.args || [], { ...fromCase, ...RULES.runner_env.fixed, USER: 'bolt', LOGNAME: 'bolt', PATH: stubDir, HOME: home, ...winEnv, ...((sample === undefined || sample === 'unset') ? {} : { BOLT_APP_FIXTURE: sample ? '1' : '0' }), ...(opts.sharedDir ? { BOLT_APP_SHARED_DIR: opts.sharedDir } : {}) }, home);
+			const r = await runScript(py, script, osName, kase.args || [], { ...fromCase, ...RULES.runner_env.fixed, USER: 'bolt', LOGNAME: 'bolt', PATH: stubDir, HOME: home, ...winEnv, ...((sample === undefined || sample === 'unset') ? {} : { BOLT_APP_FIXTURE: sample ? '1' : '0' }), ...(opts.sharedDir ? { BOLT_APP_SHARED_DIR: opts.sharedDir } : {}) }, home, { appDir, sharedDir: opts.sharedDir });
 			const ex = kase.expect || {};
 			// check --shared: the point is to run on Bolt's shared kit, so prove it. An app that kept its own different copy (or never asks) ran on that copy and says nothing about the shared one.
 			if (opts.sharedDir && !(r.kitFile && path.resolve(r.kitFile).startsWith(path.resolve(opts.sharedDir) + path.sep))) E('shared_kit_not_used', `--shared: the script ran on ${r.kitFile && r.kitFile !== '(none)' ? r.kitFile : 'a kit that is not Bolt\'s shared one'}, not the shared kit. The loader uses the shared kit only when the app's own copy has the same bytes, or the app sets WANT_SHARED = True (and KIT_MIN is met). Re-vendor the kit, or use the loader from toolkit/lib/loader.mjs`);

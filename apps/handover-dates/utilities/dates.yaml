@@ -1,0 +1,29 @@
+schema_version: 1
+runtime: transform
+id: dates
+chip: dates
+title: Handover dates
+icon: CalendarRange
+description: Keep lines containing ambiguous two-digit slash dates, with Arabic-Indic digits converted to ASCII
+emits: Generic
+placeholder_examples:
+  - "Confirm delivery 03/04/2027"
+  - "تسليم ٠٣/٠٤/٢٠٢٧"
+presentation:
+  widget: detail
+transform:
+  pipe:
+    - replace: { from: "٠", to: "0", flags: "g" }
+    - replace: { from: "١", to: "1", flags: "g" }
+    - replace: { from: "٢", to: "2", flags: "g" }
+    - replace: { from: "٣", to: "3", flags: "g" }
+    - replace: { from: "٤", to: "4", flags: "g" }
+    - replace: { from: "٥", to: "5", flags: "g" }
+    - replace: { from: "٦", to: "6", flags: "g" }
+    - replace: { from: "٧", to: "7", flags: "g" }
+    - replace: { from: "٨", to: "8", flags: "g" }
+    - replace: { from: "٩", to: "9", flags: "g" }
+    - lines
+    # Each possible first number excludes itself from the second number.
+    - filter: { matches: "(?:^|[^0-9/])(?:01/(?:0[23456789]|1[012])|02/(?:0[13456789]|1[012])|03/(?:0[12456789]|1[012])|04/(?:0[12356789]|1[012])|05/(?:0[12346789]|1[012])|06/(?:0[12345789]|1[012])|07/(?:0[12345689]|1[012])|08/(?:0[12345679]|1[012])|09/(?:0[12345678]|1[012])|10/(?:0[123456789]|1[12])|11/(?:0[123456789]|1[02])|12/(?:0[123456789]|1[01]))/(?:19|20)[0-9]{2}(?:$|[^0-9/])" }
+    - dedupe

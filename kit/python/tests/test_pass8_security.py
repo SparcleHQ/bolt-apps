@@ -75,7 +75,7 @@ class EndpointPathAndHydrateSSRF(unittest.TestCase):
         for bad in (
             "@attacker.com",
             "@attacker.com/v1/items",
-            "user@attacker.com/v1/items",
+            "user@example.net/v1/items",
             "//attacker.com/v1/items",
             "//@attacker.com/v1/items",
             "/\\attacker.com/v1/items",
@@ -107,7 +107,7 @@ class EndpointPathAndHydrateSSRF(unittest.TestCase):
         with unittest.mock.patch.object(urllib.request, "build_opener", return_value=FakeOpener()):
             for bad in (
                 "@attacker.com/steal",
-                "user@attacker.com/steal",
+                "user@example.net/steal",
                 "//attacker.com/steal",
                 "/\\attacker.com/steal",
                 "relative/no-slash",

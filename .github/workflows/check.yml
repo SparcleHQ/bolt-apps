@@ -45,6 +45,7 @@ jobs:
           # Passed as an environment variable, never pasted into the script text, so a folder
           # name cannot be read as shell code.
           APPS: ${{ steps.changed.outputs.apps }}
+          ALLOW_TIER3: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'allow-tier3') }}
         run: |
           status=0
           for id in $APPS; do
@@ -57,6 +58,11 @@ jobs:
             tier=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('apps/' + process.argv[1] + '/bolt-app.json','utf8'));process.stdout.write(String(j.tier ?? ''));" "$id" 2>/dev/null || echo "")
             lint_flag=""
             if [ "$tier" = "3" ]; then
+              if [ "${ALLOW_TIER3:-false}" != "true" ]; then
+                echo "::error file=apps/$id/bolt-app.json::apps/$id: tier 3 apps require maintainer approval (add the 'allow-tier3' PR label) before --allow-tier3 lint and check execution"
+                status=1
+                continue
+              fi
               lint_flag="--allow-tier3"
             fi
             for cmd in lint check verify; do

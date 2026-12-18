@@ -8,14 +8,14 @@
 AI coding agents: read [AGENTS.md](AGENTS.md) instead; it is the same process in a stricter
 form.
 
-> **6-Month Boltex Builders Challenge ($100/month per category):** From December 2026 through May 2027, we award $100/month for the Best Boltex App merged into this repository (plus $100/month for Best Workflow Demo/Video and $100/month for Best Team/Role Agent Playbook). See rules and submission details at [sparcle.app/challenge](https://sparcle.app/challenge/).
+> **6-Month Boltex Builders Challenge ($100/month per category):** From December 2026 through May 2027, we award $100/month each for Best Boltex App, Best Workflow Demo/Video, and Best Team/Role Agent Playbook. Effective immediately (December 2026 onward), the $100/month Best Boltex App prize requires a substantial `runtime: live` (HTTP/SSE/WS/ACP), `runtime: http_local`, or `runtime: bridge` (script, REST API portal, or stdio MCP bridge) app; standalone snippets, search engines, basic regex transforms, and simple recognizers remain welcome as unpaid gallery PRs when genuinely useful, but are not eligible for the cash prize. Submit zero-script `runtime: live` apps via PR here (`--allow-live`) plus Discussions; keep `bridge`, MCP, and `http_local` apps in your own public GitHub repo (`--personal`, passing `lint --personal`, `check`, and `verify`) and post in GitHub Discussions (`Show and tell`) with a real Boltex GUI recording. See full rules at [sparcle.app/challenge](https://sparcle.app/challenge/).
 
 ## What are you contributing?
 
 | Contribution | Status | What to run and include |
 |---|---|---|
 | Toolkit, kit, examples, `demo-servers/`, or docs | **Welcome now** | Run `node --test toolkit/test/*.test.mjs` and `(cd kit/python && python3 -m unittest discover -s tests)`. If `kit/python/bolt_app_kit/` changed, re-vendor examples with `./bolt-apps kit vendor --flat <app>`. Sign off every commit (`git commit -s`). |
-| New apps in `apps/` | **Open now** | Run `bolt-apps lint apps/<id> --json` and `bolt-apps verify apps/<id>` (add `--allow-live` for declarative `runtime: live` apps). Include a 15-to-60-second screen recording or GIF in the PR description if entering the Builders Challenge. Sign off every commit (`git commit -s`). |
+| New apps in `apps/` | **Open now** | Run `bolt-apps lint apps/<id> --json` and `bolt-apps verify apps/<id>` (add `--allow-live` for declarative `runtime: live` apps). Standalone snippets, search engines, transforms, and recognizers remain welcome for the unpaid gallery when genuinely useful; $100/mo Challenge App entries require `runtime: live` (via PR here + Discussions) or `bridge`/`http_local`/MCP (in your own public repo with `--personal`, `check`, `verify`, plus Discussions) with a 15-to-60-second real Boltex GUI clip. Sign off every commit (`git commit -s`). |
 
 ## 1. Build it in Boltex
 
@@ -94,9 +94,11 @@ recognition; they do not decide whether an app is accepted.
 ## What gets rejected
 
 - Anything the checker refuses (see [CHECKER.md](CHECKER.md)), or anything that fails `node --test toolkit/test/leak-scan.test.mjs`.
-- Submissions without real Boltex desktop testing: terminal, Node, or Python "CLI replay" GIFs where Boltex was never run are declined.
-- Low-utility AI-generated slop: brittle regex lookup-table toys (such as hardcoded single-timezone conversions or single-digit arithmetic), contrived rigid formats normal users cannot adopt, or zero-effort boilerplate wrappers.
+- Submissions without real Boltex desktop testing: terminal, Node, or Python "CLI replay" GIFs where Boltex was never run are declined, as are mock servers returning canned JSON, `fixture_default: true` sample-only Challenge demos, or `--personal` Challenge repos with obfuscated code, binaries, remote-eval (`curl` piped to `sh`), or missing setup instructions.
+- Gaming the Builders Challenge: maximum 2 entries per person per category per month; multi-accounting, sockpuppet comments, or coordinated upvote rings permanently disqualify all associated entries.
+- Thin 1-endpoint wrappers without meaningful Boltex UX (such as `vault_item_hint`, `pii_floor: masked`, multi-view navigation, charts/tables/streaming, or practical workflow actions) or low-utility AI-generated slop (brittle regex lookup-table toys such as hardcoded single-timezone conversions or single-digit arithmetic, contrived rigid formats, or zero-effort boilerplate).
 - Redundant clones of Boltex's built-in capabilities (such as generic regex PII/secret redactors that duplicate Boltex's built-in local masking) unless they add genuinely missing regional formats or a distinct workflow.
+- Narrow single-locale or one-off personal templates (for example, a basic static local shop snippet): universally usable tools and high-impact regional compliance/PII packs (for example, missing national ID, tax, or banking PII detectors) are welcome in the gallery, whereas single-locale templates belong in personal packs (`bolt-apps pack <folder> --personal`) rather than the shared gallery.
 - Tier 3 content (commands, files, network, AI agent tools) without a Sparcle review. By default the gallery takes tier 1 and 2 only; passing `--allow-live` opts in zero-script declarative `runtime: live` apps (a non-loopback `https://` or `wss://` endpoint, `live.allowed_hosts`, and bounded actions) after review. Script (`bridge`), `http_local`, and loopback apps are not accepted in the gallery; build them for yourself with `bolt-apps pack <folder> --personal` and install by dropping the file on the Boltex launcher or Boltex Apps (not Admin settings); see [toolkit/README.md](toolkit/README.md).
 - Real personal data, customer data, secrets, keys, tokens or internal links.
 - An app that copies another one without adding anything, or drops the original author's

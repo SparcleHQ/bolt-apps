@@ -35,7 +35,7 @@ node --test toolkit/test/*.test.mjs
 ### App
 
 - **Id:** `apps/<id>`
-- **Kind:** <!-- snippet / search engine / User App (transform); list each one -->
+- **Kind:** <!-- snippet / search engine / User App (transform) / declarative runtime: live (--allow-live); list each one -->
 - **Tier:** <!-- 1 data only, 2 acts inside Bolt, or declarative runtime: live (allow-live). Script/bridge tier 3 apps are not accepted. -->
 - **Permissions:** <!-- exactly as in bolt-app.json, e.g. reads_clipboard, copies_to_clipboard -->
 
@@ -45,8 +45,9 @@ node --test toolkit/test/*.test.mjs
 
 ### Real Boltex demo (required for gallery review & Challenge)
 
-<!-- Attach a 15-to-60-second screen recording or GIF captured inside the actual Boltex desktop app.
-     Terminal, Node, or Python CLI-replay GIFs where Boltex was not run are not accepted. -->
+<!-- Attach a 15-to-60-second screen recording or GIF captured inside the actual Boltex desktop app showing dynamic input and live state.
+     Terminal, Node, or Python CLI-replay GIFs, mock servers, and fixture_default fake demos are not accepted.
+     Note for Builders Challenge (Dec 2026 onward): $100/mo App entries require runtime: live (PR here with --allow-live + Discussions) or bridge/http_local/MCP apps (in your own public repo with --personal, check, and verify, posted in Show and tell Discussions). Standalone snippets, search engines, transforms, and recognizers are welcome for the unpaid gallery only. -->
 
 ### Checker output
 
@@ -60,8 +61,8 @@ node --test toolkit/test/*.test.mjs
 
 ### Confirm
 
-- [ ] I installed and tested this app inside the Boltex desktop app (not just a CLI/Node replay script) and attached a real Boltex screen recording or GIF above.
-- [ ] This app is broadly useful and does not duplicate Boltex's built-in features (such as generic local PII masking) or an existing gallery app.
+- [ ] I installed and tested this app inside the Boltex desktop app with dynamic input/state (not a CLI-replay script, toy mock server, or `fixture_default` stub) and attached a real Boltex screen recording or GIF above.
+- [ ] This app is broadly useful (or a high-impact regional compliance/PII pack, not a narrow single-locale template) and does not duplicate Boltex's built-in features (such as generic local PII masking) or an existing gallery app.
 - [ ] Every sample and test uses made-up data only (`@example.com`, `ACME-123`). No real names, emails, keys, tokens or internal links.
 - [ ] `bolt-apps check` passes with no errors (until it is published for this kind of app: `lint`, `verify`, and `node --test toolkit/test/leak-scan.test.mjs` pass with no errors).
 - [ ] Every content file has a test that fails when the app is wrong.

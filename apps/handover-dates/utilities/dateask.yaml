@@ -1,0 +1,16 @@
+schema_version: 1
+runtime: transform
+id: dateask
+chip: dateask
+title: Ask for the date
+icon: ClipboardList
+description: Turn a task reference into a date clarification in English and Arabic
+emits: Generic
+placeholder_examples:
+  - "ACME-123"
+presentation:
+  widget: detail
+transform:
+  pipe:
+    - trim
+    - template: "Please confirm the date for {value} in YYYY-MM-DD format.  |  يرجى تأكيد تاريخ {value} بالترتيب التالي، السنة ثم الشهر ثم اليوم (YYYY-MM-DD)."

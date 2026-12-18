@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "handover-dates",
+  "title": "Handover dates",
+  "role": "Dispatchers and project coordinators exchanging English and Arabic notes",
+  "saves": "Checking every line of a handover for dates that could mean two different days",
+  "summary": "Paste notes after =dates to find dates like 03/04/2027. Ask for an ISO date with =dateask.",
+  "author": {
+    "name": "javadmhd1986-lgtm"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "keep only ambiguous handover lines",
+      "input": "Unload 03/04/2027\nShip 17/04/2027\nمراجعة ٠٥/٠٦/٢٠٢٧\nSend 2027-03-04",
+      "expect": "Unload 03/04/2027\nمراجعة 05/06/2027"
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "ignore equal day and month even in a longer note",
+      "input": "Review 04/04/2027 or 11/11/2027",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "check the second date when the first is safe",
+      "input": "Window 15/12/2026 to 01/02/2027",
+      "expect": "Window 15/12/2026 to 01/02/2027"
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "ignore extra digits and slash chains",
+      "input": "103/04/2027\n03/04/20271\n10/03/04/2027\n02/04/2027/11",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "ignore zero and out of range parts",
+      "input": "00/03/2026\n01/00/2026\n13/03/2026\n01/13/2026",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "merge duplicate lines across digit sets",
+      "input": "شحن ١٢/٠١/٢٠٢٧\nشحن 12/01/2027",
+      "expect": "شحن 12/01/2027"
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "handle both upper boundaries",
+      "input": "(12/11/2099)\n[10/12/1900]",
+      "expect": "(12/11/2099)\n[10/12/1900]"
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "skip dates without padding and short years",
+      "input": "7/8/2027\n07/08/27\n07/8/2027",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "normalize digits in copied context",
+      "input": "أمر ٨٩١٠ ٠٢/٠٣/٢٠٢٧",
+      "expect": "أمر 8910 02/03/2027"
+    },
+    {
+      "kind": "transform",
+      "target": "dates",
+      "name": "leave clear dates out",
+      "input": "2027-04-01\nتسليم ٢٣/١٢/٢٠٢٦\nReady",
+      "expect": ""
+    },
+    {
+      "kind": "transform",
+      "target": "dateask",
+      "name": "ask for both languages without changing a task number",
+      "input": " ACME-123 ",
+      "expect": "Please confirm the date for ACME-123 in YYYY-MM-DD format.  |  يرجى تأكيد تاريخ ACME-123 بالترتيب التالي، السنة ثم الشهر ثم اليوم (YYYY-MM-DD)."
+    },
+    {
+      "kind": "transform",
+      "target": "dateask",
+      "name": "keep Arabic digits in order identifiers",
+      "input": " طلب ٥٦ ",
+      "expect": "Please confirm the date for طلب ٥٦ in YYYY-MM-DD format.  |  يرجى تأكيد تاريخ طلب ٥٦ بالترتيب التالي، السنة ثم الشهر ثم اليوم (YYYY-MM-DD)."
+    }
+  ]
+}

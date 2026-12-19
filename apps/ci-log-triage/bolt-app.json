@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "ci-log-triage",
+  "title": "CI Log Triage",
+  "role": "Engineers and release maintainers triaging broken CI builds into GitHub issues",
+  "saves": "Scanning noisy build logs by hand and scrubbing tokens or emails before opening an issue",
+  "summary": "Type =ci-log-triage and paste a CI log. Get unique failure lines with timestamps, tokens, and emails scrubbed on-device.",
+  "author": {
+    "name": "mutizumi-netizen",
+    "link": "https://github.com/mutizumi-netizen"
+  },
+  "tier": 2,
+  "permissions": [
+    "copies_to_clipboard",
+    "reads_launcher_input"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "keeps failure lines, strips timestamps, scrubs tokens and emails, and drops repeats",
+      "target": "ci-log-triage",
+      "input": "2026-12-17T09:10:01Z INFO checkout complete\n2026-12-17T09:10:02Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:03Z WARN retrying step 2\n2026-12-17T09:10:04Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:05Z FATAL auth key sk-demo-0123456789abcdefghij rejected with api_key=demo_99887766",
+      "expect": "ERROR request failed with Bearer [REDACTED_TOKEN] for [REDACTED_EMAIL]\nFATAL auth key [REDACTED_SECRET] rejected with [REDACTED_CREDENTIAL]"
+    },
+    {
+      "kind": "transform",
+      "name": "keeps GitHub Actions error annotations and test assertion lines",
+      "target": "ci-log-triage",
+      "input": "  09:11:01 INFO running unit suite\n  ::error file=src/queue.ts,line=42::AssertionError expected 200 got 503\n  09:11:02 FAILED tests/queue.test.ts (ACME-123)",
+      "expect": "::error file=src/queue.ts,line=42::AssertionError expected 200 got 503\nFAILED tests/queue.test.ts (ACME-123)"
+    },
+    {
+      "kind": "transform",
+      "name": "returns empty text when a build log has no failure lines",
+      "target": "ci-log-triage",
+      "input": "2026-12-17T09:12:00Z INFO build started\n2026-12-17T09:12:05Z DEBUG cache hit\n2026-12-17T09:12:09Z INFO all checks green",
+      "expect": ""
+    },
+    {
+      "kind": "recognizer",
+      "name": "recognizes GitHub Actions workflow run URLs and ignores unrelated links",
+      "target": "ci-log-triage",
+      "positive": [
+        "https://github.com/acme-org/web-app/actions/runs/9876543210",
+        "https://github.com/example-team/api-core/actions/runs/123456"
+      ],
+      "negative": [
+        "https://github.com/acme-org/web-app",
+        "https://github.com/acme-org/web-app/issues/42",
+        "https://example.com/actions/runs/9876543210",
+        "run 9876543210 failed"
+      ],
+      "expect_rep": [
+        {
+          "input": "https://github.com/acme-org/web-app/actions/runs/9876543210",
+          "label": "Issue ref",
+          "value": "CI Run: https://github.com/acme-org/web-app/actions/runs/9876543210"
+        },
+        {
+          "input": "https://github.com/acme-org/web-app/actions/runs/9876543210",
+          "label": "Markdown link",
+          "value": "[Failed CI Run](https://github.com/acme-org/web-app/actions/runs/9876543210)"
+        }
+      ]
+    }
+  ]
+}

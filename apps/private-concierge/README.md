@@ -75,4 +75,4 @@ Run from the repository root (`./bolt-apps keygen` once if you do not already ha
 
 > **Note on `--allow-live` vs. `--allow-tier3`:** `--allow-live` is reserved for zero-script `runtime: live` apps pointing at a non-loopback `https://` or `wss://` endpoint. Because this local-first starter intentionally defaults to `http://127.0.0.1:18642` with `allowed_hosts: ["127.0.0.1"]`, use `--allow-tier3` (for reviewed gallery checks) or `--personal` (for self-signed local installs).
 
-Drop the generated `.boltpack` onto Boltex Desktop, confirm the permissions prompt (`network` and `vault_grant`), and open `=private-concierge` or `/private-concierge`.
+Drop the generated `.boltpack` onto Boltex Desktop, accept "Install an unverified Bolt pack?", then open Settings -> Desktop App -> User Apps to Review and accept its declared grants (`network` and `vault_grant`), and open `=private-concierge` or `/private-concierge`.

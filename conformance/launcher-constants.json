@@ -106,7 +106,7 @@
   "actions.icons_count": 37,
   "actions.reserved_label_words_count": 12,
   "actions.forbidden_ids_count": 13,
-  "env.benign_passthrough_count": 25,
+  "env.benign_passthrough_count": 26,
   "widget_kinds_added_184": [
    "stack",
    "graph"

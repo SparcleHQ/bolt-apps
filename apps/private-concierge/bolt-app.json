@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "private-concierge",
+  "title": "Private Concierge",
+  "role": "Founders, executives, operators, and security-conscious teams who want a local-first AI concierge without handing passwords or private messages to a cloud VM.",
+  "saves": "Triaging messages, drafting replies, preparing morning briefings, and coordinating calendar slots with mandatory human approval before any send, submit, or booking.",
+  "summary": "Flagship zero-script runtime: live SSE concierge starter with PII masking, Vault-backed credentials, and five bounded human-approval actions.",
+  "min_bolt_version": "0.1.186",
+  "author": {
+    "name": "Sparcle",
+    "link": "https://sparcle.app"
+  },
+  "tier": 3,
+  "permissions": [
+    "network",
+    "vault_grant"
+  ],
+  "tests": [
+    {
+      "kind": "transform",
+      "name": "declares live private concierge SSE chat app target",
+      "target": "private-concierge",
+      "input": "",
+      "expect": ""
+    }
+  ]
+}

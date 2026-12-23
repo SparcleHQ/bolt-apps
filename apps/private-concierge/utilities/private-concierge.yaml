@@ -1,0 +1,58 @@
+schema_version: 2
+runtime: live
+id: private-concierge
+chip: private-concierge
+title: "Private Concierge"
+icon: ShieldCheck
+description: "Local-first AI concierge over SSE with PII masking, Vault grants, and human-approval action buttons."
+placeholder_examples:
+  - "Ask for your morning briefing"
+  - "Triage unread messages and draft replies"
+emits: Generic
+live:
+  transport: sse
+  endpoint: http://127.0.0.1:18642/v1/chat/completions
+  surface: chat
+  api_mode: chat_completions
+  model: hermes-3-demo
+  session_header: x-concierge-session-id
+  vault_item_hint: private-concierge-api-key
+  timeout_seconds: 30
+  pii_floor: masked
+  allowed_hosts:
+    - 127.0.0.1
+presentation:
+  widget: list
+  title_field: title
+actions:
+  - id: morning-brief
+    kind: composer
+    target: pane
+    label: Morning Brief
+    icon: calendar
+    primary: true
+    insert: "Prepare my morning briefing from connected channels, mail, and calendar MCP feeds. Group items by urgency, flag deadlines, and list suggested replies without sending anything."
+  - id: triage-unread
+    kind: composer
+    target: pane
+    label: Triage Unread
+    icon: mail
+    insert: "Triage unread messages into Urgent, Needs Reply, Delegate, and Archive. Keep all PII masked and propose next steps for my review before taking any external action."
+  - id: draft-reply
+    kind: composer
+    target: pane
+    label: Draft Reply
+    icon: message-square
+    insert: "Draft a concise, context-aware reply for the selected thread. Present the draft in chat and stop so I can edit or confirm before sending."
+  - id: schedule-slot
+    kind: composer
+    target: pane
+    label: Schedule Slot
+    icon: clock
+    insert: "Check free/busy availability across my connected calendar sources and propose three open meeting slots with a pre-filled invite summary. Do not send invites until I confirm."
+  - id: approve-send
+    kind: composer
+    target: pane
+    label: Approve & Send
+    icon: list-checks
+    insert: "Show the exact final recipient, subject, payload, or form fields for the pending action and wait for my explicit confirmation before clicking Send, Submit, or Pay."

@@ -56,6 +56,7 @@ test('timeouts: absent warns (10 s default), range is 1 to 60', () => {
 test('env: secret-looking names, the benign list, exact ${env:NAME} values and the passthrough cap', () => {
 	const e = (body) => codes(envProblems(root(app('', `  parse: json\n  timeout_seconds: 20\n${body}`))));
 	assert.deepEqual(e('  env_passthrough: [PGHOST, GH_HOST]\n'), []);
+	assert.deepEqual(e('  env_passthrough: [PGHOST, AZURE_SUBSCRIPTION_ID]\n'), []);
 	assert.deepEqual(e('  env_passthrough: [GITHUB_TOKEN]\n'), ['env_secret_name']);
 	assert.deepEqual(e('  env_passthrough: [MY_SETTING]\n'), ['env_not_allowed']);
 	assert.deepEqual(e('  env:\n    PGHOST: "${env:PGHOST}"\n'), []);

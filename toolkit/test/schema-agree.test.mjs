@@ -92,7 +92,7 @@ test('http.headers: a value has no ${ in it, or is exactly ${env:NAME} with NAME
 	assert.ok(m, `header value pattern shape: ${exact.pattern}`);
 	assert.deepEqual(sorted(m[1].split('|')), sorted(RULES.env.benign_passthrough), 'the header env list is the rules list');
 	const ok = (s) => !new RegExp(plain.not.pattern).test(s) || new RegExp(exact.pattern).test(s);
-	for (const good of ['text/plain', '${env:AWS_PROFILE}', '${env:PGHOST}']) assert.ok(ok(good), good);
+	for (const good of ['text/plain', '${env:AWS_PROFILE}', '${env:AZURE_SUBSCRIPTION_ID}', '${env:PGHOST}']) assert.ok(ok(good), good);
 	for (const bad of ['${env:SECRET_TOKEN}', '${env:AWS_PROFILE}x', 'x${env:AWS_PROFILE}', '${HOME}', '${env:aws_profile}', '${env:}']) assert.ok(!ok(bad), bad);
 });
 

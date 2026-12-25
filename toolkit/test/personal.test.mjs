@@ -52,7 +52,11 @@ test('pack --personal builds the layout Bolt installs, says what the app can do,
 	assert.equal(byPath['manifests/scripts/eagle-info__eagle.py'].kind, 'script');
 	assert.equal(byPath['manifests/scripts/eagle-info__eagle.py'].interpreter, 'python3');
 	for (const e of v.meta.entries) assert.match(e.path.slice('manifests/'.length), /^[A-Za-z0-9_-][A-Za-z0-9._/-]*$/);
-	assert.equal(v.meta.listing.tier, 3); assert.ok(v.meta.listing.permissions.includes('runs_commands'));
+	assert.equal(v.meta.listing, undefined);
+	const vj = JSON.parse(run(d, 'verify', out, '--json').stdout);
+	assert.equal(vj.ok, true);
+	assert.equal(vj.confirm.tier, 3);
+	assert.ok(vj.confirm.permissions.some((p) => p.id === 'runs_commands'));
 	assert.equal(v.meta.risk.level, 'high');
 	assert.ok(!Object.keys(byPath).some((p) => /check\.json|fixtures|golden/.test(p)), 'author-side files are not packed');
 	assert.match(run(d, 'verify', out).stdout, /valid, self-signed/);
@@ -113,16 +117,17 @@ test('lint and pack skip known OS and Git leftovers regardless of case', () => {
 });
 
 test('the permissions printed come from the files, not from what bolt-app.json claims', () => {
-	const d = tmp(), dir = scriptApp(d, { permissions: [], tier: 1 });
+	const d = tmp(), dir = scriptApp(d, { permissions: [], tier: 1 }), out = path.join(d, 'e.boltpack');
 	write(path.join(dir, 'utilities', 'eagle-info.yaml'), BRIDGE + 'actions:\n  - { id: o, kind: url, label: Open, url_template: "https://example.org/{{q}}" }\n  - { id: p, kind: url, label: Any, url_template: "{{link}}" }\n');
-	const r = run(d, 'pack', 'apps/eagle-info', '--personal', '--key', keyed(d), '--out', path.join(d, 'e.boltpack'));
+	const r = run(d, 'pack', 'apps/eagle-info', '--personal', '--key', keyed(d), '--out', out);
 	assert.equal(r.status, 0, r.stderr);
 	assert.match(r.stdout, /open links to example\.org/); assert.match(r.stdout, /open links to addresses it does not fix in advance/);
-	assert.equal(readPack(path.join(d, 'e.boltpack')).meta.listing.tier, 3);
+	assert.equal(readPack(out).meta.listing, undefined);
+	assert.equal(JSON.parse(run(d, 'verify', out, '--json').stdout).confirm.tier, 3);
 });
 
 test('the permissions a personal pack writes into its listing pass lint and verify when bolt-app.json declares them (bare opens_links too)', () => {
-	const d = tmp(), dir = scriptApp(d);
+	const d = tmp(), dir = scriptApp(d, { tests: [{ kind: 'transform', target: 'eagle-info', input: 'a', expect: 'a' }] });
 	write(path.join(dir, 'utilities', 'eagle-info.yaml'), BRIDGE + 'actions:\n  - { id: p, kind: url, label: Any, url_template: "{{link}}" }\n');
 	const out = path.join(d, 'e.boltpack');
 	assert.equal(run(d, 'pack', 'apps/eagle-info', '--personal', '--key', keyed(d), '--out', out).status, 0);

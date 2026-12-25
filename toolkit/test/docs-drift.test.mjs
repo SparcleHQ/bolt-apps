@@ -99,11 +99,11 @@ for (const f of SRC) {
 }
 for (const c of emitted) universe.add(c);
 // codes the unpublished checker inside Bolt emits; CHECKER.md says so and the toolkit does not
-const BOLT_ONLY = new Set(['test_failed', 'snippet_invalid', 'search_engine_invalid', 'user_app_invalid', 'listing_invalid', 'parse_error', 'signature_invalid', 'owned_by_other']);
+const BOLT_ONLY = new Set(['test_failed', 'snippet_invalid', 'search_engine_invalid', 'user_app_invalid', 'parse_error', 'signature_invalid', 'owned_by_other']);
 const known = new Set([...universe, ...BOLT_ONLY]);
 {
 	const add = (o) => { if (Array.isArray(o)) o.forEach(add); else if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { known.add(k); add(v); }); else if (typeof o === 'string') known.add(o); };
-	add(RULES.keys); add(RULES.actions.kinds); add(RULES.right_widget.modes); add(RULES.widget_kinds); add(JSON.parse(read('schema/install-rules.json')).contract);
+	add(RULES.keys); add(RULES.actions.kinds); add(RULES.right_widget.modes); add(RULES.widget_kinds); add(RULES.v2); add(JSON.parse(read('schema/install-rules.json')).contract);
 	for (const n of ['bolt-app', 'user-app', 'boltpack-manifest', 'connector']) { const walk = (o) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((x) => known.add(x)); walk(v); } }; walk(JSON.parse(read(`schema/${n}.schema.json`))); }
 	const py = tracked().filter((f) => /^kit\/python\/(bolt_app_kit|tests)\/.*\.py$|^kit\/python\/bolt_app_engine\.py$|^kit\/examples\/(portal-template|script-template)\/scripts\/[a-z-]+\.py$/.test(f)).map(read).join('\n');
 	for (const m of py.matchAll(/[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+/g)) known.add(m[0]);   // any identifier in the kit, the engine or their tests, so a name in a doc must at least exist there

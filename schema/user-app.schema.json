@@ -1246,51 +1246,111 @@
       "description": "Optional per-app private storage declaration (Bolt Apps v2).",
       "properties": {
         "mode": {
-          "enum": ["none", "kv", "sqlite", "files"]
+          "enum": ["files", "json", "sqlite"]
         },
         "quota_mb": {
-          "type": "number",
+          "type": "integer",
           "minimum": 1,
-          "maximum": 2048
+          "maximum": 500
         }
       }
     },
     "vault_slots": {
       "type": "array",
+      "maxItems": 16,
       "description": "Optional unlock-free app-scoped secret slots resolved at invoke time (Bolt Apps v2).",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["name", "label"],
+        "dependentRequired": { "header_prefix": ["header"] },
         "properties": {
-          "name": { "type": "string" },
-          "label": { "type": "string" },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
           "required": { "type": "boolean" },
-          "description": { "type": "string" },
-          "env": { "type": "string" },
-          "placeholder": { "type": "string" }
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "env": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+            "description": "Environment variable name. Non-bundled manifests must start with BOLT_VAULT_."
+          },
+          "header": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+$",
+            "description": "Optional HTTP header name for runtime: live requests."
+          },
+          "header_prefix": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Optional prefix prepended to the header value. Requires header to be set."
+          },
+          "allowed_hosts": {
+            "type": "array",
+            "maxItems": 8,
+            "items": { "type": "string" },
+            "description": "Lowercase hostnames allowed to receive this secret."
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 120
+          }
         }
       }
     },
     "settings": {
       "type": "array",
-      "description": "Optional non-secret user configuration fields stored per app (Bolt Apps v2).",
+      "maxItems": 32,
+      "description": "Optional non-secret user configuration fields stored per app (Bolt Apps v2). Use vault_slots for secrets and toggle instead of boolean.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["name", "label", "type"],
         "properties": {
-          "name": { "type": "string" },
-          "label": { "type": "string" },
-          "type": { "enum": ["text", "textarea", "number", "boolean", "select", "path"] },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "type": { "enum": ["text", "textarea", "number", "date", "select", "toggle"] },
           "default": {},
           "required": { "type": "boolean" },
-          "description": { "type": "string" },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
           "placeholder": { "type": "string" },
-          "options": { "type": "array" },
+          "options": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
           "min": { "type": "number" },
           "max": { "type": "number" },
-          "rows": { "type": "integer", "minimum": 1, "maximum": 20 }
+          "step": { "type": "number" },
+          "max_length": { "type": "integer", "minimum": 1 },
+          "rows": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "pattern": { "type": "string", "pattern": "\\S", "maxLength": 512 }
+        },
+        "if": {
+          "properties": { "type": { "const": "select" } },
+          "required": ["type"]
+        },
+        "then": {
+          "required": ["options"],
+          "properties": { "options": { "minItems": 1 } }
         }
       }
     },
@@ -1298,38 +1358,48 @@
       "type": "object",
       "additionalProperties": false,
       "description": "Optional dropped files and clipboard paste kinds accepted inside the active app chip (Bolt Apps v2).",
+      "anyOf": [{ "required": ["files"] }, { "required": ["paste"] }],
       "properties": {
-        "review": { "enum": ["auto", "form", "table", "direct"] },
+        "review": { "enum": ["auto", "form", "table", "none"] },
         "files": {
           "type": "object",
           "additionalProperties": false,
+          "anyOf": [{ "required": ["extensions"] }, { "required": ["mime_types"] }],
           "properties": {
-            "extensions": { "type": "array", "items": { "type": "string" } },
-            "mime_types": { "type": "array", "items": { "type": "string" } },
-            "max_mb": { "type": "number", "minimum": 1 },
-            "max_files": { "type": "integer", "minimum": 1 },
-            "action_label": { "type": "string" }
+            "extensions": { "type": "array", "maxItems": 32, "items": { "type": "string", "pattern": "^[a-z0-9]{1,16}$" } },
+            "mime_types": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 128 } },
+            "max_mb": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "max_files": { "type": "integer", "minimum": 1, "maximum": 50 },
+            "action_label": { "type": "string", "maxLength": 60 }
           }
         },
         "paste": {
           "type": "object",
           "additionalProperties": false,
+          "required": ["kinds"],
           "properties": {
             "kinds": {
               "type": "array",
-              "items": { "enum": ["text", "table", "image", "files", "json"] }
+              "minItems": 1,
+              "items": { "enum": ["text", "image", "table"] }
             },
-            "action_label": { "type": "string" }
+            "match": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "action_label": { "type": "string", "maxLength": 60 }
           }
         }
       }
     },
     "capabilities": {
       "type": "array",
+      "maxItems": 8,
       "uniqueItems": true,
       "description": "Optional local capability endpoints granted to the app over the ephemeral loopback bridge (Bolt Apps v2).",
       "items": {
-        "enum": ["ocr", "extract_text", "local_ai"]
+        "enum": ["ocr", "extract_text", "local_ai", "e2ee"]
       }
     }
   },

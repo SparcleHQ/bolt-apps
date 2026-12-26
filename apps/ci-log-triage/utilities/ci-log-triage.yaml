@@ -1,0 +1,38 @@
+schema_version: 1
+runtime: transform
+id: ci-log-triage
+chip: ci-log-triage
+title: CI Log Triage
+icon: ShieldCheck
+description: Keep CI failure lines, scrub tokens and emails on-device, and remove repeats
+emits: Generic
+placeholder_examples:
+  - "paste a CI log after =ci-log-triage"
+
+presentation:
+  widget: detail
+
+transform:
+  pipe:
+    - lines
+    - trim
+    - filter: { matches: "\\b(ERROR|FAIL|FAILED|FATAL|PANIC|CRITICAL|AssertionError|TypeError|Exception)\\b|::error" }
+    - replace: { from: "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}\\S*\\s+", to: "", flags: "gm" }
+    - replace: { from: "^\\d{2}:\\d{2}:\\d{2}\\S*\\s+", to: "", flags: "gm" }
+    - replace: { from: "\\bBearer\\s+[A-Za-z0-9._-]+", to: "Bearer [REDACTED_TOKEN]", flags: "gi" }
+    - replace: { from: "\\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{16,})\\b", to: "[REDACTED_SECRET]", flags: "g" }
+    - replace: { from: "\\b(?:token|api_key|apikey|secret|password|passwd)=[^\\s,;\"']+", to: "[REDACTED_CREDENTIAL]", flags: "gi" }
+    - replace: { from: "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b", to: "[REDACTED_EMAIL]", flags: "g" }
+    - replace: { from: "https?://(?:10\\.|127\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.|192\\.168\\.|169\\.254\\.|localhost|[A-Za-z0-9-]+\\.(?:internal|local|corp|lan|intranet))[^\\s\"'<>]*", to: "[REDACTED_INTERNAL_URL]", flags: "gi" }
+    - lines
+    - dedupe
+    - head: 40
+
+recognize:
+  patterns:
+    - regex: "github[.]com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/actions/runs/(\\d+)"
+  reps:
+    - label: Issue ref
+      template: "CI Run: https://github.com/{1}/actions/runs/{2}"
+    - label: Markdown link
+      template: "[Failed CI Run](https://github.com/{1}/actions/runs/{2})"

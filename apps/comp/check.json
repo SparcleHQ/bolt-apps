@@ -1,0 +1,63 @@
+{
+  "script": "scripts/comp__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/comp__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "overview: gauge, tiles, frameworks, next up",
+      "os": "macos",
+      "args": ["overview"],
+      "expect": { "min_rows": 15 }
+    },
+    {
+      "name": "controls: public/private table",
+      "os": "macos",
+      "args": ["controls"],
+      "expect": { "min_rows": 10 }
+    },
+    {
+      "name": "devices: disk encryption table",
+      "os": "macos",
+      "args": ["devices"],
+      "expect": { "min_rows": 6 }
+    },
+    {
+      "name": "people: roles table",
+      "os": "macos",
+      "args": ["people"],
+      "expect": { "min_rows": 6 }
+    },
+    {
+      "name": "policies: published status table",
+      "os": "macos",
+      "args": ["policies"],
+      "expect": { "min_rows": 8 }
+    },
+    {
+      "name": "risks: donut chart and impact table",
+      "os": "macos",
+      "args": ["risks"],
+      "expect": { "min_rows": 8 }
+    },
+    {
+      "name": "tasks: status table",
+      "os": "macos",
+      "args": ["tasks"],
+      "expect": { "min_rows": 10 }
+    },
+    {
+      "name": "vendors: full list",
+      "os": "macos",
+      "args": ["vendors"],
+      "expect": { "min_rows": 8 }
+    },
+    {
+      "name": "vendors: filtered by cloud",
+      "os": "macos",
+      "args": ["vendors", "cloud"],
+      "expect": { "min_rows": 2 }
+    }
+  ]
+}

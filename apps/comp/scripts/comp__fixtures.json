@@ -1,0 +1,89 @@
+{
+  "organization": {
+    "id": "org_sample_acme",
+    "name": "Acme Robotics Inc."
+  },
+  "trust": {
+    "enabled": true,
+    "friendlyUrl": "acme-robotics",
+    "domain": "trust.acmerobotics.example",
+    "domainVerified": true,
+    "soc2type1": true,
+    "soc2type1Status": "compliant",
+    "soc2type2": true,
+    "soc2type2Status": "in_progress",
+    "iso27001": true,
+    "iso27001Status": "in_progress",
+    "gdpr": false,
+    "gdprStatus": "started",
+    "hipaa": false,
+    "hipaaStatus": "started"
+  },
+  "frameworks": [
+    { "framework": { "name": "SOC 2 Type 1" } },
+    { "framework": { "name": "SOC 2 Type 2" } },
+    { "framework": { "name": "ISO 27001" } }
+  ],
+  "tasks": [
+    { "id": "t1", "title": "Multi-Factor Authentication", "status": "done", "updatedAt": "2026-12-10T10:00:00Z" },
+    { "id": "t2", "title": "Vulnerability Management", "status": "done", "updatedAt": "2026-12-12T10:00:00Z" },
+    { "id": "t3", "title": "Change Management", "status": "done", "updatedAt": "2026-12-14T10:00:00Z" },
+    { "id": "t4", "title": "Access Review Log", "status": "done", "updatedAt": "2026-12-11T10:00:00Z" },
+    { "id": "t5", "title": "Backups and Restoration Testing", "status": "done", "updatedAt": "2026-12-15T10:00:00Z" },
+    { "id": "t6", "title": "Incident Response Tabletop", "status": "done", "updatedAt": "2026-12-16T10:00:00Z" },
+    { "id": "t7", "title": "Secrets and Credentials", "status": "done", "updatedAt": "2026-12-09T10:00:00Z" },
+    { "id": "t8", "title": "TLS and HTTPS Enforcement", "status": "done", "updatedAt": "2026-12-08T10:00:00Z" },
+    { "id": "t9", "title": "Device Encryption Verification", "status": "done", "updatedAt": "2026-12-16T10:00:00Z" },
+    { "id": "t10", "title": "Penetration Test Remediation", "status": "done", "updatedAt": "2026-12-18T10:00:00Z" },
+    { "id": "t11", "title": "Quarterly Contractor Offboarding", "status": "in_progress", "updatedAt": "2026-12-20T10:00:00Z" },
+    { "id": "t12", "title": "Visitor Control Log", "status": "not_relevant", "updatedAt": "2026-11-01T10:00:00Z" },
+    { "id": "t13", "title": "Office Door Badge Audit", "status": "not_relevant", "updatedAt": "2026-11-01T10:00:00Z" }
+  ],
+  "policies": [
+    { "id": "p1", "name": "Information Security Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" },
+    { "id": "p2", "name": "Access Control Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" },
+    { "id": "p3", "name": "Incident Response Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" },
+    { "id": "p4", "name": "Change Management Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" },
+    { "id": "p5", "name": "Data Classification Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" },
+    { "id": "p6", "name": "Vendor Management Policy", "status": "published", "frequency": "annual", "lastPublishedAt": "2026-11-15T00:00:00Z", "updatedAt": "2026-11-15T00:00:00Z" }
+  ],
+  "controls": [
+    { "id": "c1", "name": "Access Rights", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c2", "name": "Change Management", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c3", "name": "Data Masking", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c4", "name": "Encrypted Data at Rest", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c5", "name": "Endpoint Protection", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c6", "name": "Vulnerability Management", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c7", "name": "Security Incident Management", "showOnTrustPortal": true, "isOverridden": true },
+    { "id": "c8", "name": "Physical Access Control", "showOnTrustPortal": false, "isOverridden": true }
+  ],
+  "risks": [
+    { "id": "r1", "title": "Unauthorized Source Repo Access", "category": "technology", "impact": "severe", "residualImpact": "insignificant", "status": "closed", "updatedAt": "2026-12-18T00:00:00Z" },
+    { "id": "r2", "title": "Unencrypted Lost Laptop", "category": "technology", "impact": "major", "residualImpact": "insignificant", "status": "closed", "updatedAt": "2026-12-18T00:00:00Z" },
+    { "id": "r3", "title": "Business Email Compromise", "category": "fraud", "impact": "major", "residualImpact": "insignificant", "status": "closed", "updatedAt": "2026-12-18T00:00:00Z" },
+    { "id": "r4", "title": "Delayed Contractor Offboarding", "category": "people", "impact": "moderate", "residualImpact": "insignificant", "status": "pending", "updatedAt": "2026-12-19T00:00:00Z" },
+    { "id": "r5", "title": "Upstream Dependency Outage", "category": "vendor_management", "impact": "moderate", "residualImpact": "minor", "status": "closed", "updatedAt": "2026-12-18T00:00:00Z" },
+    { "id": "r6", "title": "Evolving AI Regulation Drift", "category": "regulatory", "impact": "minor", "residualImpact": "insignificant", "status": "closed", "updatedAt": "2026-12-18T00:00:00Z" }
+  ],
+  "vendors": [
+    { "id": "v1", "name": "Cloudflare", "category": "infrastructure", "status": "assessed", "showOnTrustPortal": true, "website": "https://www.cloudflare.com" },
+    { "id": "v2", "name": "GitHub", "category": "infrastructure", "status": "assessed", "showOnTrustPortal": true, "website": "https://github.com" },
+    { "id": "v3", "name": "Bitwarden", "category": "software_as_a_service", "status": "assessed", "showOnTrustPortal": false, "website": "https://bitwarden.com" },
+    { "id": "v4", "name": "Google", "category": "software_as_a_service", "status": "assessed", "showOnTrustPortal": false, "website": "https://google.com" },
+    { "id": "v5", "name": "Acme Bank", "category": "finance", "status": "assessed", "showOnTrustPortal": false, "website": "https://bank.example.com" },
+    { "id": "v6", "name": "Example Mail", "category": "software_as_a_service", "status": "assessed", "showOnTrustPortal": false, "website": "https://mail.example.com" }
+  ],
+  "devices": [
+    { "id": "d1", "name": "dev-mac-studio", "platform": "macos", "disk_encryption_enabled": true },
+    { "id": "d2", "name": "ops-laptop-01", "platform": "macos", "disk_encryption_enabled": true },
+    { "id": "d3", "name": "build-linux-01", "platform": "linux", "disk_encryption_enabled": true },
+    { "id": "d4", "name": "qa-laptop-win", "platform": "windows", "disk_encryption_enabled": true }
+  ],
+  "people": [
+    { "id": "u1", "user": { "name": "Alex Rivera", "email": "alex@example.com" }, "role": "owner,employee", "isActive": true },
+    { "id": "u2", "user": { "name": "Sam Patel", "email": "sam@example.com" }, "role": "admin,employee", "isActive": true },
+    { "id": "u3", "user": { "name": "Jordan Lee", "email": "jordan@example.com" }, "role": "employee", "isActive": true },
+    { "id": "u4", "user": { "name": "External Auditor A", "email": "auditor-a@example.com" }, "role": "auditor", "isActive": true },
+    { "id": "u5", "user": { "name": "External Auditor B", "email": "auditor-b@example.com" }, "role": "auditor", "isActive": true }
+  ]
+}

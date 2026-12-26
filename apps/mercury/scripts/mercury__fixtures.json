@@ -1,0 +1,22 @@
+{
+  "accounts": [
+    { "id": "acc_demo_1", "name": "Ops Checking", "kind": "checking", "status": "active", "availableBalance": 142500.40, "currentBalance": 144120.40, "accountNumber": "0000001234" },
+    { "id": "acc_demo_2", "name": "Payroll Savings", "kind": "savings", "status": "active", "availableBalance": 215000.00, "currentBalance": 215000.00, "accountNumber": "0000005678" },
+    { "id": "acc_demo_3", "name": "Tax Reserve", "kind": "savings", "status": "active", "availableBalance": 48000.00, "currentBalance": 48000.00, "accountNumber": "0000009012" }
+  ],
+  "treasury": [
+    { "id": "tr_demo_1", "status": "active", "availableBalance": 500000.00, "currentBalance": 500000.00, "name": "Treasury Portfolio" }
+  ],
+  "transactions": [
+    { "id": "tx_demo_1", "accountName": "Ops Checking", "counterpartyName": "Northstar Labs", "amount": 24500.00, "status": "sent", "kind": "incomingDomesticWire", "postedAt": "2026-12-22T12:00:00Z" },
+    { "id": "tx_demo_2", "accountName": "Ops Checking", "counterpartyName": "Cloud Infrastructure", "amount": -6420.50, "status": "sent", "kind": "debitCardTransaction", "postedAt": "2026-12-21T08:00:00Z" },
+    { "id": "tx_demo_3", "accountName": "Ops Checking", "counterpartyName": "Payroll Provider", "amount": -38400.00, "status": "pending", "kind": "externalTransfer", "createdAt": "2026-12-24T09:00:00Z" },
+    { "id": "tx_demo_4", "accountName": "Ops Checking", "counterpartyName": "Harbor Systems", "amount": 12000.00, "status": "sent", "kind": "incomingAch", "postedAt": "2026-12-18T14:00:00Z" },
+    { "id": "tx_demo_5", "accountName": "Ops Checking", "counterpartyName": "Design Contractor", "amount": -4200.00, "status": "sent", "kind": "internalTransfer", "postedAt": "2026-12-15T10:00:00Z" }
+  ],
+  "cards": [
+    { "id": "card_demo_1", "nameOnCard": "Alex Rivera", "lastFourDigits": "4242", "network": "mastercard", "kind": "debit", "status": "active" },
+    { "id": "card_demo_2", "nameOnCard": "Cloud Infra", "lastFourDigits": "8819", "network": "mastercard", "kind": "credit", "status": "active" },
+    { "id": "card_demo_3", "nameOnCard": "Old Vendor", "lastFourDigits": "1029", "network": "mastercard", "kind": "debit", "status": "frozen" }
+  ]
+}

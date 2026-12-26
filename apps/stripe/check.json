@@ -1,0 +1,51 @@
+{
+  "script": "scripts/stripe__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/stripe__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "overview: balance, KPI tiles, alerts, chart",
+      "os": "macos",
+      "args": ["overview"],
+      "expect": { "min_rows": 12 }
+    },
+    {
+      "name": "charges: status table",
+      "os": "macos",
+      "args": ["charges"],
+      "expect": { "min_rows": 6 }
+    },
+    {
+      "name": "charges: filtered by failed",
+      "os": "macos",
+      "args": ["charges", "failed"],
+      "expect": { "min_rows": 2 }
+    },
+    {
+      "name": "subscriptions: active and trialing",
+      "os": "macos",
+      "args": ["subscriptions"],
+      "expect": { "min_rows": 6 }
+    },
+    {
+      "name": "payouts: bank payout schedule",
+      "os": "macos",
+      "args": ["payouts"],
+      "expect": { "min_rows": 4 }
+    },
+    {
+      "name": "disputes: open dispute queue",
+      "os": "macos",
+      "args": ["disputes"],
+      "expect": { "min_rows": 2 }
+    },
+    {
+      "name": "customers: customer directory",
+      "os": "macos",
+      "args": ["customers"],
+      "expect": { "min_rows": 5 }
+    }
+  ]
+}

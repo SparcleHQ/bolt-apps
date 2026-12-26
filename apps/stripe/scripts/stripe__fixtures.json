@@ -1,0 +1,35 @@
+{
+  "balance": {
+    "available": [{ "amount": 1842500, "currency": "usd" }],
+    "pending": [{ "amount": 412000, "currency": "usd" }]
+  },
+  "charges": [
+    { "id": "ch_demo_1", "amount": 29900, "currency": "usd", "status": "succeeded", "paid": true, "refunded": false, "description": "Pro Annual Renewal", "billing_details": { "name": "Northstar Labs", "email": "billing@example.com" }, "created": 1766500000 },
+    { "id": "ch_demo_2", "amount": 9900, "currency": "usd", "status": "succeeded", "paid": true, "refunded": false, "description": "Team Monthly", "billing_details": { "name": "Harbor Systems", "email": "ap@example.com" }, "created": 1766450000 },
+    { "id": "ch_demo_3", "amount": 4900, "currency": "usd", "status": "failed", "paid": false, "refunded": false, "failure_message": "Insufficient funds", "description": "Starter Monthly", "billing_details": { "name": "Pinecone Studio", "email": "ops@example.com" }, "created": 1766400000 },
+    { "id": "ch_demo_4", "amount": 19900, "currency": "usd", "status": "succeeded", "paid": true, "refunded": false, "description": "Growth Monthly", "billing_details": { "name": "Cinder Data", "email": "finance@example.com" }, "created": 1766320000 },
+    { "id": "ch_demo_5", "amount": 9900, "currency": "usd", "status": "succeeded", "paid": true, "refunded": true, "description": "Team Monthly (refunded)", "billing_details": { "name": "Beacon Freight", "email": "pay@example.com" }, "created": 1766200000 }
+  ],
+  "subscriptions": [
+    { "id": "sub_demo_1", "status": "active", "customer": "cus_demo_1", "items": { "data": [{ "price": { "nickname": "Pro", "unit_amount": 29900, "currency": "usd", "recurring": { "interval": "month" } } }] } },
+    { "id": "sub_demo_2", "status": "active", "customer": "cus_demo_2", "items": { "data": [{ "price": { "nickname": "Team", "unit_amount": 9900, "currency": "usd", "recurring": { "interval": "month" } } }] } },
+    { "id": "sub_demo_3", "status": "trialing", "customer": "cus_demo_3", "items": { "data": [{ "price": { "nickname": "Starter", "unit_amount": 4900, "currency": "usd", "recurring": { "interval": "month" } } }] } },
+    { "id": "sub_demo_4", "status": "past_due", "customer": "cus_demo_4", "items": { "data": [{ "price": { "nickname": "Growth", "unit_amount": 19900, "currency": "usd", "recurring": { "interval": "month" } } }] } },
+    { "id": "sub_demo_5", "status": "active", "customer": "cus_demo_5", "items": { "data": [{ "price": { "nickname": "Enterprise", "unit_amount": 118800, "currency": "usd", "recurring": { "interval": "year" } } }] } }
+  ],
+  "payouts": [
+    { "id": "po_demo_1", "amount": 1245000, "currency": "usd", "status": "in_transit", "arrival_date": 1766800000, "method": "standard" },
+    { "id": "po_demo_2", "amount": 890000, "currency": "usd", "status": "paid", "arrival_date": 1766200000, "method": "standard" },
+    { "id": "po_demo_3", "amount": 642500, "currency": "usd", "status": "paid", "arrival_date": 1765600000, "method": "standard" }
+  ],
+  "disputes": [
+    { "id": "dp_demo_1", "amount": 4900, "currency": "usd", "status": "needs_response", "reason": "product_not_received", "charge": "ch_demo_3" }
+  ],
+  "customers": [
+    { "id": "cus_demo_1", "name": "Northstar Labs", "email": "billing@example.com", "created": 1760000000 },
+    { "id": "cus_demo_2", "name": "Harbor Systems", "email": "ap@example.com", "created": 1761000000 },
+    { "id": "cus_demo_3", "name": "Pinecone Studio", "email": "ops@example.com", "created": 1762000000 },
+    { "id": "cus_demo_4", "name": "Cinder Data", "email": "finance@example.com", "created": 1763000000 },
+    { "id": "cus_demo_5", "name": "Summit Bio", "email": "accounts@example.com", "created": 1764000000 }
+  ]
+}

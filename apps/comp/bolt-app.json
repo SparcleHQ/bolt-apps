@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "comp",
+  "title": "Comp AI",
+  "min_bolt_version": "0.1.185",
+  "role": "Founders, CISOs, and security teams tracking SOC 2 and ISO 27001 posture",
+  "saves": "Opening browser tabs to check audit readiness, failing devices, pending risks, or Trust Center links",
+  "summary": "Summon =comp from anywhere for a live Comp AI compliance cockpit: readiness gauge, frameworks, tasks, policies, controls, risks, vendors, devices, and Trust Center. Ships with synthetic demo data; save your read-only API key in Boltex Vault to go live.",
+  "author": {
+    "name": "Sparcle",
+    "link": "https://sparcle.app"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands",
+    "opens_links",
+    "copies_to_clipboard"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

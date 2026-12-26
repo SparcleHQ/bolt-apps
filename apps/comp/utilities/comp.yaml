@@ -1,0 +1,143 @@
+schema_version: 2
+runtime: bridge
+id: comp
+chip: comp
+title: "Comp AI"
+icon: shield-check
+description: "Live Comp AI compliance cockpit: readiness gauge, frameworks, tasks, policies, controls, risks, vendors, devices, and Trust Center. Read-only GET requests only."
+placeholder_examples: ["Enter for overview", "tasks", "policies", "controls", "risks", "vendors", "devices"]
+emits: Generic
+args:
+  - { name: view, from: "query.word(0)", default: overview }
+  - { name: arg, from: "query.word(1)", default: "-" }
+storage:
+  mode: files
+  quota_mb: 16
+vault_slots:
+  - name: comp_api_key
+    label: "Comp AI API Key"
+    required: false
+    env: BOLT_VAULT_COMP_API_KEY
+    allowed_hosts: [api.trycomp.ai]
+    placeholder: "comp_..."
+    description: "Comp AI read-only API key stored in Boltex Vault (AES-256-GCM) and injected silently as BOLT_VAULT_COMP_API_KEY."
+settings:
+  - name: cache_ttl
+    type: number
+    label: "Cache TTL (seconds)"
+    description: "How long Comp AI API responses stay cached locally before auto-refresh."
+    default: 45
+    min: 0
+    max: 3600
+  - name: api_base
+    type: text
+    label: "Comp AI API Base URL"
+    description: "Comp AI API endpoint."
+    default: "https://api.trycomp.ai"
+  - name: demo_mode
+    type: toggle
+    label: "Demo mode (sample data)"
+    description: "Show synthetic Acme Robotics sample data for safe screenshots or previewing without an API key."
+    default: false
+bridge:
+  command:
+    macos: "python3 {{scripts_dir}}/comp__app.py {{view}} {{arg}} {{scripts_dir}}/comp__fixtures.json {{scripts_dir}}/comp__bolt_app_kit.py"
+    linux: "python3 {{scripts_dir}}/comp__app.py {{view}} {{arg}} {{scripts_dir}}/comp__fixtures.json {{scripts_dir}}/comp__bolt_app_kit.py"
+    windows: "python {{scripts_dir}}/comp__app.py {{view}} {{arg}} {{scripts_dir}}/comp__fixtures.json {{scripts_dir}}/comp__bolt_app_kit.py"
+  parse: json
+  timeout_seconds: 25
+presentation:
+  widget: list
+  title_field: title
+  subtitle_field: subtitle
+  searchable: true
+  view_arg: view
+  right_widget:
+    kind: tabs
+    mode: list_data
+    bind:
+      tabs:
+        - { label: "Posture", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "gauge", mode: "selected_row", bind: { value: "{{row.readiness_pct}}", min: 0, max: 100, label: "Audit readiness", unit: "%", shape: "half", thresholds: [{ at: 50, label: "building", tone: "error" }, { at: 80, label: "on track", tone: "warn" }, { at: 95, label: "ready", tone: "ok" }] } }, { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", target: "{{row.target}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "framework", label: "Framework" }, { field: "status_label", label: "Status" }, { field: "status", label: "Flag", mark: "tone" }, { field: "portal", label: "Portal", mark: "tone" }], from: { set: "fw_table" } } }] } } }
+        - { label: "Next up", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Action" }, { field: "area", label: "Area" }], from: { set: "next_up" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "Compliance inventory", from: { set: "inventory" } } }] } }, count_from: { set: "next_up" } }
+  views:
+    overview:
+      right_widget:
+        kind: tabs
+        mode: list_data
+        bind:
+          tabs:
+            - { label: "Posture", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "gauge", mode: "selected_row", bind: { value: "{{row.readiness_pct}}", min: 0, max: 100, label: "Audit readiness", unit: "%", shape: "half", thresholds: [{ at: 50, label: "building", tone: "error" }, { at: 80, label: "on track", tone: "warn" }, { at: 95, label: "ready", tone: "ok" }] } }, { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", target: "{{row.target}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "framework", label: "Framework" }, { field: "status_label", label: "Status" }, { field: "status", label: "Flag", mark: "tone" }, { field: "portal", label: "Portal", mark: "tone" }], from: { set: "fw_table" } } }] } } }
+            - { label: "Next up", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Action" }, { field: "area", label: "Area" }], from: { set: "next_up" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "Compliance inventory", from: { set: "inventory" } } }] } }, count_from: { set: "next_up" } }
+    controls:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Control", total: "count" }, { field: "portal_label", label: "Trust Portal" }, { field: "portal", label: "Flag", mark: "tone" }, { field: "state", label: "Override" }], from: { set: "rows_tbl" }, totals_label: "Controls" } }
+    devices:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Device", total: "count" }, { field: "platform", label: "OS" }, { field: "encryption", label: "Encryption", mark: "tone" }, { field: "state", label: "Posture", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Devices" } }
+    people:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Person", total: "count" }, { field: "role", label: "Role" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "People" } }
+    policies:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Policy", total: "count" }, { field: "state", label: "Status", mark: "tone" }, { field: "cadence", label: "Cadence" }, { field: "published", label: "Published" }], from: { set: "rows_tbl" }, totals_label: "Policies" } }
+    risks:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "chart", bind: { type: "donut", x: "label", y: "value", label: "Risks by impact", from: { set: "risk_donut" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Risk", total: "count" }, { field: "impact", label: "Impact", mark: "tone" }, { field: "residual", label: "Residual", mark: "tone" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Risks" } }
+    tasks:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Task", total: "count" }, { field: "state", label: "Status", mark: "tone" }, { field: "updated", label: "Updated" }], from: { set: "rows_tbl" }, totals_label: "Tasks" } }
+    vendors:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Vendor", total: "count" }, { field: "category", label: "Category" }, { field: "state", label: "Assessment", mark: "tone" }, { field: "portal", label: "Portal", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Vendors" } }
+actions:
+  - { id: open, kind: url, target: row, label: "Open", url_template: "{{row.open_url}}" }
+  - { id: copy, kind: composer, target: row, label: "Copy", insert: "{{row.copy_text}}" }
+permissions:
+  exec:
+    - program: python3
+      args:
+        - ["{{scripts_dir}}/comp__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/comp__fixtures.json", "{{scripts_dir}}/comp__bolt_app_kit.py"]
+    - program: python
+      args:
+        - ["{{scripts_dir}}/comp__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/comp__fixtures.json", "{{scripts_dir}}/comp__bolt_app_kit.py"]
+  links: [app.trycomp.ai, trust.inc]
+  network:
+    - { host: api.trycomp.ai, methods: [GET] }
+  files: { read: [scripts], write: [state] }
+  secrets:
+    - { name: comp_api_key, host: api.trycomp.ai }

@@ -41,12 +41,13 @@ License.
 | Art Institute of Chicago (`api.artic.edu`, `www.artic.edu`) | script-template | Data from the public API and images marked "CC0 Public Domain Designation" are CC0. Other text, images and site content may be protected; the API docs warn that some images are not public domain and the user must check. The example asks for public domain works only. | The Art Institute of Chicago | <https://www.artic.edu/terms>, <https://www.artic.edu/image-licensing>, <https://api.artic.edu/docs/> |
 | NASA Astronomy Picture of the Day (`api.nasa.gov`) | around (a free key is required, never `DEMO_KEY`); feed-template (template setting, off until you add a key) | NASA says its content generally is not subject to copyright in the United States and may be used without permission in a factual way that does not imply endorsement; NASA should be acknowledged as the source. The APOD page says some of its images are credited to other owners and are copyrighted, and neither NASA nor APOD can grant permission for those. Check the provider terms for the key itself. | Astronomy Picture of the Day, NASA, and the credit line the response gives for each picture | <https://www.nasa.gov/nasa-brand-center/images-and-media/>, <https://apod.nasa.gov/apod/lib/about_apod.html>, <https://api.nasa.gov/> |
 | NVIDIA NIM (`integrate.api.nvidia.com`) | nemoclaw-nim | Example connects to NVIDIA's hosted NIM inference API using your own API key under NVIDIA's trial/enterprise service terms. | NVIDIA NIM | <https://www.nvidia.com/en-us/agreements/enterprise-services/nvidia-api-trial-service-terms/> |
+| Comp AI API (`api.trycomp.ai`); links to `app.trycomp.ai` and `trust.inc` | comp | Connects with your own read-only Comp AI API key over HTTPS GET only (redirects disabled). Independent integration, not endorsed by Comp AI. See the provider's terms on its site. | Comp AI | <https://www.trycomp.ai> |
 
 ## Sites only linked to
 
 Some rows and the apps under `apps/` open a web page in your browser when you press Open:
-caniuse.com, nvd.nist.gov, cve.org, npmjs.com, github.com, news.ycombinator.com, science.nasa.gov and
-openstreetmap.org. Opening a page is your choice, and that site's own terms and privacy
+caniuse.com, nvd.nist.gov, cve.org, npmjs.com, github.com, news.ycombinator.com, science.nasa.gov,
+openstreetmap.org, cloudflare.com, bitwarden.com and google.com. Opening a page is your choice, and that site's own terms and privacy
 policy apply. Nothing is fetched or stored by us.
 
 ## Placeholder addresses

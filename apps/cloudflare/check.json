@@ -1,0 +1,45 @@
+{
+  "script": "scripts/cloudflare__app.py",
+  "interpreter": "python3",
+  "manifest_actions": 2,
+  "kit": "scripts/cloudflare__bolt_app_kit.py",
+  "fixture": true,
+  "cases": [
+    {
+      "name": "overview: zones, SSL, DNS chart",
+      "os": "macos",
+      "args": ["overview"],
+      "expect": { "min_rows": 10 }
+    },
+    {
+      "name": "zones: domain status table",
+      "os": "macos",
+      "args": ["zones"],
+      "expect": { "min_rows": 4 }
+    },
+    {
+      "name": "dns: record inventory",
+      "os": "macos",
+      "args": ["dns"],
+      "expect": { "min_rows": 6 }
+    },
+    {
+      "name": "dns: filtered by txt",
+      "os": "macos",
+      "args": ["dns", "txt"],
+      "expect": { "min_rows": 2 }
+    },
+    {
+      "name": "ssl: SSL/TLS posture",
+      "os": "macos",
+      "args": ["ssl"],
+      "expect": { "min_rows": 3 }
+    },
+    {
+      "name": "workers: deployed scripts",
+      "os": "macos",
+      "args": ["workers"],
+      "expect": { "min_rows": 3 }
+    }
+  ]
+}

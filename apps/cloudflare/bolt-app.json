@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "cloudflare",
+  "title": "Cloudflare",
+  "min_bolt_version": "0.1.185",
+  "role": "Engineers, SREs, and founders managing domains, DNS records, SSL/TLS posture, and Workers",
+  "saves": "Opening the Cloudflare dashboard just to check DNS records, SSL mode, zone status, or deployed Workers",
+  "summary": "Summon =cloudflare from anywhere for a read-only Cloudflare cockpit: zones, DNS records, SSL/TLS posture, and Workers scripts. Ships with synthetic demo data; paste a scoped read-only API token into Boltex Vault to go live.",
+  "author": {
+    "name": "Sparcle",
+    "link": "https://sparcle.app"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands",
+    "opens_links",
+    "copies_to_clipboard"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

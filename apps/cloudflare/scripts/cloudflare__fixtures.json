@@ -1,0 +1,22 @@
+{
+  "zones": [
+    { "id": "zone_demo_1", "name": "acme-demo.example", "status": "active", "plan": { "name": "Pro Website" } },
+    { "id": "zone_demo_2", "name": "docs.acme-demo.example", "status": "active", "plan": { "name": "Free Website" } }
+  ],
+  "ssl": [
+    { "zone": "acme-demo.example", "mode": "strict", "status": "active" },
+    { "zone": "docs.acme-demo.example", "mode": "full", "status": "active" }
+  ],
+  "dns": [
+    { "id": "rec_1", "zone": "acme-demo.example", "type": "A", "name": "acme-demo.example", "content": "203.0.113.10", "proxied": true },
+    { "id": "rec_2", "zone": "acme-demo.example", "type": "CNAME", "name": "api.acme-demo.example", "content": "edge.acme-demo.example", "proxied": true },
+    { "id": "rec_3", "zone": "acme-demo.example", "type": "CNAME", "name": "trust.acme-demo.example", "content": "portal.example.net", "proxied": false },
+    { "id": "rec_4", "zone": "acme-demo.example", "type": "MX", "name": "acme-demo.example", "content": "mail.example.net", "proxied": false },
+    { "id": "rec_5", "zone": "acme-demo.example", "type": "TXT", "name": "acme-demo.example", "content": "v=spf1 include:mail.example.net ~all", "proxied": false },
+    { "id": "rec_6", "zone": "acme-demo.example", "type": "TXT", "name": "_dmarc.acme-demo.example", "content": "v=DMARC1; p=reject", "proxied": false }
+  ],
+  "workers": [
+    { "id": "edge-router", "modified_on": "2026-12-20T18:00:00Z" },
+    { "id": "trust-headers", "modified_on": "2026-12-18T11:30:00Z" }
+  ]
+}

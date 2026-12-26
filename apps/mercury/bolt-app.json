@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "mercury",
+  "title": "Mercury",
+  "min_bolt_version": "0.1.185",
+  "role": "Startup founders and finance teams tracking cash balances, burn, runway, and recent transactions",
+  "saves": "Logging into bank dashboards just to check cash balance, pending wires, monthly burn, or runway",
+  "summary": "Summon =mercury from anywhere for a read-only Mercury banking cockpit: cash balance, accounts (masked last-4), recent cash flow & estimated runway, transactions, treasury, and cards. Ships with synthetic demo data; paste a read-only API token into Boltex Vault to go live.",
+  "author": {
+    "name": "Sparcle",
+    "link": "https://sparcle.app"
+  },
+  "tier": 3,
+  "permissions": [
+    "runs_commands",
+    "opens_links",
+    "copies_to_clipboard"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    {
+      "interpreter": "python",
+      "min_version": "3.9"
+    }
+  ],
+  "tests": []
+}

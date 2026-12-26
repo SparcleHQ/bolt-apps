@@ -1,0 +1,122 @@
+schema_version: 2
+runtime: bridge
+id: stripe
+chip: stripe
+title: "Stripe"
+icon: credit-card
+description: "Read-only Stripe cockpit: balance, MRR snapshot, charges, failed payments, subscriptions, payouts, disputes, and customers. GET requests only."
+placeholder_examples: ["Enter for overview", "charges", "charges failed", "subscriptions", "payouts", "disputes", "customers"]
+emits: Generic
+args:
+  - { name: view, from: "query.word(0)", default: overview }
+  - { name: arg, from: "query.word(1)", default: "-" }
+storage:
+  mode: files
+  quota_mb: 16
+vault_slots:
+  - name: stripe_api_key
+    label: "Stripe Restricted API Key"
+    required: false
+    env: BOLT_VAULT_STRIPE_API_KEY
+    allowed_hosts: [api.stripe.com]
+    placeholder: "rk_live_..."
+    description: "Read-only Stripe restricted key stored in Boltex Vault (AES-256-GCM) and injected silently as BOLT_VAULT_STRIPE_API_KEY."
+settings:
+  - name: cache_ttl
+    type: number
+    label: "Cache TTL (seconds)"
+    description: "How long Stripe API responses stay cached locally before auto-refresh."
+    default: 45
+    min: 0
+    max: 3600
+  - name: demo_mode
+    type: toggle
+    label: "Demo mode (sample data)"
+    description: "Show synthetic sample billing data (Northstar Labs, Harbor Systems) for safe screenshots or previewing without an API key."
+    default: false
+bridge:
+  command:
+    macos: "python3 {{scripts_dir}}/stripe__app.py {{view}} {{arg}} {{scripts_dir}}/stripe__fixtures.json {{scripts_dir}}/stripe__bolt_app_kit.py"
+    linux: "python3 {{scripts_dir}}/stripe__app.py {{view}} {{arg}} {{scripts_dir}}/stripe__fixtures.json {{scripts_dir}}/stripe__bolt_app_kit.py"
+    windows: "python {{scripts_dir}}/stripe__app.py {{view}} {{arg}} {{scripts_dir}}/stripe__fixtures.json {{scripts_dir}}/stripe__bolt_app_kit.py"
+  parse: json
+  timeout_seconds: 25
+presentation:
+  widget: list
+  title_field: title
+  subtitle_field: subtitle
+  searchable: true
+  view_arg: view
+  right_widget:
+    kind: tabs
+    mode: list_data
+    bind:
+      tabs:
+        - { label: "Pulse", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "metric", label: "Summary" }, { field: "amount", label: "Value" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "summary_tbl" } } }] } } }
+        - { label: "Alerts", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Action" }, { field: "area", label: "Area" }], from: { set: "alerts" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "Charge status breakdown", from: { set: "charge_chart" } } }] } }, count_from: { set: "alerts" } }
+  views:
+    overview:
+      right_widget:
+        kind: tabs
+        mode: list_data
+        bind:
+          tabs:
+            - { label: "Pulse", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "metric", label: "Summary" }, { field: "amount", label: "Value" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "summary_tbl" } } }] } } }
+            - { label: "Alerts", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Action" }, { field: "area", label: "Area" }], from: { set: "alerts" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "Charge status breakdown", from: { set: "charge_chart" } } }] } }, count_from: { set: "alerts" } }
+    charges:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Charge", total: "count" }, { field: "amount", label: "Amount" }, { field: "state", label: "Status", mark: "tone" }, { field: "date", label: "Date" }], from: { set: "rows_tbl" }, totals_label: "Charges" } }
+    subscriptions:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Customer", total: "count" }, { field: "plan", label: "Plan" }, { field: "state", label: "Status", mark: "tone" }, { field: "amount", label: "Amount" }], from: { set: "rows_tbl" }, totals_label: "Subs" } }
+    payouts:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Payout", total: "count" }, { field: "amount", label: "Amount" }, { field: "state", label: "Status", mark: "tone" }, { field: "arrival", label: "Arrival" }], from: { set: "rows_tbl" }, totals_label: "Payouts" } }
+    disputes:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "chart", bind: { type: "donut", x: "label", y: "value", label: "Disputes by status", from: { set: "dispute_donut" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Dispute", total: "count" }, { field: "amount", label: "Amount" }, { field: "reason", label: "Reason" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Disputes" } }
+    customers:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Customer", total: "count" }, { field: "email", label: "Email" }, { field: "state", label: "Status", mark: "tone" }, { field: "created", label: "Joined" }], from: { set: "rows_tbl" }, totals_label: "Customers" } }
+actions:
+  - { id: open, kind: url, target: row, label: "Open", url_template: "{{row.open_url}}" }
+  - { id: copy, kind: composer, target: row, label: "Copy", insert: "{{row.copy_text}}" }
+permissions:
+  exec:
+    - program: python3
+      args:
+        - ["{{scripts_dir}}/stripe__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/stripe__fixtures.json", "{{scripts_dir}}/stripe__bolt_app_kit.py"]
+    - program: python
+      args:
+        - ["{{scripts_dir}}/stripe__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/stripe__fixtures.json", "{{scripts_dir}}/stripe__bolt_app_kit.py"]
+  links: [dashboard.stripe.com]
+  network:
+    - { host: api.stripe.com, methods: [GET] }
+  files: { read: [scripts], write: [state] }
+  secrets:
+    - { name: stripe_api_key, host: api.stripe.com }

@@ -1,0 +1,119 @@
+schema_version: 2
+runtime: bridge
+id: cloudflare
+chip: cloudflare
+title: "Cloudflare"
+icon: globe
+description: "Read-only Cloudflare cockpit: zones, DNS records, SSL/TLS posture, and Workers scripts. GET requests only."
+placeholder_examples: ["Enter for overview", "zones", "dns", "dns txt", "ssl", "workers"]
+emits: Generic
+args:
+  - { name: view, from: "query.word(0)", default: overview }
+  - { name: arg, from: "query.word(1)", default: "-" }
+storage:
+  mode: files
+  quota_mb: 16
+vault_slots:
+  - name: cloudflare_api_token
+    label: "Cloudflare API Token"
+    required: false
+    env: BOLT_VAULT_CLOUDFLARE_API_TOKEN
+    allowed_hosts: [api.cloudflare.com]
+    placeholder: "cf_..."
+    description: "Scoped read-only Cloudflare API token stored in Boltex Vault (AES-256-GCM) and injected silently as BOLT_VAULT_CLOUDFLARE_API_TOKEN."
+settings:
+  - name: zone_filter
+    type: text
+    label: "Default zone filter (optional)"
+    description: "Only load DNS/SSL details for domains matching this substring (blank loads up to 5 active zones)."
+    default: ""
+  - name: cache_ttl
+    type: number
+    label: "Cache TTL (seconds)"
+    description: "How long Cloudflare API responses stay cached locally before auto-refresh."
+    default: 45
+    min: 0
+    max: 3600
+  - name: demo_mode
+    type: toggle
+    label: "Demo mode (sample data)"
+    description: "Show synthetic acme-demo.example data for safe screenshots or previewing without a token."
+    default: false
+bridge:
+  command:
+    macos: "python3 {{scripts_dir}}/cloudflare__app.py {{view}} {{arg}} {{scripts_dir}}/cloudflare__fixtures.json {{scripts_dir}}/cloudflare__bolt_app_kit.py"
+    linux: "python3 {{scripts_dir}}/cloudflare__app.py {{view}} {{arg}} {{scripts_dir}}/cloudflare__fixtures.json {{scripts_dir}}/cloudflare__bolt_app_kit.py"
+    windows: "python {{scripts_dir}}/cloudflare__app.py {{view}} {{arg}} {{scripts_dir}}/cloudflare__fixtures.json {{scripts_dir}}/cloudflare__bolt_app_kit.py"
+  parse: json
+  timeout_seconds: 25
+presentation:
+  widget: list
+  title_field: title
+  subtitle_field: subtitle
+  searchable: true
+  view_arg: view
+  right_widget:
+    kind: tabs
+    mode: list_data
+    bind:
+      tabs:
+        - { label: "Zones", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "name", label: "Zone" }, { field: "ssl", label: "SSL" }, { field: "plan", label: "Plan" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "zone_tbl" } } }] } } }
+        - { label: "Edge", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Check" }, { field: "area", label: "Area" }], from: { set: "alerts" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "DNS records by type", from: { set: "dns_chart" } } }] } }, count_from: { set: "alerts" } }
+  views:
+    overview:
+      right_widget:
+        kind: tabs
+        mode: list_data
+        bind:
+          tabs:
+            - { label: "Zones", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", footer: "{{row.kpi_foot}}", from: { set: "tiles" } } }, { kind: "table", bind: { columns: [{ field: "name", label: "Zone" }, { field: "ssl", label: "SSL" }, { field: "plan", label: "Plan" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "zone_tbl" } } }] } } }
+            - { label: "Edge", widget: { kind: "stack", mode: "list_data", bind: { children: [{ kind: "table", bind: { columns: [{ field: "tone", label: "Level", mark: "tone" }, { field: "action", label: "Check" }, { field: "area", label: "Area" }], from: { set: "alerts" } } }, { kind: "chart", bind: { type: "bar", x: "label", y: "value", label: "DNS records by type", from: { set: "dns_chart" } } }] } }, count_from: { set: "alerts" } }
+    zones:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Zone", total: "count" }, { field: "plan", label: "Plan" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Zones" } }
+    dns:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Record", total: "count" }, { field: "rtype", label: "Type" }, { field: "content", label: "Target" }, { field: "state", label: "Proxy", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Records" } }
+    ssl:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Zone", total: "count" }, { field: "mode", label: "SSL Mode" }, { field: "state", label: "Posture", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Zones" } }
+    workers:
+      right_widget:
+        kind: stack
+        mode: list_data
+        bind:
+          children:
+            - { kind: "cards", bind: { layout: "tiles", visual_from: "kpi_visual", title: "{{row.kpi_label}}", value: "{{row.kpi_value}}", unit: "{{row.kpi_unit}}", max: "{{row.kpi_max}}", subtitle: "{{row.kpi_note}}", badge: "{{row.kpi_badge}}", from: { set: "tiles" } } }
+            - { kind: "table", bind: { columns: [{ field: "name", label: "Worker", total: "count" }, { field: "modified", label: "Updated" }, { field: "state", label: "Status", mark: "tone" }], from: { set: "rows_tbl" }, totals_label: "Workers" } }
+actions:
+  - { id: open, kind: url, target: row, label: "Open", url_template: "{{row.open_url}}" }
+  - { id: copy, kind: composer, target: row, label: "Copy", insert: "{{row.copy_text}}" }
+permissions:
+  exec:
+    - program: python3
+      args:
+        - ["{{scripts_dir}}/cloudflare__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/cloudflare__fixtures.json", "{{scripts_dir}}/cloudflare__bolt_app_kit.py"]
+    - program: python
+      args:
+        - ["{{scripts_dir}}/cloudflare__app.py", { arg: view }, { arg: arg }, "{{scripts_dir}}/cloudflare__fixtures.json", "{{scripts_dir}}/cloudflare__bolt_app_kit.py"]
+  links: [dash.cloudflare.com]
+  network:
+    - { host: api.cloudflare.com, methods: [GET] }
+  files: { read: [scripts], write: [state] }
+  secrets:
+    - { name: cloudflare_api_token, host: api.cloudflare.com }

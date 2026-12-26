@@ -1,0 +1,150 @@
+# Builds and publishes signed .boltpack release assets plus SHA256SUMS.
+# Triggers on tags matching packs-v<semver> (always drafted until published)
+# or manually via workflow_dispatch (draft defaults to true).
+# Requires the BOLT_PACK_SIGNING_KEY repository secret containing an Ed25519
+# private key (either PKCS#8 PEM text or a 64-hex raw Ed25519 seed).
+name: release-packs
+
+on:
+  push:
+    tags: ["packs-v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semver pack version, e.g. 1.0.0"
+        required: true
+        type: string
+      draft:
+        description: "Create as draft release (set false to publish)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-packs
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Check signing secret
+        env:
+          BOLT_PACK_SIGNING_KEY: ${{ secrets.BOLT_PACK_SIGNING_KEY }}
+        run: |
+          if [ -z "$BOLT_PACK_SIGNING_KEY" ]; then
+            echo "::error::BOLT_PACK_SIGNING_KEY secret is not configured"
+            exit 1
+          fi
+
+      - name: Resolve and validate release version
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          FULL_REF: ${{ github.ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            VERSION="${REF_NAME#packs-v}"
+            DRAFT="true"
+            VERIFY_TAG="true"
+          else
+            if [ "$FULL_REF" != "refs/heads/main" ]; then
+              echo "::error::workflow_dispatch releases are only allowed from refs/heads/main"
+              exit 1
+            fi
+            VERSION="$INPUT_VERSION"
+            if [ "$INPUT_DRAFT" = "false" ]; then
+              DRAFT="false"
+            else
+              DRAFT="true"
+            fi
+            VERIFY_TAG="false"
+          fi
+          LC_ALL=C
+          export LC_ALL
+          if [ "${#VERSION}" -gt 64 ]; then
+            echo "::error::version exceeds 64 characters"
+            exit 1
+          fi
+          case "$VERSION" in
+            *[!0-9A-Za-z.-]*|"")
+              echo "::error::invalid version format (expected semver like 1.0.0)"
+              exit 1
+              ;;
+          esac
+          if ! printf '%s' "$VERSION" | LC_ALL=C grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?$'; then
+            echo "::error::version must be strict semver (e.g. 1.0.0)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=packs-v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "draft=$DRAFT" >> "$GITHUB_OUTPUT"
+          echo "verify_tag=$VERIFY_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Toolkit tests
+        run: node --test toolkit/test/*.test.mjs
+
+      - name: Build and verify signed packs
+        env:
+          BOLT_PACK_SIGNING_KEY: ${{ secrets.BOLT_PACK_SIGNING_KEY }}
+          PACK_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node scripts/build-release-packs.mjs --out dist --version "$PACK_VERSION"
+
+      - name: Check SHA256SUMS
+        run: |
+          cd dist && sha256sum -c SHA256SUMS
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          DRAFT: ${{ steps.meta.outputs.draft }}
+          VERIFY_TAG: ${{ steps.meta.outputs.verify_tag }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -- gh release create "$TAG" \
+            --title "Bolt Apps Packs ${VERSION}" \
+            --notes "Signed .boltpack artifacts built from SparcleHQ/bolt-apps at version ${VERSION}. Each pack carries an Ed25519 signature verified by Bolt at install time (allowlisted Sparcle key shows Sparcle Verified). SHA256SUMS provides same-release checksums: run sha256sum -c SHA256SUMS (or shasum -a 256 -c SHA256SUMS) to check downloads."
+          if [ "$DRAFT" = "true" ]; then
+            set -- "$@" --draft
+          fi
+          if [ "$VERIFY_TAG" = "true" ]; then
+            set -- "$@" --verify-tag
+          else
+            tag_err=$(mktemp)
+            trap 'rm -f "$tag_err"' EXIT
+            tag_out=$(gh api -i "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>"$tag_err") && tag_rc=0 || tag_rc=$?
+            tag_status=$(printf '%s\n' "$tag_out" | awk 'NR==1 && $1 ~ /^HTTP\/[0-9.]+$/ {print $2}')
+            if [ "$tag_rc" -eq 0 ]; then
+              echo "::error::tag ${TAG} already exists on remote; push a new version or tag release"
+              exit 1
+            elif [ "$tag_status" != "404" ]; then
+              cat "$tag_err" >&2
+              echo "::error::failed to verify whether tag ${TAG} exists (HTTP ${tag_status:-unknown})"
+              exit 1
+            fi
+            rm -f "$tag_err"
+            trap - EXIT
+            set -- "$@" --target "$TARGET_SHA"
+          fi
+          set -- "$@" dist/*.boltpack dist/SHA256SUMS
+          "$@"

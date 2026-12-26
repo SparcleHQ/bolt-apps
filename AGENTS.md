@@ -78,9 +78,16 @@ Valid permission strings: `reads_clipboard`, `reads_launcher_input`, `copies_to_
   `departments`, `roles`, `groups`. `transform.pipe` has 1 to 32 steps from the list in
   the schema. `recognize.patterns` at most 16, each regex at most 512 characters.
 - `author.link` must be `https://`.
-- Tests: at least one per content file. A `recognizer` test must list at least one
+- Tests: at least one per content file for tier 1 and tier 2 gallery apps. A `recognizer` test must list at least one
   `negative` sample. Outputs are compared exactly after trailing whitespace is trimmed.
   Do not assert on `{uuid}` or the clock (use `now` for snippet tests).
+- Bolt Apps v2 fields (`schema_version: 2`, enforced by `bolt-apps verify` and `schema/user-app.schema.json`):
+  - `vault_slots`: app-bound Vault secrets. `name` matches `^[a-z][a-z0-9_]{0,63}$`; `env` (if set) must start with `BOLT_VAULT_` on non-bundled packs; `allowed_hosts` entries must be lowercase; `header_prefix` requires `header`.
+  - `settings`: non-secret per-app fields. `type` must be `text`, `textarea`, `number`, `date`, `select`, or `toggle` (never `boolean`, `path`, or `secret`; put secrets in `vault_slots`).
+  - `storage`: `mode` must be `files`, `json`, or `sqlite`; `quota_mb` is an integer from 1 to 500.
+  - `accepts`: must declare `files`, `paste`, or both. `review` is `auto`, `form`, `table`, or `none`. `paste.kinds` entries are `text`, `image`, or `table`.
+  - `capabilities`: `ocr`, `extract_text`, `local_ai`, or `e2ee`.
+- `min_bolt_version` and `listing`: set `min_bolt_version` in `bolt-app.json` when using post-0.1.181 panes or keys. Tier 3 personal script apps test via `check.json` (with `"tests": []` in `bolt-app.json`); `bolt-apps pack --personal` omits the gallery-only `bundle.json` `listing` block when `listing_invalid` would trigger on Boltex 1.0.11+ and writes top-level `min_bolt_version`.
 
 ## 4. Required tests and samples
 

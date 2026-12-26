@@ -9,7 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { tarFile, contentHash } from '../bin/bolt-apps.mjs';
+import { tarFile, contentHash, readPack } from '../bin/bolt-apps.mjs';
 import { FIXES } from '../lib/verify.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -122,6 +122,28 @@ test('verify names each script by its path under scripts/, so two nested files w
 	const p = run(d, 'pack', 'apps/eagle-info', '--personal', '--key', k, '--out', f); assert.equal(p.status, 0, p.stdout + p.stderr);
 	const v = run(d, 'verify', f, '--json'); assert.equal(v.status, 0, v.stdout + v.stderr);
 	assert.deepEqual(listed(JSON.parse(v.stdout)), want);
+});
+
+test('verify rejects a pack whose bundle.json listing fails Boltex validate_listing, and pack --personal omits invalid listing while keeping min_bolt_version', () => {
+	const { d, dir } = appFromCase({ name: 'ok', expect: [] });
+	const k = path.join(d, 'k.pem'); run(d, 'keygen', '--out', k);
+	const badOut = path.join(d, 'bad-listing.boltpack');
+	fs.writeFileSync(badOut, buildPack(k, goodManifests(), { listing: { ...LISTING, tier: 1, tests: [] } }));
+	const bv = JSON.parse(run(d, 'verify', badOut, '--json').stdout);
+	assert.equal(bv.ok, false);
+	assert.ok(bv.findings.some((f) => f.code === 'listing_invalid' && /at least tier 3/.test(f.message)), JSON.stringify(bv.findings));
+	covered.add('listing_invalid');
+
+	write(path.join(dir, 'bolt-app.json'), JSON.stringify({ ...LISTING, min_bolt_version: '0.1.185', tests: [] }));
+	const goodOut = path.join(d, 'personal.boltpack');
+	const pk = run(d, 'pack', dir, '--personal', '--key', k, '--out', goodOut);
+	assert.equal(pk.status, 0, pk.stdout + pk.stderr);
+	const gv = JSON.parse(run(d, 'verify', goodOut, '--json').stdout);
+	assert.equal(gv.ok, true, JSON.stringify(gv.findings));
+	const parsed = readPack(goodOut);
+	assert.equal(parsed.ok, true);
+	assert.equal(parsed.meta.listing, undefined);
+	assert.equal(parsed.meta.min_bolt_version, '0.1.185');
 });
 
 test('every code verify can emit has a case, and every fix is plain words', () => {

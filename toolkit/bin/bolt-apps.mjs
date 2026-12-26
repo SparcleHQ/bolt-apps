@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readPack, contentHash, sha, PACK_MAX_BYTES } from '../lib/pack.mjs';
 export { readPack, contentHash } from '../lib/pack.mjs';
-import { checkManifests, confirmPreview, checkPackShape, topLevelKeyProblems, FIXES } from '../lib/verify.mjs';
+import { checkManifests, confirmPreview, checkPackShape, listingProblems, legacyListingProblems, topLevelKeyProblems, FIXES } from '../lib/verify.mjs';
 import { get, str, notYamlHint } from '../lib/yamlsubset.mjs';
 import { assessYaml, isDeclarativeLiveGalleryEligible, plainPermission, listingPermissions, plainName, dataFilesUsed, escapeProblem, ASSESS_CODES, MAX_HASHED_FILE_BYTES } from '../lib/assess.mjs';
 export { isDeclarativeLiveGalleryEligible } from '../lib/assess.mjs';
@@ -391,12 +391,23 @@ function cmdPack(args) {
 		if (kind === 'script' && INTERPRETERS[path.extname(p)]) e.interpreter = INTERPRETERS[path.extname(p)];
 		return e;
 	});
+	const candidateListing = packScripts ? { ...app, tier: r.tier, permissions: listingPermissions(r.perms) } : app;
+	const listingErrs = listingProblems(candidateListing, entries);
+	const onlyMissingTestsOnPersonal = packScripts && listingErrs.length > 0 && listingErrs.every((e) => e === 'listing must carry at least one checker test');
+	if (listingErrs.length && !onlyMissingTestsOnPersonal) {
+		listingErrs.forEach((e) => console.error(`  listing_invalid: ${e} (bolt-app.json)`));
+		die('fix the Bolt Apps listing errors above before packing', 1);
+	}
+	// Omit bundle.json.listing when older Boltex (<=1.0.11) would reject v2 permissions or tier-3 empty tests,
+	// or when a personal tier-3 pack (such as http_local) carries no inline checker tests.
+	const legacyErrs = legacyListingProblems(candidateListing, entries);
+	const embedListing = !onlyMissingTestsOnPersonal && (legacyErrs.length === 0 || (!packScripts && !allowLive));
 	const meta = {
 		schema_version: 1, bundle_version: version, signed_by: app.author.name, signed_at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
-		min_bolt_api_version: '0.1.0', content_sha256: contentHash(manifests), manifest_count: manifests.size, entries, release_notes: flag(args, '--notes', ''),
+		min_bolt_api_version: '0.1.0', ...(app.min_bolt_version ? { min_bolt_version: app.min_bolt_version } : {}), content_sha256: contentHash(manifests), manifest_count: manifests.size, entries, release_notes: flag(args, '--notes', ''),
 		bundle_kind: 'util_pack', pack: { pack_id: app.id, name: app.title, description: app.summary || undefined, author: { name: app.author.name, kind: 'user' } },
 		risk: { level: r.tier >= 3 ? 'high' : r.tier >= 2 ? 'medium' : 'low', reasons: r.tier >= 3 ? ['Can act outside Bolt'] : r.tier >= 2 ? ['Runs a launcher transform on what you paste'] : [] },
-		signer_pubkey: pub, listing: packScripts ? { ...app, tier: r.tier, permissions: listingPermissions(r.perms) } : app,
+		signer_pubkey: pub, ...(embedListing ? { listing: candidateListing } : {}),
 	};
 	const bundle = Buffer.from(JSON.stringify(meta, null, 2)), sig = crypto.sign(null, bundle, priv);
 	const parts = [tarFile('bundle.json', bundle), tarFile('signature.bin', sig), ...[...manifests].sort(([a], [b]) => (a < b ? -1 : 1)).map(([p, c]) => tarFile(`manifests/${p}`, c)), Buffer.alloc(1024)];
@@ -432,7 +443,7 @@ function cmdVerify(args) {
 	if (fs.statSync(f).isDirectory()) {
 		kind = 'app';
 		const r = lintApp(f, { personal: true });
-		findings = r.out.filter((x) => !(x.code === 'field_missing' && /^(id|runtime) is required$/.test(x.message)) && !ASSESS_CODES.has(x.code) && !['script_missing', 'script_unused', 'script_too_large', 'helper_not_hashed', 'yaml_escape', 'yaml_unreadable_here', 'script_not_namespaced', 'description_chip_mismatch', 'chip_not_id', 'yaml_key_unknown', 'yaml_admin_only_key'].includes(x.code)).map((x) => ({ level: x.level, code: x.code, message: x.message, file: x.path, fix: FIXES[x.code] || x.message }));
+		findings = r.out.filter((x) => !(x.code === 'field_missing' && /^(id|runtime) is required$/.test(x.message)) && !ASSESS_CODES.has(x.code) && !['script_missing', 'script_unused', 'script_too_large', 'helper_not_hashed', 'yaml_escape', 'yaml_unreadable_here', 'script_not_namespaced', 'description_chip_mismatch', 'chip_not_id', 'yaml_key_unknown', 'yaml_admin_only_key'].includes(x.code)).map((x) => ({ level: x.level, code: x.code, message: x.message, file: x.path, ...(x.line ? { line: x.line } : {}), fix: FIXES[x.code] || x.message }));
 		if (r.app) {
 			const files = [];
 			for (const [folder, names] of Object.entries(r.files)) for (const n of names) if (KINDS[folder]) files.push({ path: `${folder}/${n}`, kind: KINDS[folder], content: folder === 'scripts' ? readScript(f, n, r.app.id) : fs.readFileSync(path.join(f, folder, n)) });
@@ -446,7 +457,8 @@ function cmdVerify(args) {
 		else {
 			findings.push(...checkPackShape(r.meta, r.files, r.count));
 			const files = (r.meta.entries || []).filter((e) => ['user_utility', 'script'].includes(e.kind) && r.files.has(String(e.path).replace(/^manifests\//, ''))).map((e) => ({ path: String(e.path).replace(/^manifests\//, ''), kind: e.kind, content: r.files.get(String(e.path).replace(/^manifests\//, '')) }));
-			const c = checkManifests(files, { platformsUnknown: true, minBoltKnown: false, minBolt: r.meta.listing && typeof r.meta.listing === 'object' ? r.meta.listing.min_bolt_version : undefined, appId: r.meta.pack?.pack_id }); findings.push(...c.findings);   // a pack does not record platforms, so a missing OS command is not reported here
+			const minBolt = (r.meta.listing && typeof r.meta.listing === 'object' ? r.meta.listing.min_bolt_version : undefined) || (typeof r.meta.min_bolt_version === 'string' ? r.meta.min_bolt_version : undefined);
+			const c = checkManifests(files, { platformsUnknown: true, minBoltKnown: false, minBolt, appId: r.meta.pack?.pack_id }); findings.push(...c.findings);   // a pack does not record platforms, so a missing OS command is not reported here
 			confirm = confirmPreview({ apps: c.apps, files, scriptsList: files.filter((x) => x.kind === 'script').map(scriptLabel), signer: `self-signed by key ${r.meta.signer_pubkey}; identity is not verified`, unknownAssess: c.unknownAssess });
 		}
 	}

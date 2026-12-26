@@ -20,6 +20,7 @@ export const FIXES = {
 	pack_not_gzip_tar: 'The file is not a .boltpack. Build it again with: ./bolt-apps pack <folder> --personal',
 	bundle_missing: 'The pack has no bundle.json. Build it again with ./bolt-apps pack.',
 	bundle_not_json: 'bundle.json is damaged. Build the pack again with ./bolt-apps pack.',
+	listing_invalid: 'The pack carries a Bolt Apps listing that Boltex refuses (for example empty tests or an unknown permission). Rebuild the pack with the current ./bolt-apps pack.',
 	signature_missing: 'The pack is not signed. Build it with ./bolt-apps pack (run ./bolt-apps keygen once first).',
 	signed_by_other_key: 'This pack carries no author key, so only Bolt can check it. Nothing to fix if Sparcle or your company signed it.',
 	signature_mismatch: 'bundle.json was edited after signing. Build the pack again with ./bolt-apps pack; never edit a pack by hand.',
@@ -62,7 +63,8 @@ export const FIXES = {
 	action_url: 'Write a literal host after https://.',
 	action_url_port: 'Use the https default port, or declare the site in bolt-app.json permissions as opens_links:host:port.',
 	action_admin_only: 'Remove flow and confirm: they are for admin-provisioned apps.',
-	input_type: 'Use text, number, date, select, toggle or secret.',
+	input_type: 'Use text, textarea, number, date, select, toggle or secret (settings exclude secret; use toggle instead of boolean and vault_slots for secrets).',
+	v2_field_invalid: 'Fix the Bolt Apps v2 field value as the message says (storage, vault_slots, settings, accepts, or capabilities).',
 	bridge_cwd: 'Use home, or leave cwd out.',
 	env_passthrough_duplicate: 'List each name once.',
 	http_header: 'Use a letters, digits and - header name, and ${env:NAME} only for a benign-list name.',
@@ -289,10 +291,85 @@ export function confirmPreview({ apps, files, scriptsList, signer, unknownAssess
 	};
 }
 
+const KNOWN_LISTING_PERMISSIONS = new Set([
+	'reads_clipboard', 'reads_launcher_input', 'copies_to_clipboard', 'opens_links', 'opens_launcher_app',
+	'runs_commands', 'network', 'files', 'app_storage', 'vault_grant', 'accepts_files', 'accepts_paste',
+	'uses_ocr', 'uses_extract_text', 'uses_local_ai', 'uses_e2ee', 'runs_own_command_on_press', 'agent_tools',
+]);
+const LEGACY_LISTING_PERMISSIONS = new Set(['reads_clipboard', 'reads_launcher_input', 'copies_to_clipboard', 'opens_links', 'runs_commands', 'network', 'files', 'agent_tools']);
+const LISTING_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const LISTING_CHIP_RE = /^[A-Za-z0-9][A-Za-z0-9_+-]{0,63}$/;
+const HOST_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const listingTierFloor = (entries) => (entries || []).reduce((max, e) => Math.max(max, e?.kind === 'snippet' || e?.kind === 'search_engine' ? 1 : e?.kind === 'user_utility' ? 2 : 3), 1);
+
+function opensLinksArgOk(arg) {
+	if (arg === '*') return true;
+	const colon = arg.indexOf(':');
+	const host = colon < 0 ? arg : arg.slice(0, colon);
+	const port = colon < 0 ? null : arg.slice(colon + 1);
+	if (!host || host.length > 253 || !host.split('.').every((l) => HOST_LABEL_RE.test(l))) return false;
+	if (port === null) return true;
+	if (!/^[1-9]\d{0,4}$/.test(port)) return false;
+	const n = Number(port);
+	return Number.isInteger(n) && n >= 1 && n <= 65535;
+}
+
+function checkListingPermission(p, allowedSet) {
+	if (typeof p !== 'string') return `invalid permission entry ${JSON.stringify(p)}`;
+	const raw = p;
+	const colon = raw.indexOf(':');
+	if (colon < 0) return allowedSet.has(raw) ? null : `unknown permission "${raw}"`;
+	const base = raw.slice(0, colon), arg = raw.slice(colon + 1);
+	if (!allowedSet.has(base)) return `unknown permission "${raw}"`;
+	if (base === 'opens_links') return opensLinksArgOk(arg) ? null : `invalid opens_links permission scope "${raw}"`;
+	if (base === 'opens_launcher_app') return LISTING_CHIP_RE.test(arg) ? null : `invalid opens_launcher_app chip "${raw}"`;
+	return `permission "${base}" does not accept a scope suffix ("${raw}")`;
+}
+
+// Mirror of Boltex's signed-listing verifier rules.
+// Empty array means current Boltex accepts bundle.json.listing.
+export function listingProblems(listing, entries = []) {
+	if (!listing || typeof listing !== 'object' || Array.isArray(listing)) return ['listing must be a JSON object'];
+	const errs = [];
+	if (listing.schema_version !== 1) errs.push(`listing schema_version must be 1 (got ${listing.schema_version})`);
+	if (typeof listing.id !== 'string' || !LISTING_ID_RE.test(listing.id)) errs.push('listing id must be lowercase letters, digits and dashes');
+	for (const k of ['title', 'role', 'saves']) if (typeof listing[k] !== 'string' || !listing[k].trim()) errs.push(`listing ${k} is required`);
+	if (!listing.author || typeof listing.author !== 'object' || typeof listing.author.name !== 'string' || !listing.author.name.trim()) errs.push('listing author.name is required');
+	if (listing.author?.link != null && (typeof listing.author.link !== 'string' || !/^https:\/\/\S+$/.test(listing.author.link) || /[\u0000-\u001f\u007f]/.test(listing.author.link))) errs.push('listing author.link must start with https://');
+	const floor = listingTierFloor(entries);
+	if (!Number.isInteger(listing.tier) || listing.tier < 1 || listing.tier > 3) errs.push('listing tier must be 1, 2 or 3');
+	else if (listing.tier < floor) errs.push(`listing says tier ${listing.tier} but the pack's entries are at least tier ${floor}`);
+	if (listing.permissions !== undefined && !Array.isArray(listing.permissions)) errs.push('listing permissions must be an array');
+	else for (const p of listing.permissions || []) {
+		const err = checkListingPermission(p, KNOWN_LISTING_PERMISSIONS);
+		if (err) errs.push(err);
+	}
+	const hasScript = (entries || []).some((e) => e?.kind === 'script');
+	if (!hasScript && (!Array.isArray(listing.tests) || listing.tests.length === 0)) errs.push('listing must carry at least one checker test');
+	return errs;
+}
+
+// Stricter check matching older Boltex (<=1.0.11) listing verifiers (8 perms + non-empty tests for all tiers).
+// Used by cmdPack to decide whether omitting bundle.json.listing preserves backward compatibility.
+export function legacyListingProblems(listing, entries = []) {
+	const errs = [...listingProblems(listing, entries)];
+	if (!listing || typeof listing !== 'object' || Array.isArray(listing)) return errs;
+	for (const p of Array.isArray(listing.permissions) ? listing.permissions : []) {
+		if (typeof p !== 'string') { errs.push(`legacy invalid permission entry ${JSON.stringify(p)}`); continue; }
+		const base = p.split(':')[0];
+		if (!LEGACY_LISTING_PERMISSIONS.has(base)) errs.push(`legacy unknown permission "${p}"`);
+	}
+	if (!Array.isArray(listing.tests) || listing.tests.length === 0) errs.push('listing must carry at least one checker test');
+	return errs;
+}
+
 // Checks on a pack's own listing, mirroring the launcher and the verifier.
 export function checkPackShape(meta, man, count) {
 	const out = [], add = (...a) => out.push(mk(...a)), P_ = P;
 	if (meta.schema_version !== P_.bundle_schema_version) add('error', 'bundle_schema_version', `bundle.json schema_version is ${meta.schema_version}`, 'bundle.json');
+	if (meta.listing !== undefined) {
+		for (const msg of listingProblems(meta.listing, meta.entries || [])) add('error', 'listing_invalid', msg, 'bundle.json');
+	}
 	if (count > P_.max_entries) add('error', 'too_many_files', `the pack holds ${count} entries`, 'bundle.json');
 	if ([...man.values()].reduce((n, c) => n + c.length, 0) > P_.max_unpacked_bytes) add('error', 'pack_too_large', 'the pack unpacks to more than 64 MB', 'bundle.json');
 	const listed = new Set();

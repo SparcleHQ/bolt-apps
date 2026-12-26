@@ -39,6 +39,191 @@ export function structureProblems(root) {
 	for (const [i, a] of items(get(root, 'actions')?.value).entries()) keys(a, K['actions[]'], `actions[${i}]`, out);
 	if (get(root, 'dispatch')) { keys(get(root, 'dispatch').value, K.dispatch, 'dispatch', out); for (const [i, c] of items(get(get(root, 'dispatch').value, 'choices')?.value).entries()) keys(c, K['dispatch.choices[]'], `dispatch.choices[${i}]`, out); }
 	for (const [i, a] of items(get(root, 'inputs')?.value).entries()) { keys(a, K['inputs[]'], `inputs[${i}]`, out); const t = scalar(get(a, 'type')?.value); if (t !== undefined && !RULES.inputs.types.includes(t)) out.push({ code: 'input_type', message: `inputs[${i}].type must be one of ${RULES.inputs.types.join(', ')}, got "${t}"` }); }
+	const V2 = RULES.v2;
+	const mustMap = (entry, where, fallbackLine) => {
+		if (!entry) return null;
+		if (entry.value?.t !== 'm') { out.push({ code: 'v2_field_invalid', line: entry.line || fallbackLine, message: `${where} must be a mapping` }); return null; }
+		return entry.value;
+	};
+	const mustList = (entry, where, fallbackLine) => {
+		if (!entry) return null;
+		if (entry.value?.t !== 'l') { out.push({ code: 'v2_field_invalid', line: entry.line || fallbackLine, message: `${where} must be a list` }); return null; }
+		return entry.value.items;
+	};
+	const mustScalar = (entry, where, fallbackLine) => {
+		if (!entry) return undefined;
+		if (entry.value?.t !== 's') { out.push({ code: 'v2_field_invalid', line: entry.line || fallbackLine, message: `${where} must be a scalar value` }); return undefined; }
+		return entry.value.v;
+	};
+	const mustBool = (entry, where, fallbackLine) => {
+		if (!entry) return;
+		const rv = scalar(entry.value);
+		if ((rv !== 'true' && rv !== 'false') || entry.value.q) out.push({ code: 'v2_field_invalid', line: entry.line || fallbackLine, message: `${where} must be a boolean` });
+	};
+	const storageEntry = get(root, 'storage'), storageLine = storageEntry?.line || 1;
+	const storage = mustMap(storageEntry, 'storage', storageLine);
+	if (storage) {
+		keys(storage, K.storage, 'storage', out);
+		const sm = mustScalar(get(storage, 'mode'), 'storage.mode', storageLine);
+		if (sm !== undefined && !V2.storage_modes.includes(sm)) out.push({ code: 'v2_field_invalid', line: get(storage, 'mode')?.line || storageLine, message: `storage.mode must be one of ${V2.storage_modes.join(', ')}, got "${sm}"` });
+		const qn = num(get(storage, 'quota_mb')?.value);
+		if (get(storage, 'quota_mb') && (!Number.isInteger(qn) || qn < 1 || qn > V2.storage_quota_max_mb)) out.push({ code: 'v2_field_invalid', line: get(storage, 'quota_mb')?.line || storageLine, message: `storage.quota_mb must be an integer from 1 to ${V2.storage_quota_max_mb}` });
+	}
+	const slotsEntry = get(root, 'vault_slots'), slotsLine = slotsEntry?.line || 1;
+	const slots = mustList(slotsEntry, 'vault_slots', slotsLine) || [];
+	if (slots.length > V2.vault_slots_max) out.push({ code: 'v2_field_invalid', line: slotsLine, message: `vault_slots has ${slots.length} entries (max ${V2.vault_slots_max})` });
+	const seenSlotNames = new Set(), seenSlotEnvs = new Set();
+	for (const [i, s] of slots.entries()) {
+		if (s?.t !== 'm') { out.push({ code: 'v2_field_invalid', line: slotsLine, message: `vault_slots[${i}] must be a mapping` }); continue; }
+		keys(s, K['vault_slots[]'], `vault_slots[${i}]`, out);
+		const sLine = get(s, 'name')?.line || slotsLine;
+		const sn = mustScalar(get(s, 'name'), `vault_slots[${i}].name`, sLine);
+		if (sn !== undefined) {
+			if (!/^[a-z][a-z0-9_]{0,63}$/.test(sn)) out.push({ code: 'v2_field_invalid', line: sLine, message: `vault_slots[${i}].name "${sn}" must match ^[a-z][a-z0-9_]{0,63}$` });
+			else if (seenSlotNames.has(sn)) out.push({ code: 'v2_field_invalid', line: sLine, message: `vault_slots[${i}].name "${sn}" appears twice` });
+			else seenSlotNames.add(sn);
+		}
+		const sl = mustScalar(get(s, 'label'), `vault_slots[${i}].label`, sLine);
+		if (sl !== undefined && (!sl.trim() || [...sl].length > 100)) out.push({ code: 'v2_field_invalid', line: get(s, 'label')?.line || sLine, message: `vault_slots[${i}].label must be 1 to 100 chars` });
+		const sd = mustScalar(get(s, 'description'), `vault_slots[${i}].description`, sLine);
+		if (sd !== undefined && [...sd].length > 240) out.push({ code: 'v2_field_invalid', line: get(s, 'description')?.line || sLine, message: `vault_slots[${i}].description exceeds 240 chars` });
+		const sp = mustScalar(get(s, 'placeholder'), `vault_slots[${i}].placeholder`, sLine);
+		if (sp !== undefined && [...sp].length > 120) out.push({ code: 'v2_field_invalid', line: get(s, 'placeholder')?.line || sLine, message: `vault_slots[${i}].placeholder exceeds 120 chars` });
+		mustBool(get(s, 'required'), `vault_slots[${i}].required`, sLine);
+		const seLine = get(s, 'env')?.line || sLine;
+		const se = mustScalar(get(s, 'env'), `vault_slots[${i}].env`, seLine);
+		if (se !== undefined) {
+			if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(se)) out.push({ code: 'v2_field_invalid', line: seLine, message: `vault_slots[${i}].env "${se}" must match ^[A-Z][A-Z0-9_]{1,63}$` });
+			else if (!se.startsWith('BOLT_VAULT_')) out.push({ code: 'v2_field_invalid', line: seLine, message: `vault_slots[${i}].env "${se}" must start with BOLT_VAULT_ on non-bundled manifests` });
+		}
+		const resolvedEnv = se || (sn ? `BOLT_VAULT_${sn.toUpperCase()}` : undefined);
+		if (resolvedEnv) {
+			if (seenSlotEnvs.has(resolvedEnv)) out.push({ code: 'v2_field_invalid', line: seLine, message: `vault_slots[${i}] resolves to duplicate env ${resolvedEnv}` });
+			else seenSlotEnvs.add(resolvedEnv);
+		}
+		const shEntry = get(s, 'header');
+		const sh = mustScalar(shEntry, `vault_slots[${i}].header`, sLine);
+		const shp = mustScalar(get(s, 'header_prefix'), `vault_slots[${i}].header_prefix`, sLine);
+		if (sh !== undefined && !/^[A-Za-z0-9-]+$/.test(sh)) out.push({ code: 'v2_field_invalid', line: shEntry?.line || sLine, message: `vault_slots[${i}].header "${sh}" must match [A-Za-z0-9-]+` });
+		if (shp !== undefined && !shEntry) out.push({ code: 'v2_field_invalid', line: get(s, 'header_prefix')?.line || sLine, message: `vault_slots[${i}].header_prefix requires header to be set` });
+		if (shp !== undefined && (Buffer.byteLength(shp, 'utf8') > 64 || /[\r\n\0]/.test(shp))) out.push({ code: 'v2_field_invalid', line: get(s, 'header_prefix')?.line || sLine, message: `vault_slots[${i}].header_prefix contains invalid characters or exceeds 64 bytes` });
+		const ahEntry = get(s, 'allowed_hosts'), ahLine = ahEntry?.line || sLine;
+		const ah = mustList(ahEntry, `vault_slots[${i}].allowed_hosts`, ahLine) || [];
+		if (ah.length > V2.vault_slot_allowed_hosts_max) out.push({ code: 'v2_field_invalid', line: ahLine, message: `vault_slots[${i}].allowed_hosts has ${ah.length} entries (max ${V2.vault_slot_allowed_hosts_max})` });
+		for (const [j, h] of ah.entries()) {
+			const hv = scalar(h);
+			if (hv === undefined) out.push({ code: 'v2_field_invalid', line: ahLine, message: `vault_slots[${i}].allowed_hosts[${j}] must be a scalar host name` });
+			else if (hv !== hv.toLowerCase()) out.push({ code: 'v2_field_invalid', line: ahLine, message: `vault_slots[${i}].allowed_hosts[${j}] "${hv}" must be lowercase` });
+		}
+	}
+	const settingsEntry = get(root, 'settings'), settingsLine = settingsEntry?.line || 1;
+	const settings = mustList(settingsEntry, 'settings', settingsLine) || [];
+	if (settings.length > V2.settings_max) out.push({ code: 'v2_field_invalid', line: settingsLine, message: `settings has ${settings.length} entries (max ${V2.settings_max})` });
+	const seenSettingNames = new Set();
+	for (const [i, a] of settings.entries()) {
+		if (a?.t !== 'm') { out.push({ code: 'v2_field_invalid', line: settingsLine, message: `settings[${i}] must be a mapping` }); continue; }
+		keys(a, K['settings[]'], `settings[${i}]`, out);
+		const aLine = get(a, 'type')?.line || settingsLine;
+		const sn = mustScalar(get(a, 'name'), `settings[${i}].name`, settingsLine);
+		if (sn !== undefined) {
+			if (!/^[a-z][a-z0-9_]*$/.test(sn)) out.push({ code: 'v2_field_invalid', line: get(a, 'name')?.line || settingsLine, message: `settings[${i}].name "${sn}" must match ^[a-z][a-z0-9_]*$` });
+			else if (seenSettingNames.has(sn)) out.push({ code: 'v2_field_invalid', line: get(a, 'name')?.line || settingsLine, message: `settings[${i}].name "${sn}" appears twice` });
+			else seenSettingNames.add(sn);
+		}
+		const sl = mustScalar(get(a, 'label'), `settings[${i}].label`, aLine);
+		if (sl !== undefined && !sl.trim()) out.push({ code: 'v2_field_invalid', line: get(a, 'label')?.line || aLine, message: `settings[${i}].label must be non-empty` });
+		const sd = mustScalar(get(a, 'description'), `settings[${i}].description`, aLine);
+		if (sd !== undefined && [...sd].length > 240) out.push({ code: 'v2_field_invalid', line: get(a, 'description')?.line || aLine, message: `settings[${i}].description exceeds 240 chars` });
+		const rowsN = num(get(a, 'rows')?.value);
+		if (get(a, 'rows') && (!Number.isInteger(rowsN) || rowsN < 1 || rowsN > 20)) out.push({ code: 'v2_field_invalid', line: get(a, 'rows')?.line || aLine, message: `settings[${i}].rows must be between 1 and 20` });
+		const pat = mustScalar(get(a, 'pattern'), `settings[${i}].pattern`, aLine);
+		if (pat !== undefined && (!pat.trim() || pat.length > 512)) out.push({ code: 'v2_field_invalid', line: get(a, 'pattern')?.line || aLine, message: `settings[${i}].pattern must be 1 to 512 non-empty chars` });
+		const t = mustScalar(get(a, 'type'), `settings[${i}].type`, aLine);
+		if (t === 'secret') out.push({ code: 'input_type', line: aLine, message: `settings[${i}]: settings cannot hold secrets; declare a vault_slots entry instead` });
+		else if (t !== undefined && !V2.settings_types.includes(t)) out.push({ code: 'input_type', line: aLine, message: `settings[${i}].type must be one of ${V2.settings_types.join(', ')}, got "${t}"${t === 'boolean' ? ' (use toggle)' : ''}` });
+		mustScalar(get(a, 'placeholder'), `settings[${i}].placeholder`, aLine);
+		mustBool(get(a, 'required'), `settings[${i}].required`, aLine);
+		for (const nk of ['min', 'max', 'step']) {
+			const ne = get(a, nk);
+			if (ne && num(ne.value) === undefined) out.push({ code: 'v2_field_invalid', line: ne.line || aLine, message: `settings[${i}].${nk} must be a number` });
+		}
+		const mlEntry = get(a, 'max_length');
+		if (mlEntry) {
+			const ml = num(mlEntry.value);
+			if (!Number.isInteger(ml) || ml < 1) out.push({ code: 'v2_field_invalid', line: mlEntry.line || aLine, message: `settings[${i}].max_length must be a positive integer` });
+		}
+		const optEntry = get(a, 'options');
+		if (optEntry) {
+			const opts = mustList(optEntry, `settings[${i}].options`, aLine) || [];
+			for (const [j, o] of opts.entries()) {
+				if (scalar(o) === undefined) out.push({ code: 'v2_field_invalid', line: optEntry.line || aLine, message: `settings[${i}].options[${j}] must be a scalar value` });
+			}
+			if (t === 'select' && optEntry.value?.t === 'l' && opts.length === 0) out.push({ code: 'v2_field_invalid', line: aLine, message: `settings[${i}] is a select but declares no options` });
+		} else if (t === 'select') {
+			out.push({ code: 'v2_field_invalid', line: aLine, message: `settings[${i}] is a select but declares no options` });
+		}
+	}
+	const acceptsEntry = get(root, 'accepts'), acceptsLine = acceptsEntry?.line || 1;
+	const accepts = mustMap(acceptsEntry, 'accepts', acceptsLine);
+	if (accepts) {
+		keys(accepts, K.accepts, 'accepts', out);
+		const afEntry = get(accepts, 'files'), apEntry = get(accepts, 'paste');
+		const af = mustMap(afEntry, 'accepts.files', acceptsLine);
+		const ap = mustMap(apEntry, 'accepts.paste', acceptsLine);
+		if (!afEntry && !apEntry) out.push({ code: 'v2_field_invalid', line: acceptsLine, message: 'accepts must declare files, paste, or both' });
+		const rev = mustScalar(get(accepts, 'review'), 'accepts.review', acceptsLine);
+		if (rev !== undefined && !V2.accepts_review.includes(rev)) out.push({ code: 'v2_field_invalid', line: get(accepts, 'review')?.line || acceptsLine, message: `accepts.review must be one of ${V2.accepts_review.join(', ')}, got "${rev}"` });
+		if (af) {
+			keys(af, K['accepts.files'], 'accepts.files', out);
+			const afLine = afEntry?.line || acceptsLine;
+			const extsEntry = get(af, 'extensions'), mimesEntry = get(af, 'mime_types');
+			const exts = mustList(extsEntry, 'accepts.files.extensions', afLine) || [];
+			const mimes = mustList(mimesEntry, 'accepts.files.mime_types', afLine) || [];
+			if (!extsEntry && !mimesEntry) out.push({ code: 'v2_field_invalid', line: afLine, message: 'accepts.files must declare extensions, mime_types, or both' });
+			else if ((!extsEntry || extsEntry.value?.t === 'l') && (!mimesEntry || mimesEntry.value?.t === 'l') && exts.length === 0 && mimes.length === 0) out.push({ code: 'v2_field_invalid', line: afLine, message: 'accepts.files must declare extensions, mime_types, or both' });
+			if (exts.length > 32) out.push({ code: 'v2_field_invalid', line: extsEntry?.line || afLine, message: `accepts.files.extensions has ${exts.length} entries (max 32)` });
+			for (const [j, ex] of exts.entries()) {
+				const ev = scalar(ex);
+				if (ev === undefined || !/^[a-z0-9]{1,16}$/.test(ev)) out.push({ code: 'v2_field_invalid', line: extsEntry?.line || afLine, message: `accepts.files.extensions[${j}] must be 1 to 16 lowercase ASCII alphanumeric chars without leading dot` });
+			}
+			if (mimes.length > 32) out.push({ code: 'v2_field_invalid', line: mimesEntry?.line || afLine, message: `accepts.files.mime_types has ${mimes.length} entries (max 32)` });
+			for (const [j, mi] of mimes.entries()) {
+				const mv = scalar(mi);
+				if (mv === undefined || !mv.trim() || mv.length > 128 || /[\s\u0000-\u001f\u007f]/.test(mv) || !/^[^/]+\/[^/]+$/.test(mv)) out.push({ code: 'v2_field_invalid', line: mimesEntry?.line || afLine, message: `accepts.files.mime_types[${j}] must look like type/subtype` });
+			}
+			const maxMb = num(get(af, 'max_mb')?.value);
+			if (get(af, 'max_mb') && (!Number.isInteger(maxMb) || maxMb < 1 || maxMb > 100)) out.push({ code: 'v2_field_invalid', line: get(af, 'max_mb')?.line || afLine, message: 'accepts.files.max_mb must be an integer from 1 to 100' });
+			const maxFiles = num(get(af, 'max_files')?.value);
+			if (get(af, 'max_files') && (!Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 50)) out.push({ code: 'v2_field_invalid', line: get(af, 'max_files')?.line || afLine, message: 'accepts.files.max_files must be an integer from 1 to 50' });
+			const fl = mustScalar(get(af, 'action_label'), 'accepts.files.action_label', afLine);
+			if (fl !== undefined && ([...fl].length > 60 || /[\u0000-\u001f\u007f]/.test(fl))) out.push({ code: 'v2_field_invalid', line: get(af, 'action_label')?.line || afLine, message: 'accepts.files.action_label must be <= 60 printable chars' });
+		}
+		if (ap) {
+			keys(ap, K['accepts.paste'], 'accepts.paste', out);
+			const apLine = apEntry?.line || acceptsLine;
+			const kindsEntry = get(ap, 'kinds');
+			const kinds = mustList(kindsEntry, 'accepts.paste.kinds', apLine) || [];
+			if (!kindsEntry || (kindsEntry.value?.t === 'l' && kinds.length === 0)) out.push({ code: 'v2_field_invalid', line: kindsEntry?.line || apLine, message: 'accepts.paste.kinds must be non-empty' });
+			for (const [j, k] of kinds.entries()) {
+				const kv = scalar(k);
+				if (kv === undefined || !V2.accepts_paste_kinds.includes(kv)) out.push({ code: 'v2_field_invalid', line: kindsEntry?.line || apLine, message: `accepts.paste.kinds[${j}] must be one of ${V2.accepts_paste_kinds.join(', ')}, got ${JSON.stringify(kv ?? null)}` });
+			}
+			const pm = mustScalar(get(ap, 'match'), 'accepts.paste.match', apLine);
+			if (pm !== undefined && (!pm.trim() || pm.length > 512)) out.push({ code: 'v2_field_invalid', line: get(ap, 'match')?.line || apLine, message: 'accepts.paste.match must be 1 to 512 non-empty chars' });
+			const pl = mustScalar(get(ap, 'action_label'), 'accepts.paste.action_label', apLine);
+			if (pl !== undefined && ([...pl].length > 60 || /[\u0000-\u001f\u007f]/.test(pl))) out.push({ code: 'v2_field_invalid', line: get(ap, 'action_label')?.line || apLine, message: 'accepts.paste.action_label must be <= 60 printable chars' });
+		}
+	}
+	const capsEntry = get(root, 'capabilities'), capsLine = capsEntry?.line || 1;
+	const caps = mustList(capsEntry, 'capabilities', capsLine) || [];
+	if (caps.length > V2.capabilities_max) out.push({ code: 'v2_field_invalid', line: capsLine, message: `capabilities has ${caps.length} entries (max ${V2.capabilities_max})` });
+	const seenCaps = new Set();
+	for (const [i, c] of caps.entries()) {
+		const cv = scalar(c);
+		if (cv === undefined || !V2.capabilities.includes(cv)) out.push({ code: 'v2_field_invalid', line: capsLine, message: `capabilities[${i}] must be one of ${V2.capabilities.join(', ')}, got ${JSON.stringify(cv ?? null)}` });
+		else if (seenCaps.has(cv)) out.push({ code: 'v2_field_invalid', line: capsLine, message: `capabilities[${i}] "${cv}" appears twice` });
+		else seenCaps.add(cv);
+	}
 	const cwd = scalar(get(bridge, 'cwd')?.value); if (cwd !== undefined && !RULES.bridge.cwd.includes(cwd)) out.push({ code: 'bridge_cwd', message: `bridge.cwd must be ${RULES.bridge.cwd.join(' or ')} (the launcher refuses any other value)` });
 	if (get(root, 'submit')) keys(get(root, 'submit').value, K.submit, 'submit', out);
 	return out;

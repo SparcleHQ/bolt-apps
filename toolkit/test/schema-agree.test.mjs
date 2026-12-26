@@ -131,3 +131,24 @@ test('every object with named properties refuses unknown keys, except the open b
 	walk(sc, '');
 	assert.deepEqual(bad, [], 'objects that accept unknown keys');
 });
+
+test('Bolt Apps v2 blocks and inputs match schema/bolt-rules.json', () => {
+	assert.deepEqual(sorted(P.inputs.items.properties.type.enum), sorted(RULES.inputs.types));
+	assert.deepEqual(sorted(Object.keys(P.inputs.items.properties)), sorted(RULES.keys['inputs[]'].all));
+	assert.deepEqual(sorted(Object.keys(P.storage.properties)), sorted(RULES.keys.storage.all));
+	assert.deepEqual(sorted(P.storage.properties.mode.enum), sorted(RULES.v2.storage_modes));
+	assert.equal(P.storage.properties.quota_mb.maximum, RULES.v2.storage_quota_max_mb);
+	assert.equal(P.vault_slots.maxItems, RULES.v2.vault_slots_max);
+	assert.deepEqual(sorted(Object.keys(P.vault_slots.items.properties)), sorted(RULES.keys['vault_slots[]'].all));
+	assert.equal(P.vault_slots.items.properties.allowed_hosts.maxItems, RULES.v2.vault_slot_allowed_hosts_max);
+	assert.equal(P.settings.maxItems, RULES.v2.settings_max);
+	assert.deepEqual(sorted(Object.keys(P.settings.items.properties)), sorted(RULES.keys['settings[]'].all));
+	assert.deepEqual(sorted(P.settings.items.properties.type.enum), sorted(RULES.v2.settings_types));
+	assert.deepEqual(sorted(Object.keys(P.accepts.properties)), sorted(RULES.keys.accepts.all));
+	assert.deepEqual(sorted(P.accepts.properties.review.enum), sorted(RULES.v2.accepts_review));
+	assert.deepEqual(sorted(Object.keys(P.accepts.properties.files.properties)), sorted(RULES.keys['accepts.files'].all));
+	assert.deepEqual(sorted(Object.keys(P.accepts.properties.paste.properties)), sorted(RULES.keys['accepts.paste'].all));
+	assert.deepEqual(sorted(P.accepts.properties.paste.properties.kinds.items.enum), sorted(RULES.v2.accepts_paste_kinds));
+	assert.equal(P.capabilities.maxItems, RULES.v2.capabilities_max);
+	assert.deepEqual(sorted(P.capabilities.items.enum), sorted(RULES.v2.capabilities));
+});

@@ -1081,6 +1081,66 @@
         "right_widget_bind_unread"
       ],
       "bolt_error_contains": "activate is not supported inside a tab"
+    },
+    {
+      "name": "settings field with type boolean instead of toggle",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "emits: Generic\n",
+            "emits: Generic\nsettings:\n  - { name: demo, type: boolean, label: Demo }\n"
+          ]
+        ]
+      },
+      "expect": [
+        "input_type"
+      ],
+      "bolt_error_contains": "settings[demo].type"
+    },
+    {
+      "name": "storage mode kv is not accepted by Boltex",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "emits: Generic\n",
+            "emits: Generic\nstorage:\n  mode: kv\n"
+          ]
+        ]
+      },
+      "expect": [
+        "v2_field_invalid"
+      ],
+      "bolt_error_contains": "storage.mode"
+    },
+    {
+      "name": "vault_slots env must start with BOLT_VAULT_",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "emits: Generic\n",
+            "emits: Generic\nvault_slots:\n  - { name: api_key, label: Key, env: MY_API_KEY }\n"
+          ]
+        ]
+      },
+      "expect": [
+        "v2_field_invalid"
+      ],
+      "bolt_error_contains": "must start with BOLT_VAULT_"
+    },
+    {
+      "name": "invalid capability name",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "emits: Generic\n",
+            "emits: Generic\ncapabilities: [cloud_ai]\n"
+          ]
+        ]
+      },
+      "expect": [
+        "v2_field_invalid"
+      ],
+      "bolt_error_contains": "capabilities entry"
     }
   ]
 }

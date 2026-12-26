@@ -1370,12 +1370,86 @@
     "max",
     "step",
     "max_length",
+    "rows",
     "pattern"
    ],
    "required": [
     "name",
     "label"
    ]
+  },
+  "storage": {
+   "all": [
+    "mode",
+    "quota_mb"
+   ],
+   "required": []
+  },
+  "vault_slots[]": {
+   "all": [
+    "name",
+    "label",
+    "description",
+    "required",
+    "env",
+    "header",
+    "header_prefix",
+    "allowed_hosts",
+    "placeholder"
+   ],
+   "required": [
+    "name",
+    "label"
+   ]
+  },
+  "settings[]": {
+   "all": [
+    "name",
+    "type",
+    "label",
+    "description",
+    "required",
+    "default",
+    "placeholder",
+    "options",
+    "min",
+    "max",
+    "step",
+    "max_length",
+    "rows",
+    "pattern"
+   ],
+   "required": [
+    "name",
+    "type",
+    "label"
+   ]
+  },
+  "accepts": {
+   "all": [
+    "files",
+    "paste",
+    "review"
+   ],
+   "required": []
+  },
+  "accepts.files": {
+   "all": [
+    "extensions",
+    "mime_types",
+    "max_mb",
+    "max_files",
+    "action_label"
+   ],
+   "required": []
+  },
+  "accepts.paste": {
+   "all": [
+    "kinds",
+    "match",
+    "action_label"
+   ],
+   "required": []
   },
   "submit": {
    "all": [
@@ -1406,6 +1480,43 @@
    "select",
    "toggle",
    "secret"
+  ]
+ },
+ "v2": {
+  "storage_modes": [
+   "files",
+   "json",
+   "sqlite"
+  ],
+  "storage_quota_max_mb": 500,
+  "vault_slots_max": 16,
+  "vault_slot_allowed_hosts_max": 8,
+  "settings_max": 32,
+  "settings_types": [
+   "text",
+   "textarea",
+   "number",
+   "date",
+   "select",
+   "toggle"
+  ],
+  "accepts_review": [
+   "auto",
+   "form",
+   "table",
+   "none"
+  ],
+  "accepts_paste_kinds": [
+   "text",
+   "image",
+   "table"
+  ],
+  "capabilities_max": 8,
+  "capabilities": [
+   "ocr",
+   "extract_text",
+   "local_ai",
+   "e2ee"
   ]
  },
  "widgets": {

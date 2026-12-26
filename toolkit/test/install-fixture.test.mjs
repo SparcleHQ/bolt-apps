@@ -46,7 +46,8 @@ test('fixture without the helper folder (one flat script) packs with --personal 
 	assert.equal(r.status, 0, r.stderr);
 	assert.equal(run(root, 'verify', out).status, 0);
 	const m = readPack(out).meta;
-	assert.equal(m.listing.tier, 3);
+	assert.equal(m.listing, undefined);
+	assert.equal(m.risk.level, 'high');
 	assert.ok(m.entries.some((e) => e.kind === 'script' && e.path === 'manifests/scripts/eagle-info__eagle_info.py'));
 });
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""=stripe: Read-only Stripe cockpit for Boltex. STRICTLY GET-only.
+"""=stripe-billing: Read-only Stripe cockpit for Boltex. STRICTLY GET-only.
 
 Views:    overview | charges | subscriptions | payouts | disputes | customers
-Filter:   =stripe <view> <substring>
+Filter:   =stripe-billing <view> <substring>
 Key:      BOLT_VAULT_STRIPE_API_KEY (Boltex Vault) -> STRIPE_API_KEY -> ~/.config/bolt-stripe/.env
 Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, BOLT_STRIPE_FIXTURE=<path>, or no key.
 """
@@ -326,7 +326,7 @@ def load_fixture():
         emit(error_rows(
             "Could not load fixture file",
             "Invalid or unreadable JSON",
-            "Check BOLT_STRIPE_FIXTURE or reinstall =stripe.",
+            "Check BOLT_STRIPE_FIXTURE or reinstall =stripe-billing.",
         ))
 
 
@@ -399,7 +399,7 @@ def load():
         if fx_env == "0":
             emit(error_rows(
                 "Add your Stripe restricted key",
-                "Open =stripe Settings -> Stripe Restricted API Key",
+                "Open =stripe-billing Settings -> Stripe Restricted API Key",
                 "Create a read-only restricted key (rk_live_...) in Stripe and save it in Boltex Vault.",
             ))
         return load_fixture(), True, "Sample preview (add restricted key in Settings)", []
@@ -433,7 +433,7 @@ def load():
         emit(error_rows(
             "Stripe rejected the API key",
             "HTTP %d" % auth_err[0],
-            "Verify your read-only Stripe restricted key in =stripe Settings.",
+            "Verify your read-only Stripe restricted key in =stripe-billing Settings.",
         ))
 
     if http_err and all(v is None for v in res.values()):
@@ -448,7 +448,7 @@ def load():
         emit(error_rows(
             "Could not reach Stripe",
             "Network error",
-            "Check your internet connection, then run =stripe again.",
+            "Check your internet connection, then run =stripe-billing again.",
         ))
 
     failed = sorted(k for k, v in res.items() if v is None)

@@ -1,0 +1,26 @@
+schema_version: 1
+runtime: transform
+id: "cleanlink"
+chip: "cleanlink"
+title: "Link Cleaner"
+icon: link
+description: Strip tracking parameters from links before you share them
+emits: Generic
+placeholder_examples:
+  - "paste a link with utm tags after =cleanlink"
+  - "paste a whole message, every link gets cleaned"
+
+presentation:
+  widget: detail
+
+recognize:
+  patterns:
+    - regex: "https?://\\S*[?&](utm_[a-z_]+=|fbclid=|gclid=|msclkid=|mc_eid=|igshid=)"
+      flags: "i"
+
+transform:
+  pipe:
+    - trim
+    - replace: { from: "&(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?", to: "", flags: "gi" }
+    - replace: { from: "\\?(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?&", to: "?", flags: "gi" }
+    - replace: { from: "\\?(?:utm_[a-z_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|vero_id|yclid|twclid|ttclid|li_fat_id|gad_[a-z_]+|rb_clickid|s_cid)(?:=[^&#\\s]*)?", to: "", flags: "gi" }

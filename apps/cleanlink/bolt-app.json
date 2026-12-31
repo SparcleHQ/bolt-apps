@@ -1,0 +1,75 @@
+{
+    "author": {
+        "link": "https://github.com/yumiko-ken",
+        "name": "Yumiko Ken"
+    },
+    "id": "cleanlink",
+    "permissions": [
+        "copies_to_clipboard",
+        "reads_launcher_input"
+    ],
+    "role": "Anyone who shares links in chat, tickets or posts and does not want to pass along ad tracking tags",
+    "saves": "Hand-editing utm tags and click ids out of every link before sharing it",
+    "schema_version": 1,
+    "summary": "Type =cleanlink and paste a link, or a whole message. Copy it back with tracking parameters stripped and the useful ones kept.",
+    "tests": [
+        {
+            "expect": "https://example.com/story?id=42",
+            "input": "https://example.com/story?id=42&utm_source=newsletter&utm_medium=email&utm_campaign=launch",
+            "kind": "transform",
+            "name": "strips utm tags and keeps the useful parameter",
+            "target": "cleanlink"
+        },
+        {
+            "expect": "https://example.com/item?sku=ACME-123",
+            "input": "https://example.com/item?utm_source=ad&sku=ACME-123&fbclid=AbC123",
+            "kind": "transform",
+            "name": "tracking tag first, real parameter after it",
+            "target": "cleanlink"
+        },
+        {
+            "expect": "https://example.com/page#reviews",
+            "input": "https://example.com/page?gclid=XyZ789&utm_term=shoes#reviews",
+            "kind": "transform",
+            "name": "only tracking tags leaves a bare link, fragment kept",
+            "target": "cleanlink"
+        },
+        {
+            "expect": "Read this https://example.com/a and this https://example.com/b?lang=en please",
+            "input": "Read this https://example.com/a?utm_source=chat and this https://example.com/b?lang=en&msclkid=QwErTy please",
+            "kind": "transform",
+            "name": "cleans every link inside a pasted message",
+            "target": "cleanlink"
+        },
+        {
+            "expect": "https://example.com/search?q=bolt+apps&page=2",
+            "input": "https://example.com/search?q=bolt+apps&page=2",
+            "kind": "transform",
+            "name": "a clean link is left exactly as it is",
+            "target": "cleanlink"
+        },
+        {
+            "expect": "https://example.com/item?sku=ACME-123",
+            "input": "https://example.com/item?utm_source=ad&fbclid=AbC123&sku=ACME-123",
+            "kind": "transform",
+            "name": "consecutive leading tracking tags keep the question mark",
+            "target": "cleanlink"
+        },
+        {
+            "kind": "recognizer",
+            "name": "recognizes tracked links and nothing else",
+            "negative": [
+                "https://example.com/story?id=42",
+                "utm_source=newsletter",
+                "just some words"
+            ],
+            "positive": [
+                "https://example.com/story?utm_source=newsletter",
+                "see https://example.com/item?sku=ACME-123&fbclid=AbC123 please"
+            ],
+            "target": "cleanlink"
+        }
+    ],
+    "tier": 2,
+    "title": "Link Cleaner"
+}

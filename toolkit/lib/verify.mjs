@@ -93,7 +93,7 @@ export const FIXES = {
 	block_not_allowed: 'This runtime must not carry the other runtime\'s block. Remove it.',
 	command_missing: 'bridge.command must give a command for at least one of macos, linux, windows.',
 	command_not_argv: 'The command has an unbalanced quote or a trailing backslash. Balance the quotes.',
-	command_shell_operator: 'Bolt runs the command as one program with arguments, not through a shell. Remove ; && || | ` and $( , and put multi-step logic in a script file the command calls.',
+	command_shell_operator: 'Bolt runs the command as one program with arguments, not through a shell. Remove ; && || | ` $( > and < , and put multi-step logic in a script file the command calls.',
 	command_placeholder_malformed: 'A {{variable}} is not closed or its name is wrong. Write it as {{name}} with two closing braces.',
 	command_variable_in_quotes: 'Remove the quotes around the {{variable}}. Bolt quotes variables itself; your quotes become literal characters and break the path on macOS. Write: python3 {{scripts_dir}}/x.py',
 	parse_not_allowed: `Set bridge.parse to one of: ${R.parse.join(', ')}.`,
@@ -144,28 +144,310 @@ export const FIXES = {
 	live_spec_digest_invalid: 'Set live.spec_digest to a 64-character SHA-256 hex digest.',
 	live_header: 'Use letters, digits, and - in live.headers names, ${env:NAME} only for a benign-list variable, and remove forbidden auth or hop-by-hop headers (use live.vault_item_hint for secrets).',
 	live_scripts_not_allowed: 'Remove all files under scripts/ from a runtime: live pack; live apps run zero local scripts.',
+	command_shell_eval: 'Do not invoke a shell (-c / /c / -Command) or inline script-eval placeholder; move multi-step logic into a script under scripts/ and run that directly.',
+	args_default_shell_operator: 'Remove shell metacharacters from args[].default on runtime: bridge apps.',
 };
 const fixFor = (code) => FIXES[code] || 'See the message.';
 const mk = (level, code, message, file, line) => ({ level, code, message, file, ...(line ? { line } : {}), fix: fixFor(code) });
+
+const POSIX_SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish', 'csh', 'tcsh', 'mksh']);
+const POSIX_VALUE_OPTS = new Set(['-o', '+o', '--rcfile', '--init-file', '--debug-output']);
+const FISH_VALUE_OPTS = new Set(['-o', '-C', '--init-command', '--debug', '--debug-output', '--features']);
+const PY_LONG_VALUE_OPTS = new Set([]);
+const PY_SHORT_VALUE_CHARS = 'WXQm';
+const NODE_LONG_VALUE_OPTS = new Set(['--require', '--import', '--loader', '--experimental-loader', '--conditions', '--input-type', '--env-file', '--env-file-if-exists', '--title']);
+const NODE_SHORT_VALUE_CHARS = 'rC';
+const PERL_LONG_VALUE_OPTS = new Set([]);
+const PERL_SHORT_VALUE_CHARS = 'IMm';
+const PERL_SHORT_ATTACHED_ONLY_CHARS = 'FDiCx';
+const RUBY_LONG_VALUE_OPTS = new Set(['--encoding', '--external-encoding', '--internal-encoding']);
+const RUBY_SHORT_VALUE_CHARS = 'IrCEK';
+const PHP_LONG_VALUE_OPTS = new Set([]);
+const PHP_SHORT_VALUE_CHARS = 'dcBRFEStz';
+
+function interpKind(prog) {
+	if (/^python(\d+(\.\d+)*)?$/.test(prog)) return 'python';
+	if (/^node(js)?(\d+(\.\d+)*)?$/.test(prog)) return 'node';
+	if (/^perl(\d+(\.\d+)*)?$/.test(prog)) return 'perl';
+	if (/^ruby(\d+(\.\d+)*)?$/.test(prog)) return 'ruby';
+	if (/^php(\d+(\.\d+)*)?$/.test(prog)) return 'php';
+	return null;
+}
+
+function splitArgv(cmd) {
+	const out = [];
+	let cur = '', q = null, bs = false, inTok = false;
+	for (let i = 0; i < cmd.length; i++) {
+		const c = cmd[i];
+		if (bs) {
+			bs = false;
+			if (c === '\n') continue; // POSIX line continuation: discard backslash + newline
+			if (q === '"' && !'"\\$`'.includes(c)) cur += '\\' + c;
+			else cur += c;
+			inTok = true;
+			continue;
+		}
+		if (c === '\\' && q !== "'") { bs = true; continue; }
+		if (q) { if (c === q) q = null; else cur += c; continue; }
+		if (c === '"' || c === "'") { q = c; inTok = true; continue; }
+		if (/\s/.test(c)) { if (inTok) { out.push(cur); cur = ''; inTok = false; } continue; }
+		cur += c; inTok = true;
+	}
+	if (q || bs) return null;
+	if (inTok) out.push(cur);
+	return out;
+}
+function progBase(tok) {
+	const b = String(tok || '').replace(/^.*[/\\]/, '').toLowerCase();
+	return b.replace(/\.(exe|cmd|bat)$/, '');
+}
+function isPowerShellEvalFlag(tok) {
+	const lo = tok.toLowerCase();
+	if (!lo.startsWith('-') && !lo.startsWith('/')) return false;
+	const name = lo.slice(1);
+	if (!name) return false;
+	// Exclude -con* / -conf* so -ConfigurationName is never falsely rejected.
+	if (name.startsWith('con')) return false;
+	if (name === 'c' || name === 'co' || ('command'.startsWith(name) && name.length >= 2)) return true;
+	if (name === 'cwa' || ('commandwithargs'.startsWith(name) && name.length >= 8)) return true;
+	if (name === 'e' || name === 'ec' || ('encodedcommand'.startsWith(name) && name.length >= 2)) return true;
+	return false;
+}
+function isPowerShellFileFlag(tok) {
+	const lo = tok.toLowerCase();
+	if (!lo.startsWith('-') && !lo.startsWith('/')) return false;
+	const name = lo.slice(1);
+	return name.length >= 1 && 'file'.startsWith(name);
+}
+const PWSH_VALUE_OPTS = [
+	['configurationname', 3],
+	['configurationfile', 14],
+	['custompipename', 2],
+	['executionpolicy', 2],
+	['inputformat', 2],
+	['outputformat', 2],
+	['settingsfile', 2],
+	['windowstyle', 1],
+	['workingdirectory', 2],
+	['version', 1],
+];
+function isPowerShellValueOpt(tok) {
+	const lo = tok.toLowerCase();
+	if (!lo.startsWith('-') && !lo.startsWith('/')) return false;
+	const name = lo.slice(1);
+	if (!name) return false;
+	if (name === 'ep' || name === 'ex' || name === 'if' || name === 'of' || name === 'wd' || name === 'ws') return true;
+	return PWSH_VALUE_OPTS.some(([full, minLen]) => name.length >= minLen && full.startsWith(name));
+}
+function hasPlaceholderAfter(rest, startIdx) {
+	for (let k = startIdx; k < rest.length; k++) if (rest[k].includes('{{')) return true;
+	return false;
+}
+function shellEvalProblem(f, argv) {
+	if (!argv || !argv.length) return null;
+	// Unwrap env and busybox in a single loop (handles busybox env sh -c, env busybox sh -c, env -S ...).
+	const queue = [...argv];
+	let steps = 0;
+	const bumpStep = () => {
+		if (++steps > 16) return ['command_shell_eval', `${f} stacks too many env/busybox wrappers`];
+		return null;
+	};
+	const spliceEnvSplit = (flagLabel, val) => {
+		const err = bumpStep();
+		if (err) return err;
+		if (val === undefined) return ['command_shell_eval', `${f} invokes env ${flagLabel} without an argument`];
+		const inner = splitArgv(val);
+		if (!inner || !inner.length) return ['command_shell_eval', `${f} invokes env ${flagLabel} with an unparseable command string`];
+		queue.unshift(...inner);
+		return null;
+	};
+	while (queue.length) {
+		const p = progBase(queue[0]);
+		if (p === 'busybox') {
+			const err = bumpStep();
+			if (err) return err;
+			queue.shift();
+			continue;
+		}
+		if (p === 'env') {
+			const err = bumpStep();
+			if (err) return err;
+			queue.shift();
+			while (queue.length) {
+				const t = queue[0];
+				if (t === '--') { queue.shift(); break; }
+				if (t === '-S' || t === '--split-string') {
+					queue.shift();
+					const val = queue.shift();
+					const sErr = spliceEnvSplit(t, val);
+					if (sErr) return sErr;
+					continue; // stay inside env-option loop so leading FOO=1 / -i / -u FOO inside -S are consumed
+				}
+				if (t.startsWith('--split-string=')) {
+					queue.shift();
+					const sErr = spliceEnvSplit('--split-string', t.slice('--split-string='.length));
+					if (sErr) return sErr;
+					continue;
+				}
+				if (t === '-u' || t === '-C' || t === '-a' || t === '-P' || t === '--unset' || t === '--chdir' || t === '--argv0') {
+					queue.shift(); queue.shift(); continue;
+				}
+				if (/^--(?:unset|chdir|argv0)=/.test(t) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+					queue.shift(); continue;
+				}
+				if (t.startsWith('-') && t.length > 1 && !t.startsWith('--')) {
+					const flags = t.slice(1);
+					queue.shift();
+					let handled = false;
+					for (let k = 0; k < flags.length; k++) {
+						const ch = flags[k];
+						if (ch === 'S') {
+							const inline = flags.slice(k + 1);
+							const val = inline || queue.shift();
+							const sErr = spliceEnvSplit(t, val);
+							if (sErr) return sErr;
+							handled = true;
+							break;
+						}
+						if ('uCaP'.includes(ch)) {
+							// Rest of cluster is this option's attached argument; otherwise consume next argv token.
+							if (k === flags.length - 1) queue.shift();
+							handled = true;
+							break;
+						}
+					}
+					void handled;
+					continue;
+				}
+				if (t.startsWith('-')) { queue.shift(); continue; }
+				break;
+			}
+			continue;
+		}
+		break;
+	}
+	if (!queue.length) return null;
+	const prog = progBase(queue[0]);
+	const rest = queue.slice(1);
+	if (POSIX_SHELLS.has(prog)) {
+		const valOpts = prog === 'fish' ? FISH_VALUE_OPTS : POSIX_VALUE_OPTS;
+		for (let j = 0; j < rest.length; j++) {
+			const t = rest[j];
+			if (t === '--') break;
+			if (prog === 'fish' && (t === '--command' || t.startsWith('--command='))) {
+				return ['command_shell_eval', `${f} invokes fish ${t}; Bolt runs one program without a shell`];
+			}
+			if (valOpts.has(t)) { j++; continue; }
+			if (t === '-' || (!t.startsWith('-') && !t.startsWith('+'))) break; // first positional script operand
+			if (t.startsWith('--')) continue;
+			if (/^-[A-Za-z]*c[A-Za-z]*$/.test(t)) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
+			}
+		}
+	} else if (prog === 'cmd') {
+		for (const t of rest) {
+			if (/^([/-][sqdau])*([/-][ckr])/i.test(t)) {
+				return ['command_shell_eval', `${f} invokes cmd ${t}; Bolt runs one program without a shell`];
+			}
+		}
+	} else if (prog === 'powershell' || prog === 'pwsh') {
+		for (let j = 0; j < rest.length; j++) {
+			const t = rest[j];
+			if (isPowerShellFileFlag(t)) break; // everything after -File <path> goes to the script
+			if (isPowerShellEvalFlag(t)) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
+			}
+			if (isPowerShellValueOpt(t)) { j++; continue; }
+		}
+	} else {
+		const kind = interpKind(prog);
+		if (kind) {
+			const longValOpts = kind === 'python' ? PY_LONG_VALUE_OPTS : kind === 'node' ? NODE_LONG_VALUE_OPTS : kind === 'perl' ? PERL_LONG_VALUE_OPTS : kind === 'ruby' ? RUBY_LONG_VALUE_OPTS : PHP_LONG_VALUE_OPTS;
+			const shortValChars = kind === 'python' ? PY_SHORT_VALUE_CHARS : kind === 'node' ? NODE_SHORT_VALUE_CHARS : kind === 'perl' ? PERL_SHORT_VALUE_CHARS : kind === 'ruby' ? RUBY_SHORT_VALUE_CHARS : PHP_SHORT_VALUE_CHARS;
+			const shortAttachedOnlyChars = kind === 'perl' ? PERL_SHORT_ATTACHED_ONLY_CHARS : '';
+			const evalChars = kind === 'python' ? 'c' : kind === 'node' ? 'ep' : kind === 'perl' ? 'eE' : kind === 'ruby' ? 'e' : 'r';
+			for (let j = 0; j < rest.length; j++) {
+				const t = rest[j];
+				if (t === '--') break;
+				if (kind === 'node') {
+					if (t === '--eval' || t === '--print') {
+						if (hasPlaceholderAfter(rest, j + 1)) {
+							return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
+						}
+						break;
+					}
+					if (t.startsWith('--eval=') || t.startsWith('--print=')) {
+						if (t.includes('{{') || hasPlaceholderAfter(rest, j + 1)) {
+							return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
+						}
+						break;
+					}
+				}
+				if (t.startsWith('--')) {
+					if (longValOpts.has(t)) j++;
+					continue;
+				}
+				if (t === '-' || !t.startsWith('-')) break; // first positional script operand
+				// Walk short-flag cluster left-to-right; stop at first eval char or first value-taking char.
+				const flags = t.slice(1);
+				let stopAll = false;
+				let consumeNext = false;
+				for (let k = 0; k < flags.length; k++) {
+					const ch = flags[k];
+					if (evalChars.includes(ch)) {
+						const attached = k < flags.length - 1;
+						if ((attached && t.includes('{{')) || hasPlaceholderAfter(rest, j + 1)) {
+							return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
+						}
+						stopAll = true;
+						break;
+					}
+					if (shortValChars.includes(ch)) {
+						if (kind === 'python' && ch === 'm') {
+							stopAll = true; // python -m <module> ends interpreter option parsing
+						} else if (k === flags.length - 1) {
+							consumeNext = true;
+						}
+						break;
+					}
+					if (shortAttachedOnlyChars.includes(ch)) {
+						// Optional attached argument only (e.g. perl -i[ext], -D[flags], -F[pat]): never consumes next argv token.
+						break;
+					}
+				}
+				if (stopAll) break;
+				if (consumeNext) j++;
+			}
+		}
+	}
+	return null;
+}
 
 const stripPlaceholders = (cmd) => { let out = '', rest = cmd; for (;;) { const i = rest.indexOf('{{'); if (i < 0) return out + rest; out += rest.slice(0, i); const j = rest.indexOf('}}', i + 2); if (j < 0) return out; rest = rest.slice(j + 2); } };
 // Port of the launcher validate_command_placeholders and validate_argv_template. Returns [code, message] or null.
 export function commandProblem(os, cmd) {
 	const f = `bridge.command.${os}`;
 	if (!cmd.trim()) return ['command_missing', `${f} must be non-empty`];
-	let q = null, bs = false;
-	for (let i = 0; i < cmd.length; i++) { const c = cmd[i]; if (bs) { bs = false; continue; } if (c === '\\' && q !== "'") bs = true; else if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; }
-	if (q || bs) return ['command_not_argv', `${f} is not argv-splittable (unbalanced quote or trailing backslash)`];
+	const argv = splitArgv(cmd);
+	if (!argv) return ['command_not_argv', `${f} is not argv-splittable (unbalanced quote or trailing backslash)`];
 	const audited = stripPlaceholders(cmd);
 	for (const n of R.forbidden_shell) if (audited.includes(n)) return ['command_shell_operator', `${f} contains the shell character ${n}; Bolt runs one program, not a shell`];
+	const evalProb = shellEvalProblem(f, argv);
+	if (evalProb) return evalProb;
 	let inS = false, inD = false;
 	for (let i = 0; i < cmd.length; i++) {
 		const c = cmd[i];
 		if (c === '{' && cmd[i + 1] === '{') {
 			const close = cmd.indexOf('}}', i + 2);
 			if (close < 0) return ['command_placeholder_malformed', `${f} has an unterminated {{ (missing }})`];
-			const inner = cmd.slice(i + 2, close).trim(), name = inner.split('|')[0].trim();
+			const inner = cmd.slice(i + 2, close).trim();
+			const pipeIdx = inner.indexOf('|');
+			const name = (pipeIdx < 0 ? inner : inner.slice(0, pipeIdx)).trim();
 			if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return ['command_placeholder_malformed', `${f} has a malformed variable {{${inner}}} (check for a missing brace, such as {{scripts_dir} instead of {{scripts_dir}})`];
+			if (pipeIdx >= 0) {
+				const filter = inner.slice(pipeIdx + 1);
+				for (const n of R.forbidden_shell) if (filter.includes(n)) return ['command_shell_operator', `${f} contains the shell character ${n} inside placeholder filter {{${inner}}}; Bolt runs one program, not a shell`];
+			}
 			if (inS || inD) return ['command_variable_in_quotes', `${f} puts {{${name}}} inside ${inS ? 'single' : 'double'} quotes; Bolt quotes variables itself`];
 			i = close + 1; continue;
 		}
@@ -255,7 +537,31 @@ export function checkManifests(files, opts = {}) {
 				if (m) { const nm = m[1]; if (BOLT_RULES.env.secret_name_parts.some((x) => nm.includes(x))) E('env_secret_name', `bridge.env.${e.key} passes on ${nm}, which Bolt treats as secret-bearing: it is forwarded only to apps shipped inside Bolt. Keep keys in the keychain or ~/.config/<id>/.env`, e.line ?? ln(bridge, 'env', bl)); else if (!BOLT_RULES.env.benign_passthrough.includes(nm)) E('env_not_allowed', `bridge.env.${e.key} passes on ${nm}, which is not on the launcher's list of variables an app may read`, e.line ?? ln(bridge, 'env', bl)); }
 			}
 		}
-		const args = val(root, 'args'); for (const it of args?.items || []) { const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args')); }
+		const args = val(root, 'args'); for (const it of args?.items || []) {
+			const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args'));
+			const defNode = val(it, 'default');
+			if (rt === 'bridge' && defNode !== undefined) {
+				const defLine = ln(it, 'default', ln(root, 'args'));
+				const scanDefault = (node) => {
+					if (!node) return null;
+					if (node.t === 's') {
+						for (const n of R.forbidden_shell) if (node.v.includes(n)) return [node.v, n];
+						return null;
+					}
+					if (node.t === 'l') {
+						for (const x of node.items || []) { const hit = scanDefault(x); if (hit) return hit; }
+						return null;
+					}
+					if (node.t === 'm') {
+						for (const e of node.entries || []) { const hit = scanDefault(e.value); if (hit) return hit; }
+						return null;
+					}
+					return null;
+				};
+				const hit = scanDefault(defNode);
+				if (hit) E('args_default_shell_operator', `args[].default "${hit[0]}" contains the shell character ${hit[1]}`, defLine);
+			}
+		}
 		// checks verify already makes with its own codes (top-level keys, timeout range, inline env, loopback host, method) are not reported twice
 		const DUP = new Set(['env_inline_value', 'timeout_out_of_range', 'http_host_not_loopback', 'http_method_not_allowed', 'action_kind', 'http_parse']);
 		for (const pr of a.problems.filter((x) => x.code !== 'runtime_not_allowed' && !DUP.has(x.code) && !(/^(unknown_field|missing_field)$/.test(x.code) && /^the app file/.test(x.message)) && !(x.code === 'missing_field' && /"(bridge|http|live)" is required/.test(x.message)))) add(pr.level || 'error', pr.code, pr.message, file, pr.line || ln(root, 'actions') || 1);   // a problem that knows its line (transform, recognize) points there

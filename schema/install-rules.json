@@ -25,6 +25,6 @@
     "id_pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
     "http_hosts": ["127.0.0.1", "::1", "localhost"],
     "http_methods": ["GET", "POST"],
-    "forbidden_shell": [";", "&&", "||", "|", "`", "$("]
+    "forbidden_shell": [";", "&&", "||", "|", "`", "$(", ">", "<"]
   }
 }

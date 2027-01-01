@@ -158,7 +158,8 @@ const PY_SHORT_VALUE_CHARS = 'WXQm';
 const NODE_LONG_VALUE_OPTS = new Set(['--require', '--import', '--loader', '--experimental-loader', '--conditions', '--input-type', '--env-file', '--env-file-if-exists', '--title']);
 const NODE_SHORT_VALUE_CHARS = 'rC';
 const PERL_LONG_VALUE_OPTS = new Set([]);
-const PERL_SHORT_VALUE_CHARS = 'ICMxFDi';
+const PERL_SHORT_VALUE_CHARS = 'IMm';
+const PERL_SHORT_ATTACHED_ONLY_CHARS = 'FDiCx';
 const RUBY_LONG_VALUE_OPTS = new Set(['--encoding', '--external-encoding', '--internal-encoding']);
 const RUBY_SHORT_VALUE_CHARS = 'IrCEK';
 const PHP_LONG_VALUE_OPTS = new Set([]);
@@ -363,6 +364,7 @@ function shellEvalProblem(f, argv) {
 		if (kind) {
 			const longValOpts = kind === 'python' ? PY_LONG_VALUE_OPTS : kind === 'node' ? NODE_LONG_VALUE_OPTS : kind === 'perl' ? PERL_LONG_VALUE_OPTS : kind === 'ruby' ? RUBY_LONG_VALUE_OPTS : PHP_LONG_VALUE_OPTS;
 			const shortValChars = kind === 'python' ? PY_SHORT_VALUE_CHARS : kind === 'node' ? NODE_SHORT_VALUE_CHARS : kind === 'perl' ? PERL_SHORT_VALUE_CHARS : kind === 'ruby' ? RUBY_SHORT_VALUE_CHARS : PHP_SHORT_VALUE_CHARS;
+			const shortAttachedOnlyChars = kind === 'perl' ? PERL_SHORT_ATTACHED_ONLY_CHARS : '';
 			const evalChars = kind === 'python' ? 'c' : kind === 'node' ? 'ep' : kind === 'perl' ? 'eE' : kind === 'ruby' ? 'e' : 'r';
 			for (let j = 0; j < rest.length; j++) {
 				const t = rest[j];
@@ -406,6 +408,10 @@ function shellEvalProblem(f, argv) {
 						} else if (k === flags.length - 1) {
 							consumeNext = true;
 						}
+						break;
+					}
+					if (shortAttachedOnlyChars.includes(ch)) {
+						// Optional attached argument only (e.g. perl -i[ext], -D[flags], -F[pat]): never consumes next argv token.
 						break;
 					}
 				}

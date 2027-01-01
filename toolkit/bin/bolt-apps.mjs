@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readPack, contentHash, sha, PACK_MAX_BYTES } from '../lib/pack.mjs';
 export { readPack, contentHash } from '../lib/pack.mjs';
-import { checkManifests, confirmPreview, checkPackShape, listingProblems, legacyListingProblems, topLevelKeyProblems, FIXES } from '../lib/verify.mjs';
+import { checkManifests, confirmPreview, checkPackShape, kindForManifestPath, listingMismatchProblems, listingProblems, legacyListingProblems, topLevelKeyProblems, FIXES } from '../lib/verify.mjs';
 import { get, str, notYamlHint } from '../lib/yamlsubset.mjs';
 import { assessYaml, isDeclarativeLiveGalleryEligible, plainPermission, listingPermissions, plainName, dataFilesUsed, escapeProblem, ASSESS_CODES, MAX_HASHED_FILE_BYTES } from '../lib/assess.mjs';
 export { isDeclarativeLiveGalleryEligible } from '../lib/assess.mjs';
@@ -456,10 +456,20 @@ function cmdVerify(args) {
 		if (!r.ok) findings.push({ level: 'error', code: r.code, message: r.reason, file: path.basename(f), fix: FIXES[r.code] });
 		else {
 			findings.push(...checkPackShape(r.meta, r.files, r.count));
-			const files = (r.meta.entries || []).filter((e) => ['user_utility', 'script'].includes(e.kind) && r.files.has(String(e.path).replace(/^manifests\//, ''))).map((e) => ({ path: String(e.path).replace(/^manifests\//, ''), kind: e.kind, content: r.files.get(String(e.path).replace(/^manifests\//, '')) }));
+			// Derive kind from actual manifest paths (never from bundle.json declared kind) so mislabeled or unlisted files are still assessed.
+			const files = [...r.files.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+				.map(([rel, content]) => ({ path: rel, kind: kindForManifestPath(rel), content }))
+				.filter((x) => x.kind === 'user_utility' || x.kind === 'script');
 			const minBolt = (r.meta.listing && typeof r.meta.listing === 'object' ? r.meta.listing.min_bolt_version : undefined) || (typeof r.meta.min_bolt_version === 'string' ? r.meta.min_bolt_version : undefined);
 			const c = checkManifests(files, { platformsUnknown: true, minBoltKnown: false, minBolt, appId: r.meta.pack?.pack_id }); findings.push(...c.findings);   // a pack does not record platforms, so a missing OS command is not reported here
 			confirm = confirmPreview({ apps: c.apps, files, scriptsList: files.filter((x) => x.kind === 'script').map(scriptLabel), signer: `self-signed by key ${r.meta.signer_pubkey}; identity is not verified`, unknownAssess: c.unknownAssess });
+			if (r.meta.listing !== undefined) {
+				for (const msg of listingMismatchProblems(r.meta.listing, confirm)) {
+					if (!findings.some((x) => x.code === 'listing_invalid' && x.message === msg)) {
+						findings.push({ level: 'error', code: 'listing_invalid', message: msg, file: 'bundle.json', fix: FIXES.listing_invalid });
+					}
+				}
+			}
 		}
 	}
 	const ok = !findings.some((x) => x.level === 'error');

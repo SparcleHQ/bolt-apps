@@ -730,7 +730,7 @@ export function checkPackShape(meta, man, count) {
 	// The launcher keeps every app file in one folder and macOS and Windows compare names without letter case, so utilities/cve.yaml and utilities/CVE.yaml would be one file there (the same rule layoutProblems applies to scripts/). Bolt refuses such a pack (its installer compares each path component without letter case when it registers an entry); verify used to say valid.
 	const utilLower = new Map();
 	for (const k of man.keys()) if (k.startsWith('utilities/')) { const l = k.toLowerCase(); if (utilLower.has(l)) add('error', 'utilities_case_clash', `${utilLower.get(l)} and ${k} differ only in letter case; one would replace the other on macOS and Windows`, k); else utilLower.set(l, k); }
-	if (meta.manifest_count !== undefined && meta.manifest_count !== man.size) add('error', 'manifest_count_mismatch', `bundle.json says manifest_count ${meta.manifest_count}, but the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}`, 'bundle.json');
+	if (meta.manifest_count !== man.size) add('error', 'manifest_count_mismatch', meta.manifest_count === undefined ? `bundle.json is missing manifest_count, and the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}` : `bundle.json says manifest_count ${meta.manifest_count}, but the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}`, 'bundle.json');
 	for (const k of man.keys()) if (!listed.has(`manifests/${k}`)) add('error', 'file_not_listed', `manifests/${k} is in the pack but bundle.json does not list it`, `manifests/${k}`);
 	return out;
 }

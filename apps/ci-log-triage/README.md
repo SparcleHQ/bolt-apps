@@ -15,7 +15,7 @@ Input:
 2026-12-17T09:10:01Z INFO checkout complete
 2026-12-17T09:10:02Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com
 2026-12-17T09:10:04Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com
-2026-12-17T09:10:05Z FATAL auth key sk-demo-0123456789abcdefghij rejected with api_key=demo_99887766
+2026-12-17T09:10:05Z FATAL auth key gho_demo0123456789ab rejected with api_key=demo_99887766
 ```
 
 Result:

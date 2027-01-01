@@ -19,7 +19,7 @@
       "kind": "transform",
       "name": "keeps failure lines, strips timestamps, scrubs tokens and emails, and drops repeats",
       "target": "ci-log-triage",
-      "input": "2026-12-17T09:10:01Z INFO checkout complete\n2026-12-17T09:10:02Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:03Z WARN retrying step 2\n2026-12-17T09:10:04Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:05Z FATAL auth key sk-demo-0123456789abcdefghij rejected with api_key=demo_99887766",
+      "input": "2026-12-17T09:10:01Z INFO checkout complete\n2026-12-17T09:10:02Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:03Z WARN retrying step 2\n2026-12-17T09:10:04Z ERROR request failed with Bearer tok-demo-9876543210 for alice@example.com\n2026-12-17T09:10:05Z FATAL auth key gho_demo0123456789ab rejected with api_key=demo_99887766",
       "expect": "ERROR request failed with Bearer [REDACTED_TOKEN] for [REDACTED_EMAIL]\nFATAL auth key [REDACTED_SECRET] rejected with [REDACTED_CREDENTIAL]"
     },
     {

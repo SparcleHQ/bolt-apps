@@ -442,7 +442,10 @@ def load():
     deadline = time.monotonic() + WALL_BUDGET_S
 
     def fetch_cursor_pages(base_path, list_key, max_pages=MAX_PAGES):
-        """Fetch Mercury list endpoint using page.nextPage / start_after cursor."""
+        """Fetch Mercury list endpoint using page.nextPage / start_after cursor.
+
+        Returns (items, ok, err_code, truncated, timed_out).
+        """
         items = []
         seen_cursors = set()
         cur_path = base_path
@@ -450,20 +453,13 @@ def load():
         for page in range(max_pages):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                if page > 0:
-                    truncated = True
-                    return items, True, None, truncated
-                return None, False, None, False
+                return (items if items else None), bool(items), None, False, True
             try:
                 data = http_get(DEFAULT_BASE, key, cur_path, timeout=remaining)
             except urllib.error.HTTPError as e:
-                if items:
-                    return items, True, None, True
-                return None, False, e.code, False
+                return (items if items else None), False, e.code, False, False
             except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-                if items:
-                    return items, True, None, True
-                return None, False, None, False
+                return (items if items else None), False, None, False, False
             if isinstance(data, dict) and isinstance(data.get(list_key), list):
                 batch = data[list_key]
                 page_meta = data.get("page") if isinstance(data.get("page"), dict) else {}
@@ -472,9 +468,7 @@ def load():
                 items.extend(data)
                 break
             else:
-                if items:
-                    return items, True, None, True
-                return None, False, None, False
+                return (items if items else None), False, None, False, False
             if not batch:
                 break
             items.extend(batch)
@@ -486,32 +480,28 @@ def load():
             seen_cursors.add(next_cur)
             sep = "&" if "?" in base_path else "?"
             cur_path = "%s%sstart_after=%s" % (base_path, sep, urllib.parse.quote(next_cur, safe=""))
-        return items, True, None, truncated
+        return items, True, None, truncated, False
 
     def fetch_offset_pages(base_path, list_key, limit=PAGE_LIMIT, max_pages=MAX_PAGES):
-        """Fetch Mercury transactions endpoint using limit/offset and total."""
+        """Fetch Mercury transactions endpoint using limit/offset and total.
+
+        Returns (items, ok, err_code, truncated, timed_out).
+        """
         items = []
         offset = 0
         truncated = False
         for page in range(max_pages):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                if items:
-                    truncated = True
-                    return items, True, None, truncated
-                return None, False, None, False
+                return (items if items else None), bool(items), None, False, True
             sep = "&" if "?" in base_path else "?"
             cur_path = "%s%slimit=%d&offset=%d" % (base_path, sep, limit, offset)
             try:
                 data = http_get(DEFAULT_BASE, key, cur_path, timeout=remaining)
             except urllib.error.HTTPError as e:
-                if items:
-                    return items, True, None, True
-                return None, False, e.code, False
+                return (items if items else None), False, e.code, False, False
             except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-                if items:
-                    return items, True, None, True
-                return None, False, None, False
+                return (items if items else None), False, None, False, False
             if isinstance(data, dict) and isinstance(data.get(list_key), list):
                 batch = data[list_key]
                 raw_total = data.get("total")
@@ -520,29 +510,30 @@ def load():
                 items.extend(data)
                 break
             else:
-                if items:
-                    return items, True, None, True
-                return None, False, None, False
+                return (items if items else None), False, None, False, False
             if not batch:
                 break
             items.extend(batch)
             offset += len(batch)
-            if (total is not None and offset >= total) or len(batch) < limit:
+            if total is not None:
+                if offset >= total:
+                    break
+            elif len(batch) < limit:
                 break
             if page + 1 >= max_pages:
                 truncated = True
                 break
-        return items, True, None, truncated
+        return items, True, None, truncated, False
 
     with ThreadPoolExecutor(max_workers=3) as ex:
         fa = ex.submit(fetch_cursor_pages, "/api/v1/accounts", "accounts")
         ft = ex.submit(fetch_cursor_pages, "/api/v1/treasury", "accounts")
         fc = ex.submit(fetch_cursor_pages, "/api/v1/cards", "cards")
-        raw_accts, ok_a, err_a, trunc_a = fa.result()
-        raw_treas, ok_t, _, trunc_t = ft.result()
-        raw_cards, ok_c, _, trunc_c = fc.result()
+        raw_accts, ok_a, err_a, trunc_a, to_a = fa.result()
+        raw_treas, ok_t, _, trunc_t, to_t = ft.result()
+        raw_cards, ok_c, _, trunc_c, to_c = fc.result()
 
-    if not ok_a:
+    if raw_accts is None:
         if err_a in (401, 403):
             emit(error_rows(
                 "Mercury rejected the token",
@@ -565,45 +556,60 @@ def load():
     txns = []
     failed = []
     notes = []
-    if trunc_a:
+    timed_out = bool(to_a or to_t or to_c)
+    if not ok_a:
+        failed.append("accounts")
+    elif trunc_a:
         notes.append("Fetched first %d accounts (more available)" % len(accts))
+    if to_a:
+        notes.append("Accounts pagination stopped early due to timeout")
     if not ok_t:
         failed.append("treasury")
     elif trunc_t:
         notes.append("Fetched first %d treasury accounts (more available)" % len(raw_treas or []))
+    if to_t:
+        notes.append("Treasury pagination stopped early due to timeout")
     if not ok_c:
         failed.append("cards")
     elif trunc_c:
         notes.append("Fetched first %d cards (more available)" % len(raw_cards or []))
+    if to_c:
+        notes.append("Cards pagination stopped early due to timeout")
 
     def collect(acct):
         aid = acct.get("id") or ""
         if not ID_RE.match(aid):
-            return [], True, False
-        items, ok, _, trunc = fetch_offset_pages("/api/v1/account/%s/transactions" % aid, "transactions")
-        if not ok:
-            return [], False, False
+            return [], True, False, False
+        items, ok, _, trunc, t_out = fetch_offset_pages("/api/v1/account/%s/transactions" % aid, "transactions")
+        if not items:
+            return [], ok, False, t_out
         res = []
         for t in items:
             if isinstance(t, dict):
                 row = dict(t)
                 row["accountName"] = acct.get("name") or "Account"
                 res.append(row)
-        return res, True, trunc
+        return res, ok, trunc, t_out
 
     txn_truncated = False
+    txn_timed_out = False
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for batch, ok, trunc in ex.map(collect, accts[:MAX_ACCOUNTS]):
+        for batch, ok, trunc, t_out in ex.map(collect, accts[:MAX_ACCOUNTS]):
             if not ok:
                 failed.append("transactions")
             if trunc:
                 txn_truncated = True
+            if t_out:
+                txn_timed_out = True
             txns.extend(batch)
 
     if len(accts) > MAX_ACCOUNTS:
         notes.append("Transactions loaded for first %d of %d accounts" % (MAX_ACCOUNTS, len(accts)))
     if txn_truncated:
-        notes.append("Transaction pagination capped to stay within timeout")
+        notes.append("Transaction pagination capped at %d pages per account" % MAX_PAGES)
+    if txn_timed_out:
+        timed_out = True
+        notes.append("Transaction pagination stopped early due to timeout")
     if len(txns) > MAX_TXNS:
         notes.append("Showing latest %d of %d fetched transactions" % (MAX_TXNS, len(txns)))
 
@@ -615,9 +621,10 @@ def load():
         "transactions": txns[:MAX_TXNS],
         "cards": raw_cards or [],
     })
-    if not failed:
+    if not failed and not timed_out:
         write_cache(cpath, {"data": data, "notes": notes})
-    return data, False, "Live" if not failed else "Live (partial)", sorted(set(failed)), notes
+    is_partial = bool(failed or timed_out)
+    return data, False, "Live" if not is_partial else "Live (partial)", sorted(set(failed)), notes
 
 
 def make_row(title, subtitle, open_url=None, copy_text=None, nav_view=None, nav_label=None, **extra):

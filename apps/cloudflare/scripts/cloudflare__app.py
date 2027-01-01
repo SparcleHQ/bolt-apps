@@ -32,7 +32,7 @@ FIXTURE_FILE = os.path.join(HERE, "cloudflare__fixtures.json")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 MAX_BYTES = 4 * 1024 * 1024
 MAX_PAGES = 5
-ZONES_PER_PAGE = 100
+ZONES_PER_PAGE = 50
 DNS_PER_PAGE = 100
 ACCOUNTS_PER_PAGE = 50
 MAX_DETAIL_ZONES = 15
@@ -303,13 +303,14 @@ def http_get(base, key, path, timeout=10):
 
 
 def http_get_paginated(base, key, base_path, per_page=100, max_pages=MAX_PAGES, deadline=None):
-    """Fetch up to max_pages using Cloudflare v4 page/per_page & result_info. Returns (items, truncated)."""
+    """Fetch up to max_pages using Cloudflare v4 page/per_page & result_info. Returns (items, truncated, timed_out)."""
     items = []
     truncated = False
+    timed_out = False
     for page in range(1, max_pages + 1):
         remaining = 10.0 if deadline is None else deadline - time.monotonic()
         if deadline is not None and remaining <= 0:
-            truncated = True
+            timed_out = True
             break
         sep = "&" if "?" in base_path else "?"
         path = "%s%sper_page=%d&page=%d" % (base_path, sep, per_page, page)
@@ -329,7 +330,7 @@ def http_get_paginated(base, key, base_path, per_page=100, max_pages=MAX_PAGES, 
         if page >= max_pages:
             truncated = True
             break
-    return items, truncated
+    return items, truncated, timed_out
 
 
 def error_rows(title, subtitle, msg):
@@ -369,11 +370,15 @@ def load():
 
     deadline = time.monotonic() + WALL_BUDGET_S
     notes = []
+    timed_out = False
     auth_err = []
     try:
-        zones, zones_trunc = http_get_paginated(
+        zones, zones_trunc, zones_to = http_get_paginated(
             DEFAULT_BASE, key, "/client/v4/zones", per_page=ZONES_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
         )
+        if zones_to:
+            timed_out = True
+            notes.append("Zone pagination stopped early due to timeout")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             auth_err.append(e.code)
@@ -402,19 +407,21 @@ def load():
     dns_rows = []
     workers = []
     dns_trunc_zones = []
+    zone_timed_out = []
 
     def load_zone(z):
         zid = str(z.get("id") or "")
         zname = str(z.get("name") or "zone")
         if not ID_RE.match(zid):
-            return None, [], True, False
+            return None, [], True, False, False, zname
         ssl_item = None
         dns_items = []
         ok = True
         d_trunc = False
+        d_to = False
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            return None, [], True, True
+            return None, [], True, False, True, zname
         try:
             s = http_get(DEFAULT_BASE, key, "/client/v4/zones/%s/settings/ssl" % zid, timeout=remaining)
             if isinstance(s, dict):
@@ -422,7 +429,7 @@ def load():
         except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
             ok = False
         try:
-            recs, d_trunc = http_get_paginated(
+            recs, d_trunc, d_to = http_get_paginated(
                 DEFAULT_BASE, key, "/client/v4/zones/%s/dns_records" % zid, per_page=DNS_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
             )
             if isinstance(recs, list):
@@ -433,24 +440,32 @@ def load():
                         dns_items.append(row)
         except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
             ok = False
-        return ssl_item, dns_items, ok, d_trunc
+        return ssl_item, dns_items, ok, d_trunc, d_to, zname
 
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for s_item, d_items, ok, d_trunc in ex.map(load_zone, selected):
+        for s_item, d_items, ok, d_trunc, d_to, zname in ex.map(load_zone, selected):
             if s_item:
                 ssl_rows.append(s_item)
             dns_rows.extend(d_items)
             if not ok:
                 failed.append("zone_details")
             if d_trunc:
-                dns_trunc_zones.append(s_item["zone"] if s_item else "zone")
+                dns_trunc_zones.append(zname)
+            if d_to:
+                zone_timed_out.append(zname)
     if dns_trunc_zones:
-        notes.append("DNS pagination capped for %d zone(s) to stay within timeout" % len(dns_trunc_zones))
+        notes.append("DNS pagination capped for %d zone(s): %s" % (len(dns_trunc_zones), ", ".join(dns_trunc_zones[:3])))
+    if zone_timed_out:
+        timed_out = True
+        notes.append("Zone SSL/DNS fetch stopped early due to timeout for %d zone(s): %s" % (len(zone_timed_out), ", ".join(zone_timed_out[:3])))
 
     try:
-        accts, accts_trunc = http_get_paginated(
+        accts, accts_trunc, accts_to = http_get_paginated(
             DEFAULT_BASE, key, "/client/v4/accounts", per_page=ACCOUNTS_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
         )
+        if accts_to:
+            timed_out = True
+            notes.append("Accounts pagination stopped early due to timeout")
         if accts_trunc:
             notes.append("Fetched first %d accounts (more available)" % len(accts))
         valid_accts = [a for a in accts if isinstance(a, dict) and ID_RE.match(str(a.get("id") or ""))]
@@ -461,7 +476,8 @@ def load():
         for acct in valid_accts[:MAX_WORKER_ACCOUNTS]:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                notes.append("Workers fetch capped to stay within timeout")
+                timed_out = True
+                notes.append("Workers fetch stopped early due to timeout")
                 break
             aid = str(acct.get("id") or "")
             try:
@@ -496,9 +512,10 @@ def load():
         "workers": workers,
     })
     failed_unique = sorted(set(failed))
-    if not failed_unique:
+    if not failed_unique and not timed_out:
         write_cache(cpath, {"data": data, "notes": notes})
-    return data, False, "Live" if not failed_unique else "Live (partial)", failed_unique, notes
+    is_partial = bool(failed_unique or timed_out)
+    return data, False, "Live" if not is_partial else "Live (partial)", failed_unique, notes
 
 
 def make_row(title, subtitle, open_url=None, copy_text=None, nav_view=None, nav_label=None, **extra):

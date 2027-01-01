@@ -385,19 +385,20 @@ def http_get(base, key, path, timeout=10):
 
 
 def http_get_paginated(base, key, path, max_pages=MAX_PAGES, deadline=None):
-    """Fetch up to max_pages using Stripe's starting_after cursor. Returns (data, truncated)."""
+    """Fetch up to max_pages using Stripe's starting_after cursor. Returns (data, truncated, timed_out)."""
     items = []
     seen_cursors = set()
     cur_path = path
     truncated = False
+    timed_out = False
     for page in range(max_pages):
         remaining = 10.0 if deadline is None else deadline - time.monotonic()
         if deadline is not None and remaining <= 0:
-            truncated = True
+            timed_out = True
             break
         data = http_get_json(base, key, cur_path, timeout=remaining)
         if not (isinstance(data, dict) and data.get("object") == "list" and isinstance(data.get("data"), list)):
-            return (data if isinstance(data, (dict, list)) else []), False
+            return (data if isinstance(data, (dict, list)) else []), False, False
         batch = data["data"]
         if not batch:
             break
@@ -414,7 +415,7 @@ def http_get_paginated(base, key, path, max_pages=MAX_PAGES, deadline=None):
         seen_cursors.add(last_id)
         sep = "&" if "?" in path else "?"
         cur_path = "%s%sstarting_after=%s" % (path, sep, urllib.parse.quote(last_id, safe=""))
-    return items, truncated
+    return items, truncated, timed_out
 
 
 def error_rows(title, subtitle, msg):
@@ -460,24 +461,28 @@ def load():
         k, p = item
         try:
             if k == "balance":
-                return k, http_get(DEFAULT_BASE, key, p), False
-            val, trunc = http_get_paginated(DEFAULT_BASE, key, p, max_pages=MAX_PAGES, deadline=deadline)
-            return k, val, trunc
+                return k, http_get(DEFAULT_BASE, key, p), False, False
+            val, trunc, t_out = http_get_paginated(DEFAULT_BASE, key, p, max_pages=MAX_PAGES, deadline=deadline)
+            return k, val, trunc, t_out
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 auth_err.append(e.code)
             else:
                 http_err.append(e.code)
-            return k, None, False
+            return k, None, False, False
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-            return k, None, False
+            return k, None, False, False
 
     res = {}
+    timed_out = False
     with ThreadPoolExecutor(max_workers=5) as ex:
-        for k, val, trunc in ex.map(one, PATHS.items()):
+        for k, val, trunc, t_out in ex.map(one, PATHS.items()):
             res[k] = val
             if trunc and isinstance(val, list):
                 notes.append("Fetched first %d %s (more available)" % (len(val), k))
+            if t_out:
+                timed_out = True
+                notes.append("%s pagination stopped early due to timeout" % k.title())
 
     if auth_err and all(v is None for v in res.values()):
         emit(error_rows(
@@ -503,9 +508,10 @@ def load():
 
     failed = sorted(k for k, v in res.items() if v is None)
     data = normalize_data(res)
-    if not failed:
+    if not failed and not timed_out:
         write_cache(cpath, {"data": data, "notes": notes})
-    return data, False, "Live" if not failed else "Live (partial)", failed, notes
+    is_partial = bool(failed or timed_out)
+    return data, False, "Live" if not is_partial else "Live (partial)", failed, notes
 
 
 def make_row(title, subtitle, open_url=None, copy_text=None, nav_view=None, nav_label=None, **extra):

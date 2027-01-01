@@ -133,3 +133,21 @@ presentation:
 actions:
   - { id: open, kind: url, target: row, label: Open, url_template: "{{row.open_url}}" }
   - { id: copy, kind: composer, target: row, label: Copy, insert: "{{row.copy_text}}" }
+permissions:
+  exec:
+    - program: python3
+      args:
+        - ["{{scripts_dir}}/repo-radar__radar.py", { arg: view }, { arg: p1 }, { arg: p2 }, { arg: p3 }, { arg: p4 }, "{{scripts_dir}}/repo-radar__config.json", "{{scripts_dir}}/repo-radar__fixtures.json", "{{scripts_dir}}/repo-radar__bolt_app_kit.py"]
+    - program: python
+      args:
+        - ["{{scripts_dir}}/repo-radar__radar.py", { arg: view }, { arg: p1 }, { arg: p2 }, { arg: p3 }, { arg: p4 }, "{{scripts_dir}}/repo-radar__config.json", "{{scripts_dir}}/repo-radar__fixtures.json", "{{scripts_dir}}/repo-radar__bolt_app_kit.py"]
+  links: [github.com, news.ycombinator.com, www.npmjs.com, osv.dev]
+  network:
+    - { host: api.github.com, methods: [GET] }
+    - { host: registry.npmjs.org, methods: [GET] }
+    - { host: api.npmjs.org, methods: [GET] }
+    - { host: api.osv.dev, methods: [POST] }
+    - { host: hn.algolia.com, methods: [GET] }
+  files: { read: [scripts], write: [state] }
+  secrets:
+    - { name: GITHUB_TOKEN, host: api.github.com }

@@ -4,7 +4,7 @@
 Views:    overview | zones | dns | ssl | workers
 Filter:   =cloudflare <view> <substring>
 Key:      BOLT_VAULT_CLOUDFLARE_API_TOKEN (Boltex Vault) -> CLOUDFLARE_API_TOKEN -> ~/.config/bolt-cloudflare/.env
-Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, BOLT_CLOUDFLARE_FIXTURE=<path>, or no token.
+Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, or BOLT_CLOUDFLARE_FIXTURE=<path>.
 """
 import collections
 import hashlib
@@ -31,6 +31,13 @@ ENV_FILE = os.path.expanduser("~/.config/bolt-cloudflare/.env")
 FIXTURE_FILE = os.path.join(HERE, "cloudflare__fixtures.json")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 MAX_BYTES = 4 * 1024 * 1024
+MAX_PAGES = 5
+ZONES_PER_PAGE = 50
+DNS_PER_PAGE = 100
+ACCOUNTS_PER_PAGE = 50
+MAX_DETAIL_ZONES = 15
+MAX_WORKER_ACCOUNTS = 10
+WALL_BUDGET_S = 18.0
 VIEWS = ("overview", "zones", "dns", "ssl", "workers")
 
 
@@ -268,7 +275,7 @@ def _validate_api_base(base, expected_host):
     return "https://" + expected_host
 
 
-def http_get(base, key, path):
+def http_get_body(base, key, path, timeout=10):
     clean_base = _validate_api_base(base, "api.cloudflare.com")
     req = urllib.request.Request(
         clean_base + path,
@@ -280,14 +287,50 @@ def http_get(base, key, path):
         },
     )
     opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(req, timeout=10) as r:
+    with opener.open(req, timeout=max(1.0, min(10.0, timeout))) as r:
         raw = r.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("response too large")
     body = json.loads(raw.decode("utf-8", "replace") or "null")
     if isinstance(body, dict) and body.get("success") is False:
         raise ValueError("cloudflare api returned failure")
+    return body
+
+
+def http_get(base, key, path, timeout=10):
+    body = http_get_body(base, key, path, timeout=timeout)
     return body.get("result") if isinstance(body, dict) else []
+
+
+def http_get_paginated(base, key, base_path, per_page=100, max_pages=MAX_PAGES, deadline=None):
+    """Fetch up to max_pages using Cloudflare v4 page/per_page & result_info. Returns (items, truncated, timed_out)."""
+    items = []
+    truncated = False
+    timed_out = False
+    for page in range(1, max_pages + 1):
+        remaining = 10.0 if deadline is None else deadline - time.monotonic()
+        if deadline is not None and remaining <= 0:
+            timed_out = True
+            break
+        sep = "&" if "?" in base_path else "?"
+        path = "%s%sper_page=%d&page=%d" % (base_path, sep, per_page, page)
+        body = http_get_body(base, key, path, timeout=remaining)
+        batch = body.get("result") if isinstance(body, dict) else None
+        if not isinstance(batch, list) or not batch:
+            break
+        items.extend(batch)
+        ri = body.get("result_info") if isinstance(body, dict) and isinstance(body.get("result_info"), dict) else {}
+        total_pages = ri.get("total_pages")
+        has_total = isinstance(total_pages, int) and not isinstance(total_pages, bool) and total_pages > 0
+        if has_total:
+            if page >= total_pages:
+                break
+        elif len(batch) < per_page:
+            break
+        if page >= max_pages:
+            truncated = True
+            break
+    return items, truncated, timed_out
 
 
 def error_rows(title, subtitle, msg):
@@ -308,13 +351,11 @@ def load():
 
     key = find_key()
     if not key:
-        if fx_env == "0":
-            emit(error_rows(
-                "Add your Cloudflare API token",
-                "Open =cloudflare Settings -> Cloudflare API Token",
-                "Create a scoped read-only API token in Cloudflare and save it in Boltex Vault.",
-            ))
-        return load_fixture(), True, "Sample preview (add read-only token in Settings)", [], []
+        emit(error_rows(
+            "Add your Cloudflare API token",
+            "Open =cloudflare Settings -> Cloudflare API Token",
+            "Create a scoped read-only API token in Cloudflare and save it in Boltex Vault.",
+        ))
 
     zfilter = (os.environ.get("BOLT_SETTING_ZONE_FILTER") or "").strip().lower()
     ttl = cache_ttl()
@@ -327,9 +368,17 @@ def load():
             return normalize_data(cached["data"]), False, "Live (cached)", [], cached_notes
         return normalize_data(cached), False, "Live (cached)", [], []
 
+    deadline = time.monotonic() + WALL_BUDGET_S
+    notes = []
+    timed_out = False
     auth_err = []
     try:
-        zones = http_get(DEFAULT_BASE, key, "/client/v4/zones?per_page=25") or []
+        zones, zones_trunc, zones_to = http_get_paginated(
+            DEFAULT_BASE, key, "/client/v4/zones", per_page=ZONES_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
+        )
+        if zones_to:
+            timed_out = True
+            notes.append("Zone pagination stopped early due to timeout")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             auth_err.append(e.code)
@@ -347,32 +396,42 @@ def load():
 
     if not isinstance(zones, list):
         zones = []
-    notes = []
+    if zones_trunc:
+        notes.append("Fetched first %d zones (more available)" % len(zones))
     matching = [z for z in zones if isinstance(z, dict) and (not zfilter or zfilter in str(z.get("name") or "").lower())]
-    selected = matching[:5]
-    if len(matching) > 5:
-        notes.append("Showing DNS/SSL details for first 5 of %d zones (set Zone Filter to narrow)" % len(matching))
+    selected = matching[:MAX_DETAIL_ZONES]
+    if len(matching) > MAX_DETAIL_ZONES:
+        notes.append("Showing DNS/SSL details for first %d of %d zones (set Zone Filter to narrow)" % (MAX_DETAIL_ZONES, len(matching)))
     failed = []
     ssl_rows = []
     dns_rows = []
     workers = []
+    dns_trunc_zones = []
+    zone_timed_out = []
 
     def load_zone(z):
         zid = str(z.get("id") or "")
         zname = str(z.get("name") or "zone")
         if not ID_RE.match(zid):
-            return None, [], True
+            return None, [], True, False, False, zname
         ssl_item = None
         dns_items = []
         ok = True
+        d_trunc = False
+        d_to = False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None, [], True, False, True, zname
         try:
-            s = http_get(DEFAULT_BASE, key, "/client/v4/zones/%s/settings/ssl" % zid)
+            s = http_get(DEFAULT_BASE, key, "/client/v4/zones/%s/settings/ssl" % zid, timeout=remaining)
             if isinstance(s, dict):
                 ssl_item = {"zone": zname, "mode": str(s.get("value") or "unknown"), "status": str(z.get("status") or "active")}
         except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
             ok = False
         try:
-            recs = http_get(DEFAULT_BASE, key, "/client/v4/zones/%s/dns_records?per_page=50" % zid)
+            recs, d_trunc, d_to = http_get_paginated(
+                DEFAULT_BASE, key, "/client/v4/zones/%s/dns_records" % zid, per_page=DNS_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
+            )
             if isinstance(recs, list):
                 for r in recs:
                     if isinstance(r, dict):
@@ -381,26 +440,63 @@ def load():
                         dns_items.append(row)
         except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
             ok = False
-        return ssl_item, dns_items, ok
+        return ssl_item, dns_items, ok, d_trunc, d_to, zname
 
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for s_item, d_items, ok in ex.map(load_zone, selected):
+        for s_item, d_items, ok, d_trunc, d_to, zname in ex.map(load_zone, selected):
             if s_item:
                 ssl_rows.append(s_item)
             dns_rows.extend(d_items)
             if not ok:
                 failed.append("zone_details")
+            if d_trunc:
+                dns_trunc_zones.append(zname)
+            if d_to:
+                zone_timed_out.append(zname)
+    if dns_trunc_zones:
+        notes.append("DNS pagination capped for %d zone(s): %s" % (len(dns_trunc_zones), ", ".join(dns_trunc_zones[:3])))
+    if zone_timed_out:
+        timed_out = True
+        notes.append("Zone SSL/DNS fetch stopped early due to timeout for %d zone(s): %s" % (len(zone_timed_out), ", ".join(zone_timed_out[:3])))
 
     try:
-        accts = http_get(DEFAULT_BASE, key, "/client/v4/accounts?per_page=5") or []
-        if isinstance(accts, list) and len(accts) > 1:
-            notes.append("Showing Workers for first account only (%d accounts found)" % len(accts))
-        if isinstance(accts, list) and accts and isinstance(accts[0], dict):
-            aid = str(accts[0].get("id") or "")
-            if ID_RE.match(aid):
-                ws = http_get(DEFAULT_BASE, key, "/client/v4/accounts/%s/workers/scripts" % aid) or []
+        accts, accts_trunc, accts_to = http_get_paginated(
+            DEFAULT_BASE, key, "/client/v4/accounts", per_page=ACCOUNTS_PER_PAGE, max_pages=MAX_PAGES, deadline=deadline
+        )
+        if accts_to:
+            timed_out = True
+            notes.append("Accounts pagination stopped early due to timeout")
+        if accts_trunc:
+            notes.append("Fetched first %d accounts (more available)" % len(accts))
+        valid_accts = [a for a in accts if isinstance(a, dict) and ID_RE.match(str(a.get("id") or ""))]
+        if len(valid_accts) > MAX_WORKER_ACCOUNTS:
+            notes.append("Showing Workers for first %d of %d accounts" % (MAX_WORKER_ACCOUNTS, len(valid_accts)))
+        workers_denied = 0
+        workers_failed = 0
+        for acct in valid_accts[:MAX_WORKER_ACCOUNTS]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                notes.append("Workers fetch stopped early due to timeout")
+                break
+            aid = str(acct.get("id") or "")
+            try:
+                ws = http_get(DEFAULT_BASE, key, "/client/v4/accounts/%s/workers/scripts" % aid, timeout=remaining) or []
                 if isinstance(ws, list):
-                    workers = [w for w in ws if isinstance(w, dict)]
+                    for w in ws:
+                        if isinstance(w, dict):
+                            workers.append(w)
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    workers_denied += 1
+                else:
+                    workers_failed += 1
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
+                workers_failed += 1
+        if workers_denied:
+            notes.append("Workers scope not granted on %d account(s) (optional)" % workers_denied)
+        if workers_failed:
+            failed.append("workers")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             notes.append("Workers scope not granted on token (optional)")
@@ -416,9 +512,10 @@ def load():
         "workers": workers,
     })
     failed_unique = sorted(set(failed))
-    if not failed_unique:
+    if not failed_unique and not timed_out:
         write_cache(cpath, {"data": data, "notes": notes})
-    return data, False, "Live" if not failed_unique else "Live (partial)", failed_unique, notes
+    is_partial = bool(failed_unique or timed_out)
+    return data, False, "Live" if not is_partial else "Live (partial)", failed_unique, notes
 
 
 def make_row(title, subtitle, open_url=None, copy_text=None, nav_view=None, nav_label=None, **extra):

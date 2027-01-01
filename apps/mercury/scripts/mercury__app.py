@@ -4,7 +4,7 @@
 Views:    overview | accounts | transactions | treasury | cards
 Filter:   =mercury <view> <substring>
 Key:      BOLT_VAULT_MERCURY_API_TOKEN (Boltex Vault) -> MERCURY_API_TOKEN -> ~/.config/bolt-mercury/.env
-Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, BOLT_MERCURY_FIXTURE=<path>, or no token.
+Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, or BOLT_MERCURY_FIXTURE=<path>.
 Privacy:  Masks account & card numbers to last 4 digits ONLY. Never emits routing numbers.
 """
 import hashlib
@@ -31,6 +31,11 @@ ENV_FILE = os.path.expanduser("~/.config/bolt-mercury/.env")
 FIXTURE_FILE = os.path.join(HERE, "mercury__fixtures.json")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
 MAX_BYTES = 4 * 1024 * 1024
+MAX_PAGES = 5
+PAGE_LIMIT = 100
+MAX_ACCOUNTS = 20
+MAX_TXNS = 500
+WALL_BUDGET_S = 18.0
 VIEWS = ("overview", "accounts", "transactions", "treasury", "cards")
 
 
@@ -381,7 +386,7 @@ def _validate_api_base(base, expected_host):
     return "https://" + expected_host
 
 
-def http_get(base, key, path):
+def http_get(base, key, path, timeout=10):
     clean_base = _validate_api_base(base, "api.mercury.com")
     req = urllib.request.Request(
         clean_base + path,
@@ -393,7 +398,7 @@ def http_get(base, key, path):
         },
     )
     opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(req, timeout=10) as r:
+    with opener.open(req, timeout=max(1.0, min(10.0, timeout))) as r:
         raw = r.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("response too large")
@@ -418,13 +423,11 @@ def load():
 
     key = find_key()
     if not key:
-        if fx_env == "0":
-            emit(error_rows(
-                "Add your Mercury API token",
-                "Open =mercury Settings -> Mercury Read-Only API Token",
-                "Create a Read Only token in Mercury and save it in Boltex Vault.",
-            ))
-        return load_fixture(), True, "Sample preview (add read-only token in Settings)", [], []
+        emit(error_rows(
+            "Add your Mercury API token",
+            "Open =mercury Settings -> Mercury Read-Only API Token",
+            "Create a Read Only token in Mercury and save it in Boltex Vault.",
+        ))
 
     ttl = cache_ttl()
     cpath = cache_path(DEFAULT_BASE, key)
@@ -436,26 +439,108 @@ def load():
             return normalize_data(cached["data"]), False, "Live (cached)", [], cached_notes
         return normalize_data(cached), False, "Live (cached)", [], []
 
-    def fetch_json(path, list_key):
-        try:
-            data = http_get(DEFAULT_BASE, key, path)
+    deadline = time.monotonic() + WALL_BUDGET_S
+
+    def fetch_cursor_pages(base_path, list_key, max_pages=MAX_PAGES):
+        """Fetch Mercury list endpoint using page.nextPage / start_after cursor."""
+        items = []
+        seen_cursors = set()
+        cur_path = base_path
+        truncated = False
+        for page in range(max_pages):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                if page > 0:
+                    truncated = True
+                    return items, True, None, truncated
+                return None, False, None, False
+            try:
+                data = http_get(DEFAULT_BASE, key, cur_path, timeout=remaining)
+            except urllib.error.HTTPError as e:
+                if items:
+                    return items, True, None, True
+                return None, False, e.code, False
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
+                if items:
+                    return items, True, None, True
+                return None, False, None, False
             if isinstance(data, dict) and isinstance(data.get(list_key), list):
-                return data[list_key], True, None
-            if isinstance(data, list):
-                return data, True, None
-            return None, False, None
-        except urllib.error.HTTPError as e:
-            return None, False, e.code
-        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-            return None, False, None
+                batch = data[list_key]
+                page_meta = data.get("page") if isinstance(data.get("page"), dict) else {}
+                next_cur = page_meta.get("nextPage")
+            elif isinstance(data, list):
+                items.extend(data)
+                break
+            else:
+                if items:
+                    return items, True, None, True
+                return None, False, None, False
+            if not batch:
+                break
+            items.extend(batch)
+            if not isinstance(next_cur, str) or not next_cur or next_cur in seen_cursors:
+                break
+            if page + 1 >= max_pages:
+                truncated = True
+                break
+            seen_cursors.add(next_cur)
+            sep = "&" if "?" in base_path else "?"
+            cur_path = "%s%sstart_after=%s" % (base_path, sep, urllib.parse.quote(next_cur, safe=""))
+        return items, True, None, truncated
+
+    def fetch_offset_pages(base_path, list_key, limit=PAGE_LIMIT, max_pages=MAX_PAGES):
+        """Fetch Mercury transactions endpoint using limit/offset and total."""
+        items = []
+        offset = 0
+        truncated = False
+        for page in range(max_pages):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                if items:
+                    truncated = True
+                    return items, True, None, truncated
+                return None, False, None, False
+            sep = "&" if "?" in base_path else "?"
+            cur_path = "%s%slimit=%d&offset=%d" % (base_path, sep, limit, offset)
+            try:
+                data = http_get(DEFAULT_BASE, key, cur_path, timeout=remaining)
+            except urllib.error.HTTPError as e:
+                if items:
+                    return items, True, None, True
+                return None, False, e.code, False
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
+                if items:
+                    return items, True, None, True
+                return None, False, None, False
+            if isinstance(data, dict) and isinstance(data.get(list_key), list):
+                batch = data[list_key]
+                raw_total = data.get("total")
+                total = raw_total if isinstance(raw_total, int) and not isinstance(raw_total, bool) and raw_total >= 0 else None
+            elif isinstance(data, list):
+                items.extend(data)
+                break
+            else:
+                if items:
+                    return items, True, None, True
+                return None, False, None, False
+            if not batch:
+                break
+            items.extend(batch)
+            offset += len(batch)
+            if (total is not None and offset >= total) or len(batch) < limit:
+                break
+            if page + 1 >= max_pages:
+                truncated = True
+                break
+        return items, True, None, truncated
 
     with ThreadPoolExecutor(max_workers=3) as ex:
-        fa = ex.submit(fetch_json, "/api/v1/accounts", "accounts")
-        ft = ex.submit(fetch_json, "/api/v1/treasury", "accounts")
-        fc = ex.submit(fetch_json, "/api/v1/cards", "cards")
-        raw_accts, ok_a, err_a = fa.result()
-        raw_treas, ok_t, _ = ft.result()
-        raw_cards, ok_c, _ = fc.result()
+        fa = ex.submit(fetch_cursor_pages, "/api/v1/accounts", "accounts")
+        ft = ex.submit(fetch_cursor_pages, "/api/v1/treasury", "accounts")
+        fc = ex.submit(fetch_cursor_pages, "/api/v1/cards", "cards")
+        raw_accts, ok_a, err_a, trunc_a = fa.result()
+        raw_treas, ok_t, _, trunc_t = ft.result()
+        raw_cards, ok_c, _, trunc_c = fc.result()
 
     if not ok_a:
         if err_a in (401, 403):
@@ -479,44 +564,55 @@ def load():
     accts = sanitize_accounts(raw_accts)
     txns = []
     failed = []
+    notes = []
+    if trunc_a:
+        notes.append("Fetched first %d accounts (more available)" % len(accts))
     if not ok_t:
         failed.append("treasury")
+    elif trunc_t:
+        notes.append("Fetched first %d treasury accounts (more available)" % len(raw_treas or []))
     if not ok_c:
         failed.append("cards")
+    elif trunc_c:
+        notes.append("Fetched first %d cards (more available)" % len(raw_cards or []))
 
     def collect(acct):
         aid = acct.get("id") or ""
         if not ID_RE.match(aid):
-            return [], True
-        items, ok, _ = fetch_json("/api/v1/account/%s/transactions?limit=25" % aid, "transactions")
+            return [], True, False
+        items, ok, _, trunc = fetch_offset_pages("/api/v1/account/%s/transactions" % aid, "transactions")
         if not ok:
-            return [], False
+            return [], False, False
         res = []
         for t in items:
             if isinstance(t, dict):
                 row = dict(t)
                 row["accountName"] = acct.get("name") or "Account"
                 res.append(row)
-        return res, True
+        return res, True, trunc
 
+    txn_truncated = False
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for batch, ok in ex.map(collect, accts[:6]):
+        for batch, ok, trunc in ex.map(collect, accts[:MAX_ACCOUNTS]):
             if not ok:
                 failed.append("transactions")
+            if trunc:
+                txn_truncated = True
             txns.extend(batch)
 
-    notes = []
-    if len(accts) > 6:
-        notes.append("Transactions loaded for first 6 of %d accounts" % len(accts))
-    if len(txns) > 50:
-        notes.append("Showing latest 50 of %d fetched transactions" % len(txns))
+    if len(accts) > MAX_ACCOUNTS:
+        notes.append("Transactions loaded for first %d of %d accounts" % (MAX_ACCOUNTS, len(accts)))
+    if txn_truncated:
+        notes.append("Transaction pagination capped to stay within timeout")
+    if len(txns) > MAX_TXNS:
+        notes.append("Showing latest %d of %d fetched transactions" % (MAX_TXNS, len(txns)))
 
     txns.sort(key=lambda t: str(t.get("postedAt") or t.get("createdAt") or ""), reverse=True)
     # Re-sanitize before writing cache so full account/routing numbers are never persisted
     data = normalize_data({
         "accounts": accts,
         "treasury": raw_treas or [],
-        "transactions": txns[:50],
+        "transactions": txns[:MAX_TXNS],
         "cards": raw_cards or [],
     })
     if not failed:

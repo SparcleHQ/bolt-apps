@@ -4,7 +4,7 @@
 Views:    overview | controls | devices | people | policies | risks | tasks | vendors
 Filter:   =comp <view> <substring>
 Key:      BOLT_VAULT_COMP_API_KEY (Boltex Vault) -> COMP_API_KEY -> ~/.config/bolt-comp/.env
-Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, BOLT_COMP_FIXTURE=<path>, or no key.
+Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, or BOLT_COMP_FIXTURE=<path>.
 Cache:    BOLT_SETTING_CACHE_TTL seconds (default 45, 0 disables). Never caches or prints the key.
 """
 import collections
@@ -136,27 +136,7 @@ def clean_url(url, fallback=APP_URL):
 
 
 def resolve_base():
-    raw = (os.environ.get("BOLT_SETTING_API_BASE") or DEFAULT_BASE).strip().rstrip("/") or DEFAULT_BASE
-    if any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() for ch in raw):
-        return DEFAULT_BASE, False
-    try:
-        u = urllib.parse.urlparse(raw)
-        port = u.port
-    except ValueError:
-        return DEFAULT_BASE, False
-    if (
-        u.scheme == "https"
-        and (u.hostname or "").lower() == "api.trycomp.ai"
-        and u.username is None
-        and u.password is None
-        and "@" not in (u.netloc or "")
-        and port in (None, 443)
-        and u.path in ("", "/")
-        and not u.query
-        and not u.fragment
-    ):
-        return DEFAULT_BASE, True
-    return DEFAULT_BASE, False
+    return DEFAULT_BASE, True
 
 
 def _read_owner_only_file(path):
@@ -168,7 +148,7 @@ def _read_owner_only_file(path):
             return None
         if hasattr(os, "getuid") and info.st_uid != os.getuid():
             return None
-        if info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        if os.name != "nt" and info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
             return None
         with os.fdopen(fd, "r", encoding="utf-8") as f:
             fd = -1
@@ -214,11 +194,16 @@ def _verified_cache_dir():
         xdg = (os.environ.get("XDG_CACHE_HOME") or os.environ.get("LOCALAPPDATA") or "").strip()
         base_dir = xdg if xdg else os.path.expanduser("~/.cache")
         state_dir = os.path.join(base_dir, "bolt-comp")
+    drive, rest = os.path.splitdrive(state_dir)
+    stripped = rest.rstrip("/\\")
+    state_dir = drive + (stripped if stripped else rest[:1])
     dir_fd = -1
     try:
         if os.path.islink(state_dir):
             return ""
         os.makedirs(state_dir, mode=0o700, exist_ok=True)
+        if os.name == "nt":
+            return state_dir if os.path.isdir(state_dir) and not os.path.islink(state_dir) else ""
         dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
         dir_fd = os.open(state_dir, dir_flags)
         info = os.fstat(dir_fd)
@@ -259,7 +244,7 @@ def read_cache(path, ttl):
             return None
         if hasattr(os, "getuid") and info.st_uid != os.getuid():
             return None
-        if info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        if os.name != "nt" and info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
             return None
         if time.time() - info.st_mtime > ttl:
             return None
@@ -282,7 +267,8 @@ def write_cache(path, data):
     fd = -1
     try:
         fd, tmp = tempfile.mkstemp(prefix=".comp-cache-", suffix=".tmp", dir=cache_dir)
-        os.fchmod(fd, 0o600) if hasattr(os, "fchmod") else os.chmod(tmp, 0o600)
+        if os.name != "nt":
+            os.fchmod(fd, 0o600) if hasattr(os, "fchmod") else os.chmod(tmp, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             fd = -1
             json.dump(data, f)
@@ -393,20 +379,18 @@ def load():
 
     key = find_key()
     if not key:
-        if fx_env == "0":
-            emit(error_rows(
-                "Add your Comp AI API key",
-                "Open =comp Settings -> Comp AI API Key",
-                "Save your read-only Comp AI API key in Boltex Vault (Settings -> Comp AI API Key).",
-            ))
-        return load_fixture(), True, "Sample preview (add API key in Settings for live data)"
+        emit(error_rows(
+            "Add your Comp AI API key",
+            "Open =comp Settings -> Comp AI API Key",
+            "Save your read-only Comp AI API key in Boltex Vault (Settings -> Comp AI API Key).",
+        ))
 
     base, valid_base = resolve_base()
     if not valid_base:
         emit(error_rows(
             "Invalid API Base URL",
             "Use https://api.trycomp.ai",
-            "Update Comp AI API Base URL in =comp Settings to https://api.trycomp.ai.",
+            "Comp AI endpoint must be https://api.trycomp.ai.",
         ))
 
     ttl = cache_ttl()
@@ -442,7 +426,7 @@ def load():
         emit(error_rows(
             "Could not reach Comp AI",
             "Network error",
-            "Check your internet connection or API Base URL, then run =comp again.",
+            "Check your internet connection, then run =comp again.",
         ))
 
     failed = sorted(k for k, v in res.items() if v is None)

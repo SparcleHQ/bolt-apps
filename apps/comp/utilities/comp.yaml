@@ -29,11 +29,6 @@ settings:
     default: 45
     min: 0
     max: 3600
-  - name: api_base
-    type: text
-    label: "Comp AI API Base URL"
-    description: "Comp AI API endpoint."
-    default: "https://api.trycomp.ai"
   - name: demo_mode
     type: toggle
     label: "Demo mode (sample data)"

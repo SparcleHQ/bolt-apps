@@ -4,7 +4,7 @@
 Views:    overview | charges | subscriptions | payouts | disputes | customers
 Filter:   =stripe-billing <view> <substring>
 Key:      BOLT_VAULT_STRIPE_API_KEY (Boltex Vault) -> STRIPE_API_KEY -> ~/.config/bolt-stripe/.env
-Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, BOLT_STRIPE_FIXTURE=<path>, or no key.
+Demo:     BOLT_SETTING_DEMO_MODE=true, BOLT_APP_FIXTURE=1, or BOLT_STRIPE_FIXTURE=<path>.
 """
 import base64
 import collections
@@ -33,15 +33,17 @@ ENV_FILE = os.path.expanduser("~/.config/bolt-stripe/.env")
 FIXTURE_FILE = os.path.join(HERE, "stripe__fixtures.json")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
 MAX_BYTES = 4 * 1024 * 1024
+MAX_PAGES = 5
+WALL_BUDGET_S = 18.0
 VIEWS = ("overview", "charges", "subscriptions", "payouts", "disputes", "customers")
 
 PATHS = {
     "balance": "/v1/balance",
-    "charges": "/v1/charges?limit=25",
-    "subscriptions": "/v1/subscriptions?limit=25&status=all",
-    "payouts": "/v1/payouts?limit=20",
-    "disputes": "/v1/disputes?limit=20",
-    "customers": "/v1/customers?limit=25",
+    "charges": "/v1/charges?limit=100",
+    "subscriptions": "/v1/subscriptions?limit=100&status=all",
+    "payouts": "/v1/payouts?limit=100",
+    "disputes": "/v1/disputes?limit=100",
+    "customers": "/v1/customers?limit=100",
 }
 
 
@@ -355,7 +357,7 @@ def _validate_api_base(base, expected_host):
     return "https://" + expected_host
 
 
-def http_get(base, key, path):
+def http_get_json(base, key, path, timeout=10):
     clean_base = _validate_api_base(base, "api.stripe.com")
     auth = base64.b64encode((key + ":").encode("utf-8")).decode("ascii")
     req = urllib.request.Request(
@@ -368,14 +370,51 @@ def http_get(base, key, path):
         },
     )
     opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(req, timeout=10) as r:
+    with opener.open(req, timeout=max(1.0, min(10.0, timeout))) as r:
         raw = r.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("response too large")
-    data = json.loads(raw.decode("utf-8", "replace") or "null")
+    return json.loads(raw.decode("utf-8", "replace") or "null")
+
+
+def http_get(base, key, path, timeout=10):
+    data = http_get_json(base, key, path, timeout=timeout)
     if isinstance(data, dict) and isinstance(data.get("data"), list) and "object" in data and data.get("object") == "list":
         return data["data"]
     return data if isinstance(data, (dict, list)) else []
+
+
+def http_get_paginated(base, key, path, max_pages=MAX_PAGES, deadline=None):
+    """Fetch up to max_pages using Stripe's starting_after cursor. Returns (data, truncated)."""
+    items = []
+    seen_cursors = set()
+    cur_path = path
+    truncated = False
+    for page in range(max_pages):
+        remaining = 10.0 if deadline is None else deadline - time.monotonic()
+        if deadline is not None and remaining <= 0:
+            truncated = True
+            break
+        data = http_get_json(base, key, cur_path, timeout=remaining)
+        if not (isinstance(data, dict) and data.get("object") == "list" and isinstance(data.get("data"), list)):
+            return (data if isinstance(data, (dict, list)) else []), False
+        batch = data["data"]
+        if not batch:
+            break
+        items.extend(batch)
+        if not data.get("has_more"):
+            break
+        if page + 1 >= max_pages:
+            truncated = True
+            break
+        last = batch[-1]
+        last_id = last.get("id") if isinstance(last, dict) else None
+        if not isinstance(last_id, str) or not ID_RE.match(last_id) or last_id in seen_cursors:
+            break
+        seen_cursors.add(last_id)
+        sep = "&" if "?" in path else "?"
+        cur_path = "%s%sstarting_after=%s" % (path, sep, urllib.parse.quote(last_id, safe=""))
+    return items, truncated
 
 
 def error_rows(title, subtitle, msg):
@@ -392,42 +431,53 @@ def load():
     fx_env = os.environ.get("BOLT_APP_FIXTURE")
     custom_fx = (os.environ.get("BOLT_STRIPE_FIXTURE") or "").strip()
     if custom_fx or truthy(os.environ.get("BOLT_SETTING_DEMO_MODE")) or truthy(fx_env):
-        return load_fixture(), True, "Demo mode (synthetic sample data)", []
+        return load_fixture(), True, "Demo mode (synthetic sample data)", [], []
 
     key = find_key()
     if not key:
-        if fx_env == "0":
-            emit(error_rows(
-                "Add your Stripe restricted key",
-                "Open =stripe-billing Settings -> Stripe Restricted API Key",
-                "Create a read-only restricted key (rk_live_...) in Stripe and save it in Boltex Vault.",
-            ))
-        return load_fixture(), True, "Sample preview (add restricted key in Settings)", []
+        emit(error_rows(
+            "Add your Stripe restricted key",
+            "Open =stripe-billing Settings -> Stripe Restricted API Key",
+            "Create a read-only restricted key (rk_live_...) in Stripe and save it in Boltex Vault.",
+        ))
 
     ttl = cache_ttl()
     cpath = cache_path(DEFAULT_BASE, key)
     cached = read_cache(cpath, ttl)
     if cached is not None:
-        return normalize_data(cached), False, "Live (cached)", []
+        if isinstance(cached.get("data"), dict):
+            raw_notes = cached.get("notes")
+            cached_notes = [str(x) for x in raw_notes if isinstance(x, str)] if isinstance(raw_notes, list) else []
+            return normalize_data(cached["data"]), False, "Live (cached)", [], cached_notes
+        return normalize_data(cached), False, "Live (cached)", [], []
 
     auth_err = []
     http_err = []
+    notes = []
+    deadline = time.monotonic() + WALL_BUDGET_S
 
     def one(item):
         k, p = item
         try:
-            return k, http_get(DEFAULT_BASE, key, p)
+            if k == "balance":
+                return k, http_get(DEFAULT_BASE, key, p), False
+            val, trunc = http_get_paginated(DEFAULT_BASE, key, p, max_pages=MAX_PAGES, deadline=deadline)
+            return k, val, trunc
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 auth_err.append(e.code)
             else:
                 http_err.append(e.code)
-            return k, None
+            return k, None, False
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-            return k, None
+            return k, None, False
 
+    res = {}
     with ThreadPoolExecutor(max_workers=5) as ex:
-        res = dict(ex.map(one, PATHS.items()))
+        for k, val, trunc in ex.map(one, PATHS.items()):
+            res[k] = val
+            if trunc and isinstance(val, list):
+                notes.append("Fetched first %d %s (more available)" % (len(val), k))
 
     if auth_err and all(v is None for v in res.values()):
         emit(error_rows(
@@ -454,8 +504,8 @@ def load():
     failed = sorted(k for k, v in res.items() if v is None)
     data = normalize_data(res)
     if not failed:
-        write_cache(cpath, data)
-    return data, False, "Live" if not failed else "Live (partial)", failed
+        write_cache(cpath, {"data": data, "notes": notes})
+    return data, False, "Live" if not failed else "Live (partial)", failed, notes
 
 
 def make_row(title, subtitle, open_url=None, copy_text=None, nav_view=None, nav_label=None, **extra):
@@ -534,7 +584,7 @@ def charge_state_tone(c):
     return "error", s or "failed"
 
 
-def overview(d, is_demo, mode_label, failed, query=""):
+def overview(d, is_demo, mode_label, failed, notes=None, query=""):
     avail, cur = sum_balance(d["balance"], "available")
     pend, pend_cur = sum_balance(d["balance"], "pending")
     mrr, mrr_cur = estimate_mrr_cents(d["subscriptions"])
@@ -579,6 +629,8 @@ def overview(d, is_demo, mode_label, failed, query=""):
     alerts = []
     if failed:
         alerts.append({"title": "Partial data", "set": "alerts", "tone": "warn", "action": "Skipped endpoints: %s (check restricted key read scopes)" % ", ".join(failed), "area": "Auth"})
+    for note in notes or []:
+        alerts.append({"title": "Scope cap", "set": "alerts", "tone": "neutral", "action": note, "area": "Scope"})
     if open_disp:
         alerts.append({"title": "Disputes", "set": "alerts", "tone": "error", "action": "Respond to %d open dispute(s)" % len(open_disp), "area": "Disputes"})
     if failed_ch:
@@ -739,7 +791,7 @@ def main():
     else:
         view, query = "overview", (raw_view + (" " + raw_arg if raw_arg else "")).strip()
 
-    d, is_demo, mode_label, failed = load()
+    d, is_demo, mode_label, failed, notes = load()
     if view == "charges":
         emit(view_charges(d, query))
     if view == "subscriptions":
@@ -750,7 +802,7 @@ def main():
         emit(view_disputes(d, query))
     if view == "customers":
         emit(view_customers(d, query))
-    emit(overview(d, is_demo, mode_label, failed, query))
+    emit(overview(d, is_demo, mode_label, failed, notes, query))
 
 
 if __name__ == "__main__":

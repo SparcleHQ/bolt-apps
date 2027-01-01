@@ -113,3 +113,12 @@ actions:
   - { id: chart, kind: utility, label: "Spending chart", target_chip: expenses, query_template: "chart" }
   - { id: recent, kind: utility, label: "Recent expenses", target_chip: expenses, query_template: "recent" }
   - { id: copy, kind: composer, target: row, label: "Copy summary", insert: "{{row.copy_text}}" }
+permissions:
+  exec:
+    - program: python3
+      args:
+        - ["{{scripts_dir}}/expenses__app.py", { arg: view }, { arg: arg }]
+    - program: python
+      args:
+        - ["{{scripts_dir}}/expenses__app.py", { arg: view }, { arg: arg }]
+  files: { read: [scripts, picked], write: [state] }

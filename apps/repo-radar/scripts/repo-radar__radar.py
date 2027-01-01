@@ -247,10 +247,17 @@ def urls(spec, pkg):
     }
 
 
+def cache_root(app):
+    state_dir = (os.environ.get("BOLT_APP_DATA_DIR") or "").strip()
+    if state_dir:
+        return os.path.join(state_dir, "cache", str(app))
+    return kit.cache.default_root(app)
+
+
 class Ctx(object):
     def __init__(self, cfg, fixtures, fixture, token, now, force, record, demos):
         self.cfg, self.fx, self.fixture, self.token, self.now, self.force, self.record, self.demos = cfg, fixtures, fixture, token, now, force, record, demos
-        root = kit.cache.default_root(APP)
+        root = cache_root(APP)
         self.fresh, self.stale = {}, {}
         for s, d in cfg["sources"].items():
             self.fresh[s] = kit.Cache(APP, d["ttl"], shape=lambda v: isinstance(v, dict), root=root + "/fresh-" + s)
@@ -748,6 +755,21 @@ def emit_yaml(cfg):
           "            - { field: first, label: First, align: right }", "            - { field: second, label: Second, align: right }", "            - { field: lead, label: Leads }"]
     L += NOTE_PANE
     L += ["actions:", '  - { id: open, kind: url, target: row, label: Open, url_template: "{{row.open_url}}" }', '  - { id: copy, kind: composer, target: row, label: Copy, insert: "{{row.copy_text}}" }']
+    arg_tokens = ", ".join('{ arg: %s }' % a for a in ("view", "p1", "p2", "p3", "p4"))
+    file_tokens = ", ".join('"{{scripts_dir}}/%s"' % f for f in FILE_WORDS)
+    L += ["permissions:", "  exec:"]
+    for py in ("python3", "python"):
+        L += ["    - program: %s" % py, "      args:", '        - ["{{scripts_dir}}/%s", %s, %s]' % (_SELF, arg_tokens, file_tokens)]
+    L.append("  links: [%s]" % ", ".join(cfg["link_hosts"]))
+    L.append("  network:")
+    for host in cfg["hosts"]:
+        methods = "POST" if host == "api.osv.dev" else "GET"
+        L.append("    - { host: %s, methods: [%s] }" % (host, methods))
+    L.append("  files: { read: [scripts], write: [state] }")
+    sec = cfg.get("secret")
+    if isinstance(sec, dict) and sec.get("name"):
+        L.append("  secrets:")
+        L.append("    - { name: %s, host: api.github.com }" % sec["name"])
     return "\n".join(L) + "\n"
 
 
@@ -788,7 +810,7 @@ def main(argv):
     demos = [a for a in args if a in DEMOS]
     force = "refresh" in args
     args = [a for a in args if a not in DEMOS and a != "refresh"]
-    lastc = kit.Cache(APP, 86400, shape=lambda v: isinstance(v, dict) and isinstance(v.get("words"), list), root=kit.cache.default_root(APP) + "/last")
+    lastc = kit.Cache(APP, 86400, shape=lambda v: isinstance(v, dict) and isinstance(v.get("words"), list), root=cache_root(APP) + "/last")
     if not args:
         last = lastc.get("last")
         if not last:
@@ -821,7 +843,7 @@ def main(argv):
     m0 = ms[0]
     since = None
     if len(ms) == 1:
-        sc = kit.Cache(APP, 90 * 86400, shape=valid_seen, root=kit.cache.default_root(APP) + "/seen")
+        sc = kit.Cache(APP, 90 * 86400, shape=valid_seen, root=cache_root(APP) + "/seen")
         key = m0["spec"].lower()
         rec = sc.get(key) if not fixture else (fx.get("seen", {}).get(key) if valid_seen(fx.get("seen", {}).get(key)) else None)
         base = base_ts = None

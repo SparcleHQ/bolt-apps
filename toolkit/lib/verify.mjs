@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { chipMismatch, assessYaml, plainPermission, plainName, scriptRefs, dataFilesUsed, scanMentions, declaredHostsOf, escapeProblem, MAX_HASHED_FILE_BYTES } from './assess.mjs';
+import { chipMismatch, assessYaml, plainPermission, listingPermissions, plainName, scriptRefs, dataFilesUsed, scanMentions, declaredHostsOf, escapeProblem, MAX_HASHED_FILE_BYTES } from './assess.mjs';
 import { get, str, notYamlHint } from './yamlsubset.mjs';
 import { isThinEntry } from './engine.mjs';
 import { layoutProblems, namespaceProblems, RULES as BOLT_RULES } from './boltrules.mjs';
@@ -33,7 +33,9 @@ export const FIXES = {
 	entry_path_not_plain: 'Use only letters, digits, . _ and - in folder and file names (no spaces, no leading or trailing dot, no Windows device names such as CON or NUL, at most 128 characters per name). Rename the file.',
 	entry_kind_skipped: 'Dropping a pack on the launcher installs User Apps and scripts only. Install snippets and search engines from Bolt Apps instead.',
 	entry_kind_unknown: 'Bolt does not install this kind of file from a pack. Remove it from the app folder.',
-	file_not_listed: 'The pack holds a file bundle.json does not list; Bolt ignores it. Build the pack again with ./bolt-apps pack.',
+	entry_kind_mismatch: 'Each entry kind in bundle.json must match its folder under manifests/ (utilities -> user_utility, scripts -> script, snippets -> snippet, search_engines -> search_engine). Rebuild the pack with ./bolt-apps pack.',
+	entry_duplicate_path: 'bundle.json lists the same file path more than once. Rebuild the pack with ./bolt-apps pack.',
+	file_not_listed: 'Every file under manifests/ must be listed in bundle.json entries. Rebuild the pack with ./bolt-apps pack.',
 	script_not_namespaced: 'Rename the file to <app id>__<name> (for example pulse-feed__engine.py), and write the same name after {{scripts_dir}}/ in the app file. Every app shares one scripts folder, so a bare name like bolt_app_kit.py or config.json stops a second app installing. ./bolt-apps new does it for new apps. Apps built before this change: remove the old app in Bolt (Settings, User Apps, Remove), run ./bolt-apps new <template> <id>, then copy your own config.json and fixtures.json over the new ones and re-run ./bolt-apps check.',
 	chip_not_id: 'Bolt only runs an app whose chip equals its id: the launcher looks apps up by id, so a different chip is offered in the launcher but never runs (an empty list, no error). Set chip to the id, in the app file (and in config.json if the app file is generated from it).',
 	description_chip_mismatch: 'Change the description (or placeholder_examples) so the =word it tells the person to type is this app\'s chip, or remove the =word.',
@@ -41,7 +43,7 @@ export const FIXES = {
 	script_path: 'Remove the . or .. part from the script path.',
 	script_case_clash: 'Rename one of the two files so they differ by more than letter case.',
 	utilities_case_clash: 'Rename one of the two app files so they differ by more than letter case (for example cve.yaml and cve-2.yaml): Bolt refuses a pack with two names that match once case is ignored.',
-	manifest_count_mismatch: 'Rebuild the pack with ./bolt-apps pack. manifest_count in bundle.json should equal the number of files under manifests/. Bolt is not known to check it today, so this is a warning.',
+	manifest_count_mismatch: 'Rebuild the pack with ./bolt-apps pack. manifest_count in bundle.json must equal the number of files under manifests/.',
 	script_file_folder: 'Rename the file or the folder so one name is not both.',
 	unknown_field: 'Remove the field, or fix its spelling: the launcher refuses an app file with a field it does not know (it names the allowed fields).',
 	missing_field: 'Add the required field named in the message.',
@@ -669,6 +671,33 @@ export function legacyListingProblems(listing, entries = []) {
 	return errs;
 }
 
+// Derive the expected bundle entry kind from its path relative to manifests/.
+export function kindForManifestPath(rel) {
+	if (rel.startsWith('utilities/')) return 'user_utility';
+	if (rel.startsWith('scripts/')) return 'script';
+	if (rel.startsWith('snippets/')) return 'snippet';
+	if (rel.startsWith('search_engines/')) return 'search_engine';
+	return null;
+}
+
+// Compare a pack's signed bundle.json listing against the tier and permissions recomputed from the files.
+export function listingMismatchProblems(listing, confirm) {
+	if (!listing || typeof listing !== 'object' || Array.isArray(listing) || !confirm) return [];
+	const errs = [];
+	if (confirm.tier === 'unknown') {
+		if (typeof listing.tier === 'number') errs.push(`listing says tier ${listing.tier} but the app files could not be assessed`);
+	} else if (Number.isInteger(listing.tier) && typeof confirm.tier === 'number' && listing.tier < confirm.tier) {
+		errs.push(`listing says tier ${listing.tier} but the app files need tier ${confirm.tier}`);
+	}
+	const required = listingPermissions((confirm.permissions || []).map((p) => p.id));
+	const declared = new Set(Array.isArray(listing.permissions) ? listing.permissions.filter((x) => typeof x === 'string') : []);
+	for (const p of required) {
+		const covered = declared.has(p) || (p.startsWith('opens_links:') && (declared.has('opens_links') || declared.has('opens_links:*')));
+		if (!covered) errs.push(`listing omits required permission "${p}" computed from the app files`);
+	}
+	return errs;
+}
+
 // Checks on a pack's own listing, mirroring the launcher and the verifier.
 export function checkPackShape(meta, man, count) {
 	const out = [], add = (...a) => out.push(mk(...a)), P_ = P;
@@ -680,18 +709,28 @@ export function checkPackShape(meta, man, count) {
 	if ([...man.values()].reduce((n, c) => n + c.length, 0) > P_.max_unpacked_bytes) add('error', 'pack_too_large', 'the pack unpacks to more than 64 MB', 'bundle.json');
 	const listed = new Set();
 	for (const e of meta.entries || []) {
-		const p = String(e.path); listed.add(p);
+		const p = String(e.path);
+		if (listed.has(p)) add('error', 'entry_duplicate_path', `bundle.json lists ${p} more than once`, p);
+		listed.add(p);
 		const rel = p.startsWith('manifests/') ? p.slice(10) : null;
 		if (rel === null) { add('error', 'entry_outside_manifests', `${p} is not under manifests/`, p); continue; }
 		if (rel.length > P_.max_entry_path_chars || !rel.split('/').every((s) => plainName(s))) add('error', 'entry_path_not_plain', `${p} has a name Bolt refuses`, p);
+		const expected = kindForManifestPath(rel);
+		if (expected !== null && e.kind !== expected) {
+			add('error', 'entry_kind_mismatch', `${p} declares kind "${e.kind}" but its path requires "${expected}"`, p);
+			continue;
+		}
+		if (expected === null && ['user_utility', 'script', 'snippet', 'search_engine'].includes(e.kind)) {
+			add('error', 'entry_kind_mismatch', `${p} declares kind "${e.kind}" outside its folder under manifests/`, p);
+			continue;
+		}
 		if (P_.installed_kinds.includes(e.kind)) continue;
 		add('warning', P_.skipped_kinds.includes(e.kind) ? 'entry_kind_skipped' : 'entry_kind_unknown', `${p} is a ${e.kind}; the launcher drop does not install it`, p);
 	}
 	// The launcher keeps every app file in one folder and macOS and Windows compare names without letter case, so utilities/cve.yaml and utilities/CVE.yaml would be one file there (the same rule layoutProblems applies to scripts/). Bolt refuses such a pack (its installer compares each path component without letter case when it registers an entry); verify used to say valid.
 	const utilLower = new Map();
 	for (const k of man.keys()) if (k.startsWith('utilities/')) { const l = k.toLowerCase(); if (utilLower.has(l)) add('error', 'utilities_case_clash', `${utilLower.get(l)} and ${k} differ only in letter case; one would replace the other on macOS and Windows`, k); else utilLower.set(l, k); }
-	// bundle.json carries manifest_count, but nothing we could find in Bolt compares it with the files, so a disagreement is a warning, not a refusal.
-	if (meta.manifest_count !== undefined && meta.manifest_count !== man.size) add('warning', 'manifest_count_mismatch', `bundle.json says manifest_count ${meta.manifest_count}, but the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}`, 'bundle.json');
-	for (const k of man.keys()) if (!listed.has(`manifests/${k}`)) add('warning', 'file_not_listed', `manifests/${k} is in the pack but bundle.json does not list it`, `manifests/${k}`);
+	if (meta.manifest_count !== undefined && meta.manifest_count !== man.size) add('error', 'manifest_count_mismatch', `bundle.json says manifest_count ${meta.manifest_count}, but the pack holds ${man.size} manifest file${man.size === 1 ? '' : 's'}`, 'bundle.json');
+	for (const k of man.keys()) if (!listed.has(`manifests/${k}`)) add('error', 'file_not_listed', `manifests/${k} is in the pack but bundle.json does not list it`, `manifests/${k}`);
 	return out;
 }

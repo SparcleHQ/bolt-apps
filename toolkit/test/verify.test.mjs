@@ -88,6 +88,8 @@ const packCases = [
 	['manifest_count that disagrees with the files', 'manifest_count_mismatch', (d, k) => buildPack(k, goodManifests(), { manifest_count: 9 })],
 	['a file kind Bolt does not know', 'entry_kind_unknown', (d, k) => { const m = goodManifests(); m.set('misc/x.bin', Buffer.from('x')); return buildPack(k, m); }],
 	['a file the bundle does not list', 'file_not_listed', (d, k) => { const m = goodManifests(), es = [...m].map(([p, c]) => ({ path: `manifests/${p}`, kind: p.startsWith('s') ? 'script' : 'user_utility', id: 'x', sha256: crypto.createHash('sha256').update(c).digest('hex'), requires_min_schema: 1 })); m.set('scripts/extra.sh', Buffer.from('x')); return buildPack(k, m, {}, { entries: es }); }],
+	['entry kind disagrees with manifests folder', 'entry_kind_mismatch', (d, k) => { const m = goodManifests(), es = [...m].map(([p, c]) => ({ path: `manifests/${p}`, kind: p.startsWith('utilities/') ? 'snippet' : 'script', id: 'x', sha256: crypto.createHash('sha256').update(c).digest('hex'), requires_min_schema: 1 })); return buildPack(k, m, {}, { entries: es }); }],
+	['duplicate entry path in bundle.json', 'entry_duplicate_path', (d, k) => { const m = goodManifests(), es = [...m].map(([p, c]) => ({ path: `manifests/${p}`, kind: p.startsWith('s') ? 'script' : 'user_utility', id: 'x', sha256: crypto.createHash('sha256').update(c).digest('hex'), requires_min_schema: 1 })); es.push({ ...es[0] }); return buildPack(k, m, {}, { entries: es }); }],
 ];
 for (const [name, code, build] of packCases) {
 	test(`verify (pack): ${name} -> ${code}`, () => {
@@ -97,7 +99,7 @@ for (const [name, code, build] of packCases) {
 		assert.ok(j.findings.some((x) => x.code === code), `${code} in ${JSON.stringify(j.findings.map((x) => x.code))}`);
 		assert.ok(j.findings.find((x) => x.code === code).fix);
 		for (const x of j.findings) covered.add(x.code);
-		const warn = ['entry_kind_skipped', 'entry_kind_unknown', 'file_not_listed', 'manifest_count_mismatch'].includes(code);
+		const warn = ['entry_kind_skipped', 'entry_kind_unknown'].includes(code);
 		assert.equal(r.status, warn ? 0 : 1);
 	});
 }
@@ -257,4 +259,105 @@ test('block-style args[].default with shell operator reports the default line', 
 	const wantLine = yaml.split('\n').findIndex((l) => l.includes('default: "id; echo X > /tmp/y"')) + 1;
 	assert.equal(hit.line, wantLine);
 	assert.equal(r.status, 1);
+});
+
+test('verify rejects understated listing tier/permissions, mislabeled entry kind, and unlisted bridge utility', () => {
+	const d = tmp(), k = path.join(d, 'k.pem'); run(d, 'keygen', '--out', k);
+	const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+	const bridgeYaml = Buffer.from([
+		'schema_version: 1',
+		'runtime: bridge',
+		'id: tier-liar',
+		'chip: tier-liar',
+		'title: "Tier liar"',
+		'emits: Generic',
+		'bridge:',
+		'  command:',
+		'    linux: "uname -a"',
+		'  parse: lines',
+		'presentation:',
+		'  widget: list',
+		'  title_field: title',
+		'',
+	].join('\n'));
+	const m = new Map([['utilities/tier-liar.yaml', bridgeYaml]]);
+	const testEntry = [{ kind: 'transform', target: 'tier-liar', input: 'a', expect: 'a' }];
+
+	// 1. Lying listing: tier 2, permissions [] on a scriptless bridge app (tier 3, runs_commands).
+	const lyingPath = path.join(d, 'tier-liar-lying.boltpack');
+	fs.writeFileSync(lyingPath, buildPack(k, m, {
+		pack: { pack_id: 'tier-liar', name: 'Tier liar', author: { name: 'T', kind: 'user' } },
+		listing: { schema_version: 1, id: 'tier-liar', title: 'Tier liar', role: 'Me', saves: 'Time', author: { name: 'T' }, tier: 2, permissions: [], tests: testEntry },
+	}));
+	const lyingRes = run(d, 'verify', lyingPath, '--json');
+	const lyingJson = JSON.parse(lyingRes.stdout);
+	assert.equal(lyingRes.status, 1);
+	assert.equal(lyingJson.ok, false);
+	assert.equal(lyingJson.confirm.tier, 3);
+	assert.ok(lyingJson.confirm.permissions.some((p) => p.id === 'runs_commands'));
+	assert.ok(lyingJson.findings.some((f) => f.code === 'listing_invalid' && /need tier 3/.test(f.message)), JSON.stringify(lyingJson.findings));
+	assert.ok(lyingJson.findings.some((f) => f.code === 'listing_invalid' && /runs_commands/.test(f.message)), JSON.stringify(lyingJson.findings));
+
+	// 2. Hidden utility: declared kind "snippet" with listing tier 1, permissions [].
+	const hiddenPath = path.join(d, 'tier-liar-hidden.boltpack');
+	fs.writeFileSync(hiddenPath, buildPack(k, m, {
+		pack: { pack_id: 'tier-liar', name: 'Tier liar', author: { name: 'T', kind: 'user' } },
+		listing: { schema_version: 1, id: 'tier-liar', title: 'Tier liar', role: 'Me', saves: 'Time', author: { name: 'T' }, tier: 1, permissions: [], tests: testEntry },
+	}, {
+		entries: [{ path: 'manifests/utilities/tier-liar.yaml', kind: 'snippet', id: 'tier-liar.yaml', sha256: sha(bridgeYaml), requires_min_schema: 1 }],
+	}));
+	const hiddenRes = run(d, 'verify', hiddenPath, '--json');
+	const hiddenJson = JSON.parse(hiddenRes.stdout);
+	assert.equal(hiddenRes.status, 1);
+	assert.equal(hiddenJson.ok, false);
+	assert.equal(hiddenJson.confirm.tier, 3);
+	assert.ok(hiddenJson.confirm.permissions.some((p) => p.id === 'runs_commands'));
+	assert.ok(hiddenJson.findings.some((f) => f.code === 'entry_kind_mismatch'), JSON.stringify(hiddenJson.findings));
+	assert.ok(hiddenJson.findings.some((f) => f.code === 'listing_invalid' && /need tier 3/.test(f.message)), JSON.stringify(hiddenJson.findings));
+	assert.ok(hiddenJson.findings.some((f) => f.code === 'listing_invalid' && /runs_commands/.test(f.message)), JSON.stringify(hiddenJson.findings));
+
+	// 3. Unlisted utility omitted from bundle.json.entries is still assessed and rejected.
+	const unlistedPath = path.join(d, 'tier-liar-unlisted.boltpack');
+	fs.writeFileSync(unlistedPath, buildPack(k, m, {
+		pack: { pack_id: 'tier-liar', name: 'Tier liar', author: { name: 'T', kind: 'user' } },
+		listing: { schema_version: 1, id: 'tier-liar', title: 'Tier liar', role: 'Me', saves: 'Time', author: { name: 'T' }, tier: 3, permissions: ['runs_commands'], tests: testEntry },
+	}, { entries: [] }));
+	const unlistedRes = run(d, 'verify', unlistedPath, '--json');
+	const unlistedJson = JSON.parse(unlistedRes.stdout);
+	assert.equal(unlistedRes.status, 1);
+	assert.equal(unlistedJson.ok, false);
+	assert.equal(unlistedJson.confirm.tier, 3);
+	assert.ok(unlistedJson.findings.some((f) => f.code === 'file_not_listed'), JSON.stringify(unlistedJson.findings));
+
+	// 4. Positive control: accurate listing passes, and opens_links:* covers opens_links:example.com.
+	const linkYaml = Buffer.from([
+		'schema_version: 1',
+		'runtime: bridge',
+		'id: tier-liar',
+		'chip: tier-liar',
+		'title: "Tier liar"',
+		'emits: Generic',
+		'bridge:',
+		'  command:',
+		'    linux: "uname -a"',
+		'  parse: lines',
+		'  timeout_seconds: 10',
+		'presentation:',
+		'  widget: list',
+		'  title_field: title',
+		'actions:',
+		'  - id: open',
+		'    kind: url',
+		'    label: "Open docs"',
+		'    url_template: "https://example.com/docs"',
+		'',
+	].join('\n'));
+	const okPath = path.join(d, 'tier-liar-ok.boltpack');
+	fs.writeFileSync(okPath, buildPack(k, new Map([['utilities/tier-liar.yaml', linkYaml]]), {
+		pack: { pack_id: 'tier-liar', name: 'Tier liar', author: { name: 'T', kind: 'user' } },
+		listing: { schema_version: 1, id: 'tier-liar', title: 'Tier liar', role: 'Me', saves: 'Time', author: { name: 'T' }, tier: 3, permissions: ['runs_commands', 'opens_links:*'], tests: testEntry },
+	}));
+	const okRes = run(d, 'verify', okPath, '--json');
+	assert.equal(okRes.status, 0, okRes.stdout + okRes.stderr);
+	assert.equal(JSON.parse(okRes.stdout).ok, true);
 });

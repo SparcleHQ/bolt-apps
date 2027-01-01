@@ -93,7 +93,7 @@ export const FIXES = {
 	block_not_allowed: 'This runtime must not carry the other runtime\'s block. Remove it.',
 	command_missing: 'bridge.command must give a command for at least one of macos, linux, windows.',
 	command_not_argv: 'The command has an unbalanced quote or a trailing backslash. Balance the quotes.',
-	command_shell_operator: 'Bolt runs the command as one program with arguments, not through a shell. Remove ; && || | ` and $( , and put multi-step logic in a script file the command calls.',
+	command_shell_operator: 'Bolt runs the command as one program with arguments, not through a shell. Remove ; && || | ` $( > and < , and put multi-step logic in a script file the command calls.',
 	command_placeholder_malformed: 'A {{variable}} is not closed or its name is wrong. Write it as {{name}} with two closing braces.',
 	command_variable_in_quotes: 'Remove the quotes around the {{variable}}. Bolt quotes variables itself; your quotes become literal characters and break the path on macOS. Write: python3 {{scripts_dir}}/x.py',
 	parse_not_allowed: `Set bridge.parse to one of: ${R.parse.join(', ')}.`,
@@ -151,14 +151,37 @@ const fixFor = (code) => FIXES[code] || 'See the message.';
 const mk = (level, code, message, file, line) => ({ level, code, message, file, ...(line ? { line } : {}), fix: fixFor(code) });
 
 const POSIX_SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish', 'csh', 'tcsh', 'mksh']);
-const INLINE_EVAL_INTERPS = new Set(['python', 'python3', 'node', 'perl', 'ruby', 'php']);
+const POSIX_VALUE_OPTS = new Set(['-o', '+o', '--rcfile', '--init-file', '--debug-output']);
+const FISH_VALUE_OPTS = new Set(['-o', '-C', '--init-command', '--debug', '--debug-output', '--features']);
+const PY_VALUE_OPTS = new Set(['-W', '-X', '-m']);
+const NODE_VALUE_OPTS = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '--input-type', '--env-file', '--env-file-if-exists', '--title']);
+const PERL_VALUE_OPTS = new Set(['-I', '-C', '-M', '-m', '-x']);
+const RUBY_VALUE_OPTS = new Set(['-I', '-r', '-C', '-E', '-K']);
+const PHP_VALUE_OPTS = new Set(['-d', '-c', '-B', '-R', '-F', '-E', '-S', '-t', '-z']);
+
+function interpKind(prog) {
+	if (/^python(\d+(\.\d+)*)?$/.test(prog)) return 'python';
+	if (/^node(js)?(\d+(\.\d+)*)?$/.test(prog)) return 'node';
+	if (/^perl(\d+(\.\d+)*)?$/.test(prog)) return 'perl';
+	if (/^ruby(\d+(\.\d+)*)?$/.test(prog)) return 'ruby';
+	if (/^php(\d+(\.\d+)*)?$/.test(prog)) return 'php';
+	return null;
+}
+
 function splitArgv(cmd) {
 	const out = [];
 	let cur = '', q = null, bs = false, inTok = false;
 	for (let i = 0; i < cmd.length; i++) {
 		const c = cmd[i];
-		if (bs) { cur += c; bs = false; inTok = true; continue; }
-		if (c === '\\' && q !== "'") { bs = true; inTok = true; continue; }
+		if (bs) {
+			bs = false;
+			if (c === '\n') continue; // POSIX line continuation: discard backslash + newline
+			if (q === '"' && !'"\\$`'.includes(c)) cur += '\\' + c;
+			else cur += c;
+			inTok = true;
+			continue;
+		}
+		if (c === '\\' && q !== "'") { bs = true; continue; }
 		if (q) { if (c === q) q = null; else cur += c; continue; }
 		if (c === '"' || c === "'") { q = c; inTok = true; continue; }
 		if (/\s/.test(c)) { if (inTok) { out.push(cur); cur = ''; inTok = false; } continue; }
@@ -172,53 +195,163 @@ function progBase(tok) {
 	const b = String(tok || '').replace(/^.*[/\\]/, '').toLowerCase();
 	return b.replace(/\.(exe|cmd|bat)$/, '');
 }
+function isPowerShellEvalFlag(tok) {
+	const lo = tok.toLowerCase();
+	if (!lo.startsWith('-') && !lo.startsWith('/')) return false;
+	const name = lo.slice(1);
+	if (!name) return false;
+	// Exclude -con* / -conf* so -ConfigurationName is never falsely rejected.
+	if (name.startsWith('con')) return false;
+	if (name === 'c' || name === 'co' || ('command'.startsWith(name) && name.length >= 2)) return true;
+	if (name === 'cwa' || ('commandwithargs'.startsWith(name) && name.length >= 11)) return true;
+	if (name === 'e' || name === 'ec' || ('encodedcommand'.startsWith(name) && name.length >= 2)) return true;
+	return false;
+}
+function isPowerShellFileFlag(tok) {
+	const lo = tok.toLowerCase();
+	if (!lo.startsWith('-') && !lo.startsWith('/')) return false;
+	const name = lo.slice(1);
+	return name.length >= 1 && 'file'.startsWith(name);
+}
+function hasPlaceholderAfter(rest, startIdx) {
+	for (let k = startIdx; k < rest.length; k++) if (rest[k].includes('{{')) return true;
+	return false;
+}
 function shellEvalProblem(f, argv) {
 	if (!argv || !argv.length) return null;
-	let i = 0;
-	while (i < argv.length && progBase(argv[i]) === 'env') {
-		i++;
-		while (i < argv.length) {
-			const t = argv[i];
-			if (t === '--') { i++; break; }
-			if (t === '-u' || t === '-C' || t === '-S') { i += 2; continue; }
-			if (t.startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) { i++; continue; }
-			break;
+	// Unwrap env and busybox in a single loop (handles busybox env sh -c, env busybox sh -c, env -S ...).
+	const queue = [...argv];
+	let steps = 0;
+	while (queue.length && steps < 16) {
+		steps++;
+		const p = progBase(queue[0]);
+		if (p === 'busybox') {
+			queue.shift();
+			continue;
 		}
+		if (p === 'env') {
+			queue.shift();
+			let spliced = false;
+			while (queue.length) {
+				const t = queue[0];
+				if (t === '--') { queue.shift(); break; }
+				if (t === '-S' || t === '--split-string') {
+					queue.shift();
+					const val = queue.shift();
+					if (val === undefined) return ['command_shell_eval', `${f} invokes env ${t} without an argument`];
+					const inner = splitArgv(val);
+					if (!inner || !inner.length) return ['command_shell_eval', `${f} invokes env ${t} with an unparseable command string`];
+					queue.unshift(...inner);
+					spliced = true;
+					break;
+				}
+				if (t.startsWith('--split-string=')) {
+					queue.shift();
+					const inner = splitArgv(t.slice('--split-string='.length));
+					if (!inner || !inner.length) return ['command_shell_eval', `${f} invokes env --split-string with an unparseable command string`];
+					queue.unshift(...inner);
+					spliced = true;
+					break;
+				}
+				if (t === '-u' || t === '-C' || t === '-a' || t === '-P' || t === '--unset' || t === '--chdir' || t === '--argv0') {
+					queue.shift(); queue.shift(); continue;
+				}
+				if (/^--(?:unset|chdir|argv0)=/.test(t) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+					queue.shift(); continue;
+				}
+				if (t.startsWith('-') && t.length > 1 && !t.startsWith('--')) {
+					const flags = t.slice(1);
+					const sIdx = flags.indexOf('S');
+					if (sIdx >= 0) {
+						queue.shift();
+						const inline = flags.slice(sIdx + 1);
+						const val = inline || queue.shift();
+						if (val === undefined) return ['command_shell_eval', `${f} invokes env ${t} without an argument`];
+						const inner = splitArgv(val);
+						if (!inner || !inner.length) return ['command_shell_eval', `${f} invokes env ${t} with an unparseable command string`];
+						queue.unshift(...inner);
+						spliced = true;
+						break;
+					}
+					const last = flags[flags.length - 1];
+					queue.shift();
+					if ('uCaP'.includes(last)) queue.shift();
+					continue;
+				}
+				if (t.startsWith('-')) { queue.shift(); continue; }
+				break;
+			}
+			if (spliced) continue;
+			continue;
+		}
+		break;
 	}
-	if (i >= argv.length) return null;
-	let prog = progBase(argv[i++]);
-	if (prog === 'busybox' && i < argv.length) prog = progBase(argv[i++]);
-	const rest = argv.slice(i);
+	if (!queue.length) return null;
+	const prog = progBase(queue[0]);
+	const rest = queue.slice(1);
 	if (POSIX_SHELLS.has(prog)) {
-		for (const t of rest) {
+		const valOpts = prog === 'fish' ? FISH_VALUE_OPTS : POSIX_VALUE_OPTS;
+		for (let j = 0; j < rest.length; j++) {
+			const t = rest[j];
 			if (t === '--') break;
-			if (t === '-c' || /^-[A-Za-z]*c[A-Za-z]*$/.test(t)) {
+			if (prog === 'fish' && (t === '--command' || t.startsWith('--command='))) {
+				return ['command_shell_eval', `${f} invokes fish ${t}; Bolt runs one program without a shell`];
+			}
+			if (valOpts.has(t)) { j++; continue; }
+			if (t === '-' || (!t.startsWith('-') && !t.startsWith('+'))) break; // first positional script operand
+			if (t.startsWith('--')) continue;
+			if (/^-[A-Za-z]*c[A-Za-z]*$/.test(t)) {
 				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
 			}
 		}
 	} else if (prog === 'cmd') {
 		for (const t of rest) {
-			const lo = t.toLowerCase();
-			if (/^[/\-][ckr]($|[^a-z])/.test(lo)) {
+			if (/^([/-][sqdau])*([/-][ckr])/i.test(t)) {
 				return ['command_shell_eval', `${f} invokes cmd ${t}; Bolt runs one program without a shell`];
 			}
 		}
 	} else if (prog === 'powershell' || prog === 'pwsh') {
-		for (const t of rest) {
-			const lo = t.toLowerCase();
-			if (['-c', '-command', '-enc', '-encodedcommand', '-e', '-ec', '/c', '/command'].includes(lo)) {
+		for (let j = 0; j < rest.length; j++) {
+			const t = rest[j];
+			if (isPowerShellFileFlag(t)) break; // everything after -File <path> goes to the script
+			if (isPowerShellEvalFlag(t)) {
 				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
 			}
 		}
-	} else if (INLINE_EVAL_INTERPS.has(prog)) {
-		for (let j = 0; j < rest.length; j++) {
-			const t = rest[j];
-			if (t === '--') break;
-			if ((t === '-c' || t === '-e' || t === '-r' || t === '--eval') && j + 1 < rest.length && rest[j + 1].includes('{{')) {
-				return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
-			}
-			if ((/^-[cer]/.test(t) || t.startsWith('--eval=')) && t.includes('{{')) {
-				return ['command_shell_eval', `${f} invokes ${prog} ${t}; move logic into a script under scripts/`];
+	} else {
+		const kind = interpKind(prog);
+		if (kind) {
+			const valOpts = kind === 'python' ? PY_VALUE_OPTS : kind === 'node' ? NODE_VALUE_OPTS : kind === 'perl' ? PERL_VALUE_OPTS : kind === 'ruby' ? RUBY_VALUE_OPTS : PHP_VALUE_OPTS;
+			for (let j = 0; j < rest.length; j++) {
+				const t = rest[j];
+				if (t === '--') break;
+				let isEval = false;
+				let attached = false;
+				if (kind === 'python') {
+					if (/^-[A-Za-z]*c/.test(t)) { isEval = true; attached = /^-[A-Za-z]*c.+/.test(t); }
+				} else if (kind === 'node') {
+					if (t === '--eval' || t === '--print') isEval = true;
+					else if (t.startsWith('--eval=') || t.startsWith('--print=')) { isEval = true; attached = true; }
+					else if (/^-[A-Za-z]*[ep]/.test(t) && !t.startsWith('--')) { isEval = true; attached = /^-[A-Za-z]*[ep].+/.test(t); }
+				} else if (kind === 'perl') {
+					if (/^-[A-Za-z]*[eE]/.test(t) && !t.startsWith('--')) { isEval = true; attached = /^-[A-Za-z]*[eE].+/.test(t); }
+				} else if (kind === 'ruby') {
+					if (/^-[A-Za-z]*e/.test(t) && !t.startsWith('--')) { isEval = true; attached = /^-[A-Za-z]*e.+/.test(t); }
+				} else if (kind === 'php') {
+					if (/^-[A-Za-z]*r/.test(t) && !t.startsWith('--')) { isEval = true; attached = /^-[A-Za-z]*r.+/.test(t); }
+				}
+				if (isEval) {
+					if ((attached && t.includes('{{')) || hasPlaceholderAfter(rest, j + 1)) {
+						return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
+					}
+					break;
+				}
+				if (valOpts.has(t)) { j++; continue; }
+				if (t === '-' || !t.startsWith('-')) break; // first positional script operand
+				if (t.startsWith('--') && !t.includes('=')) {
+					// conservative: continue scanning long flags
+					continue;
+				}
 			}
 		}
 	}
@@ -242,8 +375,14 @@ export function commandProblem(os, cmd) {
 		if (c === '{' && cmd[i + 1] === '{') {
 			const close = cmd.indexOf('}}', i + 2);
 			if (close < 0) return ['command_placeholder_malformed', `${f} has an unterminated {{ (missing }})`];
-			const inner = cmd.slice(i + 2, close).trim(), name = inner.split('|')[0].trim();
+			const inner = cmd.slice(i + 2, close).trim();
+			const pipeIdx = inner.indexOf('|');
+			const name = (pipeIdx < 0 ? inner : inner.slice(0, pipeIdx)).trim();
 			if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return ['command_placeholder_malformed', `${f} has a malformed variable {{${inner}}} (check for a missing brace, such as {{scripts_dir} instead of {{scripts_dir}})`];
+			if (pipeIdx >= 0) {
+				const filter = inner.slice(pipeIdx + 1);
+				for (const n of R.forbidden_shell) if (filter.includes(n)) return ['command_shell_operator', `${f} contains the shell character ${n} inside placeholder filter {{${inner}}}; Bolt runs one program, not a shell`];
+			}
 			if (inS || inD) return ['command_variable_in_quotes', `${f} puts {{${name}}} inside ${inS ? 'single' : 'double'} quotes; Bolt quotes variables itself`];
 			i = close + 1; continue;
 		}
@@ -335,11 +474,27 @@ export function checkManifests(files, opts = {}) {
 		}
 		const args = val(root, 'args'); for (const it of args?.items || []) {
 			const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args'));
-			const def = S(it, 'default');
-			if (rt === 'bridge' && def !== undefined) {
-				for (const n of R.forbidden_shell) {
-					if (def.includes(n)) { E('args_default_shell_operator', `args[].default "${def}" contains the shell character ${n}`, ln(it, 'default', ln(root, 'args'))); break; }
-				}
+			const defNode = val(it, 'default');
+			if (rt === 'bridge' && defNode !== undefined) {
+				const defLine = ln(it, 'default', ln(root, 'args'));
+				const scanDefault = (node) => {
+					if (!node) return null;
+					if (node.t === 's') {
+						for (const n of R.forbidden_shell) if (node.v.includes(n)) return [node.v, n];
+						return null;
+					}
+					if (node.t === 'l') {
+						for (const x of node.items || []) { const hit = scanDefault(x); if (hit) return hit; }
+						return null;
+					}
+					if (node.t === 'm') {
+						for (const e of node.entries || []) { const hit = scanDefault(e.value); if (hit) return hit; }
+						return null;
+					}
+					return null;
+				};
+				const hit = scanDefault(defNode);
+				if (hit) E('args_default_shell_operator', `args[].default "${hit[0]}" contains the shell character ${hit[1]}`, defLine);
 			}
 		}
 		// checks verify already makes with its own codes (top-level keys, timeout range, inline env, loopback host, method) are not reported twice

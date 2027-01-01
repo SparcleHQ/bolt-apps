@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { tarFile, contentHash, readPack } from '../bin/bolt-apps.mjs';
-import { FIXES } from '../lib/verify.mjs';
+import { FIXES, commandProblem } from '../lib/verify.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(HERE, '../bin/bolt-apps.mjs');
@@ -158,4 +158,82 @@ test('every code verify can emit has a case, and every fix is plain words', () =
 
 test('verify never needs a key or the network, and a missing file is a usage error', () => {
 	const d = tmp(); assert.equal(run(d, 'verify', 'nope.boltpack').status, 2);
+});
+
+test('commandProblem catches shell-eval bypasses and avoids script-operand false positives', () => {
+	const bad = [
+		['windows', '"C:\\Windows\\System32\\cmd.exe" /c {{view}}', 'command_shell_eval'],
+		['windows', '"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -Command {{view}}', 'command_shell_eval'],
+		['windows', '"C:\\Program Files\\Git\\bin\\bash.exe" -c {{view}}', 'command_shell_eval'],
+		['linux', 's\\\nh -c {{view}}', 'command_shell_eval'],
+		['linux', 'env -S "sh -c {{view}}"', 'command_shell_eval'],
+		['linux', 'env -iS "sh -c {{view}}"', 'command_shell_eval'],
+		['linux', 'env --split-string="sh -c {{view}}"', 'command_shell_eval'],
+		['linux', 'env -iu FOO sh -c {{view}}', 'command_shell_eval'],
+		['linux', 'env -iC /tmp sh -c {{view}}', 'command_shell_eval'],
+		['linux', 'env --unset FOO sh -c {{view}}', 'command_shell_eval'],
+		['linux', 'env --chdir /tmp sh -c {{view}}', 'command_shell_eval'],
+		['linux', 'busybox env sh -c {{view}}', 'command_shell_eval'],
+		['macos', 'fish --command {{view}}', 'command_shell_eval'],
+		['macos', 'fish --command={{view}}', 'command_shell_eval'],
+		['windows', 'cmd /cdir', 'command_shell_eval'],
+		['windows', 'cmd /cwhoami', 'command_shell_eval'],
+		['windows', 'cmd /q/c whoami', 'command_shell_eval'],
+		['windows', 'powershell /enc {{view}}', 'command_shell_eval'],
+		['windows', 'pwsh -com {{view}}', 'command_shell_eval'],
+		['windows', 'powershell -enco {{view}}', 'command_shell_eval'],
+		['windows', 'pwsh -cwa {{view}}', 'command_shell_eval'],
+		['macos', 'python3.12 -c {{view}}', 'command_shell_eval'],
+		['macos', 'python3 -uc {{view}}', 'command_shell_eval'],
+		['macos', 'python3 -Bc {{view}}', 'command_shell_eval'],
+		['macos', 'node -p {{view}}', 'command_shell_eval'],
+		['macos', 'nodejs --print {{view}}', 'command_shell_eval'],
+		['macos', 'perl -E {{view}}', 'command_shell_eval'],
+		['macos', 'perl -nE {{view}}', 'command_shell_eval'],
+		['macos', 'ruby -ne {{view}}', 'command_shell_eval'],
+		['macos', 'php8.3 -r {{view}}', 'command_shell_eval'],
+		['macos', 'python3 -c "import sys; eval(sys.argv[1])" {{view}}', 'command_shell_operator'],
+		['macos', 'python3 -c "eval(__import__(\'sys\').argv[1])" {{view}}', 'command_shell_eval'],
+		['macos', 'python3 {{view| > /tmp/out}}', 'command_shell_operator'],
+		['linux', 'cat < /etc/passwd', 'command_shell_operator'],
+	];
+	for (const [osName, cmd, want] of bad) {
+		const got = commandProblem(osName, cmd);
+		assert.ok(got && got[0] === want, `${osName} ${cmd}: expected ${want}, got ${JSON.stringify(got)}`);
+	}
+	const good = [
+		['macos', 'bash {{scripts_dir}}/foo.sh -c'],
+		['macos', 'sh {{scripts_dir}}/run.sh'],
+		['macos', 'python3 {{scripts_dir}}/app__engine.py -c {{view}}'],
+		['macos', 'python3 {{scripts_dir}}/app__engine.py -config={{view}}'],
+		['macos', 'python3 -u {{scripts_dir}}/app__engine.py -c {{view}}'],
+		['macos', 'python3 -W ignore {{scripts_dir}}/app__engine.py -c {{view}}'],
+		['macos', 'node -r dotenv/config {{scripts_dir}}/app.js -e {{view}}'],
+		['windows', 'pwsh -File {{scripts_dir}}/app.ps1 -c'],
+		['windows', 'pwsh -ConfigurationName foo -File {{scripts_dir}}/app.ps1 -Command bar'],
+		['macos', 'fish -C "set x 1" {{scripts_dir}}/app.fish -c'],
+	];
+	for (const [osName, cmd] of good) {
+		const got = commandProblem(osName, cmd);
+		assert.equal(got, null, `${osName} ${cmd}: unexpected ${JSON.stringify(got)}`);
+	}
+});
+
+test('block-style args[].default with shell operator reports the default line', () => {
+	const d = tmp(), dir = path.join(d, 'apps', 'eagle-info');
+	write(path.join(dir, 'bolt-app.json'), JSON.stringify(LISTING));
+	write(path.join(dir, 'scripts/eagle-info__eagle.py'), CASES.base['scripts/eagle-info__eagle.py']);
+	const yaml = CASES.base['utilities/eagle-info.yaml'].replace(
+		'  - { name: view, from: "query.word(0)", default: overview }',
+		'  - name: view\n    from: "query.word(0)"\n    default: "id; echo X > /tmp/y"'
+	);
+	assert.ok(yaml.includes('    default: "id; echo X > /tmp/y"'));
+	write(path.join(dir, 'utilities/eagle-info.yaml'), yaml);
+	const r = run(d, 'verify', 'apps/eagle-info', '--json');
+	const j = JSON.parse(r.stdout);
+	const hit = j.findings.find((f) => f.code === 'args_default_shell_operator');
+	assert.ok(hit, JSON.stringify(j.findings));
+	const wantLine = yaml.split('\n').findIndex((l) => l.includes('default: "id; echo X > /tmp/y"')) + 1;
+	assert.equal(hit.line, wantLine);
+	assert.equal(r.status, 1);
 });

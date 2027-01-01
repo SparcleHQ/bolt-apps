@@ -144,20 +144,98 @@ export const FIXES = {
 	live_spec_digest_invalid: 'Set live.spec_digest to a 64-character SHA-256 hex digest.',
 	live_header: 'Use letters, digits, and - in live.headers names, ${env:NAME} only for a benign-list variable, and remove forbidden auth or hop-by-hop headers (use live.vault_item_hint for secrets).',
 	live_scripts_not_allowed: 'Remove all files under scripts/ from a runtime: live pack; live apps run zero local scripts.',
+	command_shell_eval: 'Do not invoke a shell (-c / /c / -Command) or inline script-eval placeholder; move multi-step logic into a script under scripts/ and run that directly.',
+	args_default_shell_operator: 'Remove shell metacharacters from args[].default on runtime: bridge apps.',
 };
 const fixFor = (code) => FIXES[code] || 'See the message.';
 const mk = (level, code, message, file, line) => ({ level, code, message, file, ...(line ? { line } : {}), fix: fixFor(code) });
+
+const POSIX_SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish', 'csh', 'tcsh', 'mksh']);
+const INLINE_EVAL_INTERPS = new Set(['python', 'python3', 'node', 'perl', 'ruby', 'php']);
+function splitArgv(cmd) {
+	const out = [];
+	let cur = '', q = null, bs = false, inTok = false;
+	for (let i = 0; i < cmd.length; i++) {
+		const c = cmd[i];
+		if (bs) { cur += c; bs = false; inTok = true; continue; }
+		if (c === '\\' && q !== "'") { bs = true; inTok = true; continue; }
+		if (q) { if (c === q) q = null; else cur += c; continue; }
+		if (c === '"' || c === "'") { q = c; inTok = true; continue; }
+		if (/\s/.test(c)) { if (inTok) { out.push(cur); cur = ''; inTok = false; } continue; }
+		cur += c; inTok = true;
+	}
+	if (q || bs) return null;
+	if (inTok) out.push(cur);
+	return out;
+}
+function progBase(tok) {
+	const b = String(tok || '').replace(/^.*[/\\]/, '').toLowerCase();
+	return b.replace(/\.(exe|cmd|bat)$/, '');
+}
+function shellEvalProblem(f, argv) {
+	if (!argv || !argv.length) return null;
+	let i = 0;
+	while (i < argv.length && progBase(argv[i]) === 'env') {
+		i++;
+		while (i < argv.length) {
+			const t = argv[i];
+			if (t === '--') { i++; break; }
+			if (t === '-u' || t === '-C' || t === '-S') { i += 2; continue; }
+			if (t.startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) { i++; continue; }
+			break;
+		}
+	}
+	if (i >= argv.length) return null;
+	let prog = progBase(argv[i++]);
+	if (prog === 'busybox' && i < argv.length) prog = progBase(argv[i++]);
+	const rest = argv.slice(i);
+	if (POSIX_SHELLS.has(prog)) {
+		for (const t of rest) {
+			if (t === '--') break;
+			if (t === '-c' || /^-[A-Za-z]*c[A-Za-z]*$/.test(t)) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
+			}
+		}
+	} else if (prog === 'cmd') {
+		for (const t of rest) {
+			const lo = t.toLowerCase();
+			if (/^[/\-][ckr]($|[^a-z])/.test(lo)) {
+				return ['command_shell_eval', `${f} invokes cmd ${t}; Bolt runs one program without a shell`];
+			}
+		}
+	} else if (prog === 'powershell' || prog === 'pwsh') {
+		for (const t of rest) {
+			const lo = t.toLowerCase();
+			if (['-c', '-command', '-enc', '-encodedcommand', '-e', '-ec', '/c', '/command'].includes(lo)) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t}; Bolt runs one program without a shell`];
+			}
+		}
+	} else if (INLINE_EVAL_INTERPS.has(prog)) {
+		for (let j = 0; j < rest.length; j++) {
+			const t = rest[j];
+			if (t === '--') break;
+			if ((t === '-c' || t === '-e' || t === '-r' || t === '--eval') && j + 1 < rest.length && rest[j + 1].includes('{{')) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t} with a placeholder; move logic into a script under scripts/`];
+			}
+			if ((/^-[cer]/.test(t) || t.startsWith('--eval=')) && t.includes('{{')) {
+				return ['command_shell_eval', `${f} invokes ${prog} ${t}; move logic into a script under scripts/`];
+			}
+		}
+	}
+	return null;
+}
 
 const stripPlaceholders = (cmd) => { let out = '', rest = cmd; for (;;) { const i = rest.indexOf('{{'); if (i < 0) return out + rest; out += rest.slice(0, i); const j = rest.indexOf('}}', i + 2); if (j < 0) return out; rest = rest.slice(j + 2); } };
 // Port of the launcher validate_command_placeholders and validate_argv_template. Returns [code, message] or null.
 export function commandProblem(os, cmd) {
 	const f = `bridge.command.${os}`;
 	if (!cmd.trim()) return ['command_missing', `${f} must be non-empty`];
-	let q = null, bs = false;
-	for (let i = 0; i < cmd.length; i++) { const c = cmd[i]; if (bs) { bs = false; continue; } if (c === '\\' && q !== "'") bs = true; else if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; }
-	if (q || bs) return ['command_not_argv', `${f} is not argv-splittable (unbalanced quote or trailing backslash)`];
+	const argv = splitArgv(cmd);
+	if (!argv) return ['command_not_argv', `${f} is not argv-splittable (unbalanced quote or trailing backslash)`];
 	const audited = stripPlaceholders(cmd);
 	for (const n of R.forbidden_shell) if (audited.includes(n)) return ['command_shell_operator', `${f} contains the shell character ${n}; Bolt runs one program, not a shell`];
+	const evalProb = shellEvalProblem(f, argv);
+	if (evalProb) return evalProb;
 	let inS = false, inD = false;
 	for (let i = 0; i < cmd.length; i++) {
 		const c = cmd[i];
@@ -255,7 +333,15 @@ export function checkManifests(files, opts = {}) {
 				if (m) { const nm = m[1]; if (BOLT_RULES.env.secret_name_parts.some((x) => nm.includes(x))) E('env_secret_name', `bridge.env.${e.key} passes on ${nm}, which Bolt treats as secret-bearing: it is forwarded only to apps shipped inside Bolt. Keep keys in the keychain or ~/.config/<id>/.env`, e.line ?? ln(bridge, 'env', bl)); else if (!BOLT_RULES.env.benign_passthrough.includes(nm)) E('env_not_allowed', `bridge.env.${e.key} passes on ${nm}, which is not on the launcher's list of variables an app may read`, e.line ?? ln(bridge, 'env', bl)); }
 			}
 		}
-		const args = val(root, 'args'); for (const it of args?.items || []) { const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args')); }
+		const args = val(root, 'args'); for (const it of args?.items || []) {
+			const fr = S(it, 'from'); if (fr !== undefined && !/^query\.word\(\s*\d+\s*\)$/.test(fr.trim())) E('args_from_unsupported', `args[].from "${fr}" is not supported`, ln(root, 'args'));
+			const def = S(it, 'default');
+			if (rt === 'bridge' && def !== undefined) {
+				for (const n of R.forbidden_shell) {
+					if (def.includes(n)) { E('args_default_shell_operator', `args[].default "${def}" contains the shell character ${n}`, ln(it, 'default', ln(root, 'args'))); break; }
+				}
+			}
+		}
 		// checks verify already makes with its own codes (top-level keys, timeout range, inline env, loopback host, method) are not reported twice
 		const DUP = new Set(['env_inline_value', 'timeout_out_of_range', 'http_host_not_loopback', 'http_method_not_allowed', 'action_kind', 'http_parse']);
 		for (const pr of a.problems.filter((x) => x.code !== 'runtime_not_allowed' && !DUP.has(x.code) && !(/^(unknown_field|missing_field)$/.test(x.code) && /^the app file/.test(x.message)) && !(x.code === 'missing_field' && /"(bridge|http|live)" is required/.test(x.message)))) add(pr.level || 'error', pr.code, pr.message, file, pr.line || ln(root, 'actions') || 1);   // a problem that knows its line (transform, recognize) points there

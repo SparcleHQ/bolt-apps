@@ -1141,6 +1141,52 @@
         "v2_field_invalid"
       ],
       "bolt_error_contains": "capabilities entry"
+    },
+    {
+      "name": "shell-eval sh -c with placeholder is rejected",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "python3 {{scripts_dir}}/eagle-info__eagle.py {{view}}",
+            "sh -c {{view}}"
+          ]
+        ]
+      },
+      "expect": [
+        "command_shell_eval",
+        "script_unused"
+      ],
+      "bolt_error_contains": "without a shell"
+    },
+    {
+      "name": "redirection in the command",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "eagle-info__eagle.py {{view}}\"",
+            "eagle-info__eagle.py {{view}} > /tmp/out\""
+          ]
+        ]
+      },
+      "expect": [
+        "command_shell_operator"
+      ],
+      "bolt_error_contains": "forbidden shell metachar"
+    },
+    {
+      "name": "shell metacharacter in args default on bridge app",
+      "edit": {
+        "utilities/eagle-info.yaml": [
+          [
+            "default: overview",
+            "default: \"id; echo X > /tmp/y\""
+          ]
+        ]
+      },
+      "expect": [
+        "args_default_shell_operator"
+      ],
+      "bolt_error_contains": "forbidden shell metachar"
     }
   ]
 }

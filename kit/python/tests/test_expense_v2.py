@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ class ExpenseV2Tests(unittest.TestCase):
         return json.loads(proc.stdout)
 
     def test_receipt_ingest_form_commit_and_dashboard_views(self) -> None:
+        receipt_date = date.today().replace(day=8).isoformat()
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             app_data = td_path / "app_data"
@@ -40,7 +42,7 @@ class ExpenseV2Tests(unittest.TestCase):
                                 "path": str(td_path / "receipt.png"),
                                 "mime": "image/png",
                                 "size_bytes": 100,
-                                "extracted_text": "BLUE BOTTLE COFFEE\n2026-12-08\nLatte 6.50\nTOTAL $6.50\n",
+                                "extracted_text": f"BLUE BOTTLE COFFEE\n{receipt_date}\nLatte 6.50\nTOTAL $6.50\n",
                             }
                         ],
                     }
@@ -70,7 +72,7 @@ class ExpenseV2Tests(unittest.TestCase):
                         "values": {
                             "merchant": "Blue Bottle Coffee",
                             "amount": "6.50",
-                            "date": "2026-12-08",
+                            "date": receipt_date,
                             "category": "Meals",
                             "notes": "Morning coffee",
                         },
@@ -98,12 +100,15 @@ class ExpenseV2Tests(unittest.TestCase):
             self.assertEqual(chart_out[0]["value"], 6.5)
 
     def test_csv_ingest_table_and_batch_commit(self) -> None:
+        today = date.today()
+        day_one = today.replace(day=1).isoformat()
+        day_two = today.replace(day=2).isoformat()
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             app_data = td_path / "app_data"
             csv_file = td_path / "bank.csv"
             csv_file.write_text(
-                "Date,Merchant,Amount\n2026-12-01,Trader Joe's,48.20\n2026-12-02,Uber Trip,19.80\n",
+                f"Date,Merchant,Amount\n{day_one},Trader Joe's,48.20\n{day_two},Uber Trip,19.80\n",
                 encoding="utf-8",
             )
             intake = td_path / "intake.json"
